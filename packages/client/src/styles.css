@@ -202,18 +202,18 @@ kbd {
  * plus rien ne bouge ensuite — ce qui est la règle de ce jeu, où tout mouvement
  * gratuit coûte une saccade.
  */
-.panneau > * {
+.menu > * {
   animation: monte 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-.panneau > *:nth-child(1) { animation-delay: 0.02s; }
-.panneau > *:nth-child(2) { animation-delay: 0.08s; }
-.panneau > *:nth-child(3) { animation-delay: 0.14s; }
-.panneau > *:nth-child(4) { animation-delay: 0.2s; }
-.panneau > *:nth-child(5) { animation-delay: 0.26s; }
-.panneau > *:nth-child(6) { animation-delay: 0.32s; }
-.panneau > *:nth-child(7) { animation-delay: 0.38s; }
-.panneau > *:nth-child(8) { animation-delay: 0.44s; }
+.menu > *:nth-child(1) { animation-delay: 0.02s; }
+.menu > *:nth-child(2) { animation-delay: 0.08s; }
+.menu > *:nth-child(3) { animation-delay: 0.14s; }
+.menu > *:nth-child(4) { animation-delay: 0.2s; }
+.menu > *:nth-child(5) { animation-delay: 0.26s; }
+.menu > *:nth-child(6) { animation-delay: 0.32s; }
+.menu > *:nth-child(7) { animation-delay: 0.38s; }
+.menu > *:nth-child(8) { animation-delay: 0.44s; }
 
 @keyframes monte {
   from {
@@ -228,90 +228,298 @@ kbd {
 
 /* ============================ L'ENSEIGNE ================================ */
 
-.enseigne {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--trait);
-}
-
-.enseigne__haut {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 /*
- * Le nom en katakana, au-dessus du nom latin.
+ * Réduite à une plaque.
  *
- * リズモトム se lit « rizumotomu » : c'est exactement comment le titre se
- * prononcerait là-bas. Ce n'est pas de l'ornement — c'est la seule ligne de
- * l'écran qui annonce le genre avant qu'on ait lu quoi que ce soit, et les
- * bornes du genre font toutes la même chose.
+ * Elle occupait un tiers du premier écran, titre en gros, kana, sous-titre,
+ * devise. C'est beaucoup de place pour redire au joueur le nom du jeu qu'il
+ * vient d'ouvrir. La vedette revient au morceau choisi ; le nom du jeu tient
+ * sur une ligne.
  */
-.enseigne__kana {
+.marque {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+.marque__kana {
   margin: 0;
   font-family: var(--kana);
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.5em;
-  color: var(--neon);
-  text-shadow: 0 0 20px rgba(255, 46, 136, 0.55);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  color: var(--neon-2);
+  opacity: 0.75;
 }
 
-.enseigne__etat {
+.marque__nom {
+  margin: 0;
+  font-family: var(--enseigne);
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.marque__nom span {
+  color: var(--neon);
+}
+
+.marque__etat {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  white-space: nowrap;
-}
-
-.enseigne__nom {
-  margin: 0.35rem 0 0;
-  font-family: var(--enseigne);
-  font-size: clamp(1.75rem, 8vw, 2.6rem);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  /* Le dégradé du titre part du cyan et finit sur le magenta : les deux néons
-     du genre, dans le seul endroit où ils ont le droit de se croiser. */
-  background: linear-gradient(100deg, var(--neon-2) 0%, var(--encre) 42%, var(--neon) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.enseigne__nom span {
-  /* `tom` reprend le magenta plein : c'est la signature de la maison, elle ne
-     se fond pas dans le dégradé. */
-  -webkit-text-fill-color: var(--neon);
-}
-
-.enseigne__genre {
-  margin: 0.45rem 0 0;
+  font-size: 0.66rem;
   color: var(--encre-lo);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
-.enseigne__genre [lang='ja'] {
-  font-family: var(--kana);
-  color: var(--encre-mid);
-  letter-spacing: 0.1em;
+/* La lampe témoin. Elle était appelée depuis le balisage et n'avait jamais eu
+   de style : rien ne s'affichait, et l'absence d'un point de 8 px ne se
+   remarque pas. */
+.del {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--encre-lo);
 }
 
-.devise {
-  margin: 0;
-  color: var(--encre-mid);
-  font-size: 0.98rem;
-  line-height: 1.5;
+.del--verte {
+  background: #3ddc84;
+  box-shadow: 0 0 8px #3ddc84;
 }
 
-.devise strong {
+/* L'ambre clignote : c'est un réglage qui manque, pas un état stable. */
+.del--ambre {
+  background: var(--ambre);
+  box-shadow: 0 0 8px var(--ambre);
+  animation: veille 1.6s ease-in-out infinite;
+}
+
+@keyframes veille {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ============================ LA SCÈNE ================================== */
+
+/*
+ * Le morceau choisi occupe l'écran pendant qu'on décide.
+ *
+ * C'est le renversement par rapport à la liste : ce n'est plus le catalogue qui
+ * tient la vedette mais le titre sélectionné, avec sa pochette, son tempo et ce
+ * qu'il coûte à chaque difficulté. La liste devient un rayon qu'on fait défiler
+ * dessous, ce qui est l'ordre dans lequel on choisit réellement.
+ */
+.scene {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem 1rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--teinte) 40%, transparent);
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--teinte) 22%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--chassis-relief), var(--chassis-creux));
+  box-shadow:
+    inset 0 1px 0 rgba(253, 247, 255, 0.06),
+    0 18px 40px -28px color-mix(in srgb, var(--teinte) 70%, transparent);
+}
+
+.scene__pochette {
+  width: clamp(88px, 26vw, 124px);
+  aspect-ratio: 1;
+}
+
+.jaquette {
   display: block;
-  color: var(--encre);
-  font-weight: 600;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+}
+
+.jaquette__initiale {
+  font-family: 'Zen Dots', sans-serif;
+  font-size: 52px;
+  opacity: 0.22;
+}
+
+.jaquette__marque {
+  font-family: var(--kana);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+
+.scene__texte {
+  min-width: 0;
+  align-self: center;
+}
+
+.scene__titre {
+  margin: 0;
+  font-family: var(--enseigne);
+  font-size: clamp(1.05rem, 5vw, 1.5rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.scene__sous {
+  margin: 0.3rem 0 0;
+  color: var(--encre-mid);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+
+.scene__mesures {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
+}
+
+/* Le tempo en gros chiffres. C'est l'information qu'on cherche en premier sur
+   une borne, avant même le titre : elle dit à quelle vitesse va la main. */
+.scene__bpm {
+  font-size: clamp(1.6rem, 8vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--teinte);
+}
+
+.scene__unite {
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  color: var(--encre-lo);
+}
+
+.scene__duree {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--encre-mid);
+}
+
+.scene__lecture {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.66rem;
+  color: var(--encre-lo);
+  letter-spacing: 0.04em;
+}
+
+.scene__record {
+  color: var(--ambre);
+}
+
+/* ============================ LES PALIERS =============================== */
+
+/*
+ * Trois pastilles chiffrées, et non trois mots.
+ *
+ * Le niveau change avec le morceau : *Zen Devils* en facile vaut 7, *Blippy
+ * Trance* en normal vaut 7 aussi, et *Video Dungeon Boss* en difficile ne vaut
+ * que 9. Aucun de ces écarts n'était visible quand les trois boutons disaient
+ * « facile / normal / difficile » d'un morceau à l'autre.
+ *
+ * La coupe en biais est la signature du genre. Elle a aussi un mérite pratique :
+ * trois boutons parallélogrammes accolés se distinguent au coin de l'œil mieux
+ * que trois rectangles, parce que la diagonale donne un sens de lecture.
+ */
+.paliers {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.palier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-height: 58px;
+  padding: 0.45rem 0.2rem;
+  border: 0;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  background: rgba(253, 247, 255, 0.05);
+  color: var(--encre-lo);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.palier__sigle {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.palier__niveau {
+  font-family: var(--chiffres);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Les trois couleurs du genre : vert, ambre, magenta. Elles ne sont allumées
+   que sur le palier actif — trois pastilles vives en permanence ne diraient
+   plus lequel est choisi. */
+.palier--facile { --palier: #3ddc84; }
+.palier--normal { --palier: var(--ambre); }
+.palier--difficile { --palier: var(--neon); }
+
+.palier--actif {
+  background: color-mix(in srgb, var(--palier) 22%, transparent);
+  color: var(--palier);
+  box-shadow: inset 0 -2px 0 var(--palier);
+}
+
+.palier:active {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) {
+  .palier:hover {
+    background: rgba(253, 247, 255, 0.1);
+    color: var(--encre);
+  }
+}
+
+/* ============================ LE DÉPART ================================= */
+
+.depart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 60px;
+  border: 0;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  background: linear-gradient(100deg, var(--teinte), color-mix(in srgb, var(--teinte) 55%, var(--neon-2)));
+  color: #0a0612;
+  font-family: var(--enseigne);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.depart__kana {
+  font-family: var(--kana);
+  font-size: 0.9rem;
+  letter-spacing: 0.2em;
+  opacity: 0.7;
+}
+
+.depart:active {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) {
+  .depart:hover {
+    filter: brightness(1.1);
+  }
 }
 
 /* ============================ LES RAYONS ================================ */
@@ -319,142 +527,155 @@ kbd {
 .rayon__titre {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin: 0 0 0.7rem;
-  font-size: 0.82rem;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.rayon__num {
-  padding: 0.16em 0.5em;
-  border-radius: 2px;
-  background: var(--neon);
-  color: #14071b;
+.rayon__kana {
   font-family: var(--kana);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--neon-2);
+}
+
+.rayon__compte {
+  font-family: var(--chiffres);
+  font-size: 0.62rem;
+  color: var(--encre-lo);
 }
 
 .rayon__note {
-  flex: 1 0 100%;
-  color: var(--encre-lo);
-  font-size: 0.68rem;
+  margin-left: auto;
+  font-size: 0.6rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: none;
-}
-
-.rayon__liste {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
+  color: var(--encre-lo);
+  letter-spacing: 0.02em;
 }
 
 /*
- * Une bande.
+ * Le rayon défile du doigt.
  *
- * Étiquette de bobine : une tranche de couleur à gauche, le nom, et à droite la
- * forme d'onde du support — carrée pour un oscillateur, irrégulière pour un
- * enregistrement. On distingue les deux répertoires sans lire un mot.
+ * Douze bandes en liste verticale, c'est un écran et demi de défilement avant
+ * d'atteindre le sélecteur de difficulté. En rayon horizontal, tout le
+ * répertoire tient sous la scène, et l'on parcourt à l'endroit exact où l'on
+ * regarde.
  */
-.bande {
-  position: relative;
+.rayon__liste {
+  list-style: none;
   display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  width: 100%;
-  min-height: 64px;
-  padding: 0.6rem 0.9rem 0.6rem 0;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  background: linear-gradient(180deg, var(--chassis-relief), var(--chassis-creux));
-  text-align: left;
-  transition: border-color 160ms ease, transform 120ms ease;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0 0 0.4rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* Le bord droit s'efface : c'est le seul indice qui dise qu'il reste des
+     morceaux au-delà. Sans lui, un rayon de douze bandes coupé net au bord de
+     l'écran ressemble à un rayon de quatre. */
+  mask-image: linear-gradient(to right, #000 88%, transparent);
 }
 
-/* La tranche est coupée en biais : c'est la diagonale du genre, et elle donne
-   au bloc un sens de lecture que quatre coins droits n'ont pas. */
-.bande__tranche {
-  width: 14px;
-  align-self: stretch;
-  background: var(--teinte);
-  box-shadow: 0 0 18px -2px var(--teinte);
-  clip-path: polygon(0 0, 100% 0, 55% 100%, 0 100%);
+.rayon__liste::-webkit-scrollbar {
+  display: none;
 }
 
-.bande__corps {
-  flex: 1;
-  min-width: 0;
+.vignette {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-}
-
-.bande__titre {
-  font-size: 1.02rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.bande__sous {
-  color: var(--encre-lo);
-  font-family: var(--chiffres);
-  font-size: 0.72rem;
-}
-
-.bande__droite {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   gap: 0.3rem;
-}
-
-.bande__onde {
-  width: 58px;
-  height: 18px;
-  opacity: 0.75;
-}
-
-.bande__duree {
+  width: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--encre-lo);
-  font-family: var(--chiffres);
-  font-size: 0.7rem;
+  font-family: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  /* La pochette fait 84 px de côté : la règle des 44 px est doublée, et la
+     zone de frappe est l'image entière. */
+  -webkit-tap-highlight-color: transparent;
 }
 
-.bande--choisie {
-  border-color: var(--teinte);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--teinte) 14%, transparent), transparent 45%),
-    linear-gradient(180deg, var(--chassis-relief), var(--chassis-creux));
+.vignette .jaquette {
+  opacity: 0.55;
+  transition: opacity 0.15s, transform 0.15s;
 }
 
-.bande--choisie .bande__onde {
+.vignette__titre {
+  font-size: 0.6rem;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vignette--choisie {
+  color: var(--encre);
+}
+
+.vignette--choisie .jaquette {
   opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px -8px var(--teinte);
 }
 
-.bande:active {
-  transform: translateY(1px);
+.vignette:active .jaquette {
+  transform: scale(0.96);
 }
 
 @media (hover: hover) {
-  .bande:hover {
-    border-color: color-mix(in srgb, var(--teinte) 60%, transparent);
+  .vignette:hover .jaquette {
+    opacity: 0.85;
   }
 }
 
-.credit {
-  margin: 0.6rem 0 0;
-  color: var(--encre-lo);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
+/* ============================ LE TIROIR ================================= */
+
+/*
+ * La latence, le défilement et le volume se règlent une fois.
+ *
+ * Ils occupaient un tiers de l'écran d'accueil à chaque visite. Repliés, ils
+ * restent à un geste — et le tiroir s'annonce lui-même quand la latence n'a
+ * jamais été mesurée, ce qui est le seul cas où il faut vraiment l'ouvrir.
+ */
+.tiroir {
+  border-top: 1px solid var(--trait);
+  padding-top: 0.7rem;
 }
+
+.tiroir__titre {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  color: var(--encre-mid);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tiroir__alerte {
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ambre) 20%, transparent);
+  color: var(--ambre);
+  font-size: 0.6rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.tiroir[open] .tiroir__titre {
+  color: var(--encre);
+}
+
+/* ============================ LES CRÉDITS ============================== */
 
 .credits {
   list-style: none;
@@ -502,145 +723,6 @@ kbd {
   content: '';
   position: absolute;
   inset: -0.95rem -0.6rem;
-}
-
-/* ============================ LE SÉLECTEUR ============================== */
-
-.selecteur__titre {
-  display: flex;
-  align-items: baseline;
-  gap: 0.55rem;
-  margin: 0 0 0.7rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.selecteur__titre [lang='ja'] {
-  font-family: var(--kana);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: var(--neon-2);
-}
-
-.selecteur__crans {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  background: var(--chassis-creux);
-}
-
-/* Un commutateur à trois positions : les crans se touchent, seul l'actif est
-   éclairé. Trois boutons séparés ressembleraient à trois actions, alors que
-   c'est un seul réglage à trois valeurs. */
-.cran {
-  min-height: 58px;
-  padding: 0.5rem 0.3rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  border-radius: 2px;
-  transition: background 160ms ease, color 160ms ease;
-}
-
-.cran__nom {
-  font-size: 0.86rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.cran__detail {
-  color: var(--encre-lo);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  text-align: center;
-}
-
-.cran--actif {
-  background: color-mix(in srgb, var(--teinte) 16%, var(--chassis-relief));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teinte) 55%, transparent);
-}
-
-.cran--actif .cran__nom {
-  color: var(--teinte);
-}
-
-.selecteur__lecture {
-  margin: 0.6rem 0 0;
-  color: var(--encre-lo);
-  font-size: 0.74rem;
-}
-
-.selecteur__valeur {
-  color: var(--encre);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-/* ============================ LE DÉPART ================================= */
-
-.depart {
-  position: relative;
-  min-height: 62px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  border-radius: 4px;
-  border: 1px solid color-mix(in srgb, var(--teinte) 70%, transparent);
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--teinte) 22%, var(--chassis-relief)),
-      var(--chassis-creux));
-  color: var(--teinte);
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  text-shadow: 0 0 16px color-mix(in srgb, var(--teinte) 45%, transparent);
-  transition: transform 100ms ease, box-shadow 200ms ease;
-}
-
-.depart::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 2px;
-  border: 1px solid color-mix(in srgb, var(--teinte) 22%, transparent);
-  pointer-events: none;
-}
-
-.depart__kana {
-  font-family: var(--kana);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  opacity: 0.75;
-}
-
-.depart__record {
-  font-size: 0.68rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  color: var(--encre-lo);
-  text-shadow: none;
-}
-
-.depart:active {
-  transform: translateY(1px);
-}
-
-@media (hover: hover) {
-  .depart:hover {
-    box-shadow: 0 0 28px -6px color-mix(in srgb, var(--teinte) 55%, transparent);
-  }
 }
 
 /* ============================ LES RÉGLAGES ============================== */
@@ -1156,7 +1238,7 @@ input[type='range']::-moz-range-thumb {
 /* Qui a coupé les animations reçoit l'état final, pas le trajet. Le jeu
    lui-même n'en dépend pas : le canvas n'est pas une animation CSS. */
 @media (prefers-reduced-motion: reduce) {
-  .panneau > *,
+  .menu > *,
   .calibration__pastille.bat,
   .jeu__annonce,
   .del--ambre {

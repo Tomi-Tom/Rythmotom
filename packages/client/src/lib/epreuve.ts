@@ -12,7 +12,7 @@
  */
 
 import {
-  dureeDe as dureeMorceau, instantDe, lireVoyelles, repartir, repartirPiste,
+  dureeDe as dureeMorceau, instantDe, lireVoyelles, niveauDe, repartir, repartirPiste,
   secondesParPas, TIMBRE, voyelleDe, VOYELLES_POUPEE,
   type Difficulte, type Morceau, type NoteDeVoie,
 } from '@rythmotom/engine';
@@ -20,6 +20,7 @@ import {
 import { Chef } from '../audio/chef.js';
 import { Lecteur } from '../audio/lecteur.js';
 import { Synthe } from '../audio/synthe.js';
+import { niveauDeBande } from '../pistes/niveaux.js';
 import { chargerCarte, type Etiquette } from '../pistes/index.js';
 
 export type Epreuve =
@@ -44,6 +45,22 @@ export const couleurDe = (e: Epreuve): string =>
 
 export const dureeDe = (e: Epreuve): number =>
   e.sorte === 'synthese' ? dureeMorceau(e.morceau) : e.piste.duree;
+
+export const tempoDe = (e: Epreuve): number =>
+  e.sorte === 'synthese' ? e.morceau.tempoBpm : e.piste.tempoBpm;
+
+/**
+ * Le niveau affiché au menu, de 1 à 15.
+ *
+ * Calculé pour une partition, dont tout est déjà dans le paquet ; **lu dans une
+ * table** pour un enregistrement, dont la carte n'arrive qu'au lancement. Les
+ * calculer là aussi ferait télécharger trois cents kilo-octets de cartes pour
+ * ouvrir le menu, et l'on n'a besoin que de trente-six nombres.
+ */
+export const niveauDeLEpreuve = (e: Epreuve, d: Difficulte): number | null =>
+  e.sorte === 'synthese'
+    ? niveauDe(repartir(e.morceau, d).aJouer, dureeMorceau(e.morceau))
+    : niveauDeBande(e.piste.id, d);
 
 /**
  * Les notes que le joueur doit frapper.

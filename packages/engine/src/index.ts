@@ -61,6 +61,8 @@ export {
 } from './piste.js';
 export type { Licence, Piste } from './piste.js';
 
+export { NIVEAU_MAX, NIVEAU_MIN, niveauDe } from './niveau.js';
+
 export {
   FORMANTS, lireVoyelles, VOYELLE, voyelleDe,
 } from './voyelles.js';

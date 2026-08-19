@@ -67,6 +67,38 @@ export const DENSITE_MOYENNE: Readonly<Record<Difficulte, number>> = {
 };
 
 /**
+ * De combien le morceau lui-même tire la densité vers le haut ou vers le bas.
+ *
+ * ─── UNE DIFFICULTÉ N'EST PAS UNE NORMALISATION ─────────────────────────────
+ *
+ * Viser la même densité pour tous les morceaux à difficulté égale paraît juste
+ * et ne l'est pas : cela revient à effacer le morceau. On a mesuré le résultat
+ * en calculant les niveaux — les douze bandes sortaient **toutes à 5 en
+ * facile**, du chiptune à 100 au hardcore à 205. Le chiffre ne distinguait
+ * plus rien parce que la carte non plus.
+ *
+ * Un jeu de rythme doit conserver le caractère du morceau. Deux mesures le
+ * portent, et elles ne disent pas la même chose :
+ *
+ * - le **tempo**, qui décide de la vitesse des gestes ;
+ * - la **densité d'attaques** du fichier, qui dit si le morceau est un mur de
+ *   percussions ou une mélodie aérée.
+ *
+ * Les deux sont bornées : sans cela, un morceau à 205 battements couvert de
+ * charleston donnerait une carte que personne ne peut jouer, y compris en
+ * facile — et « facile » doit rester une promesse tenue.
+ */
+const TEMPO_ETALON = 150;
+const DENSITE_ETALON = 5.5;
+
+function caractereDe(piste: Piste): number {
+  const brut = piste.duree > 0 ? piste.notes.length / piste.duree : 0;
+  const parLeTempo = borner(piste.tempoBpm / TEMPO_ETALON, 0.8, 1.3);
+  const parLaMatiere = borner(brut / DENSITE_ETALON, 0.8, 1.25);
+  return parLeTempo * parLaMatiere;
+}
+
+/**
  * De combien la densité descend dans les creux et monte sur les drops.
  *
  * ─── LA PREMIÈRE VERSION ÉTAIT UN COMPRESSEUR ───────────────────────────────
@@ -420,7 +452,7 @@ function doubler(
 export function repartirPiste(piste: Piste, difficulte: Difficulte): NoteDeVoie[] {
   const pas = dureeSubdivision(piste.tempoBpm, piste.subdivision);
   const intensite = profilDIntensite(piste.notes, piste.duree);
-  const moyenne = DENSITE_MOYENNE[difficulte];
+  const moyenne = DENSITE_MOYENNE[difficulte] * caractereDe(piste);
   const poids = POIDS_POSITION[difficulte];
 
   const creux = CREUX[difficulte];
