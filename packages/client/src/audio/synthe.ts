@@ -23,7 +23,10 @@
  * principal — une image sautée ne décale pas la musique d'un échantillon.
  */
 
-import { frequenceDe, PERCUSSION, TIMBRE, type Percussion, type Timbre } from '@rythmotom/engine';
+import {
+  FORMANTS, frequenceDe, PERCUSSION, TIMBRE,
+  type Percussion, type Timbre, type Voyelle,
+} from '@rythmotom/engine';
 
 /** L'attaque commune. Assez courte pour être nette, assez longue pour ne pas claquer. */
 const ATTAQUE = 0.004;
@@ -46,7 +49,14 @@ const VOIX: Readonly<Record<Timbre, Voix>> = {
   [TIMBRE.PULSE]: { onde: 'square', extinction: 0.09, gain: 0.22, coupure: 4200 },
   [TIMBRE.SCIE]: { onde: 'sawtooth', extinction: 0.06, gain: 0.3, coupure: 900 },
   [TIMBRE.TRIANGLE]: { onde: 'triangle', extinction: 0.35, gain: 0.3, coupure: 2400 },
+  // La voix ne passe pas par ce chemin — elle a le sien, avec ses formants —
+  // mais l'entrée doit exister pour que le tableau reste complet.
+  [TIMBRE.VOIX]: { onde: 'sawtooth', extinction: 0.18, gain: 0.2, coupure: null },
 };
+
+/** Combien de temps la voix met à s'installer, et à partir. */
+const VOIX_ATTAQUE = 0.03;
+const VOIX_CHUTE = 0.14;
 
 export class Synthe {
   readonly ctx: AudioContext;
@@ -115,6 +125,100 @@ export class Synthe {
 
     osc.start(t);
     osc.stop(fin + voix.extinction + 0.02);
+  }
+
+  /**
+   * Une voyelle chantée, à une hauteur donnée.
+   *
+   * ─── COMMENT ON FABRIQUE UNE VOIX ─────────────────────────────────────────
+   *
+   * Une dent de scie pour la gorge — riche en harmoniques, c'est ce qui donne
+   * de la matière à filtrer — et **trois passe-bande en parallèle** pour la
+   * bouche, placés sur les formants de la voyelle. Le mélange des trois sorties
+   * *est* la voyelle : rien de plus, et c'est ce qui la rend reconnaissable
+   * qu'elle soit chantée grave ou aiguë.
+   *
+   * ─── LE VIBRATO N'EST PAS UN ORNEMENT ─────────────────────────────────────
+   *
+   * Une hauteur parfaitement stable ne s'entend pas comme une voix mais comme
+   * une sirène : aucun larynx humain ne tient une note sans osciller. Cinq
+   * hertz d'oscillation, une vingtaine de centièmes de demi-ton, et l'oreille
+   * accepte immédiatement que ce soit quelqu'un qui chante.
+   *
+   * Le vibrato **s'installe** au lieu d'être là d'emblée, pour la même raison :
+   * un chanteur attaque droit puis laisse la note vibrer.
+   */
+  voix(
+    midi: number, voyelle: Voyelle, instant: number, duree: number, volume = 1,
+  ): { relacher: (t: number) => void } {
+    const t = Math.max(instant, this.ctx.currentTime);
+    const fin = t + Math.max(duree, 0.12);
+    const f = FORMANTS[voyelle];
+    const frequence = frequenceDe(midi);
+
+    const source = this.ctx.createOscillator();
+    source.type = 'sawtooth';
+    source.frequency.setValueAtTime(frequence, t);
+
+    const vibrato = this.ctx.createOscillator();
+    vibrato.frequency.setValueAtTime(5.2, t);
+    const profondeur = this.ctx.createGain();
+    profondeur.gain.setValueAtTime(0, t);
+    profondeur.gain.linearRampToValueAtTime(frequence * 0.012, t + 0.18);
+    vibrato.connect(profondeur);
+    profondeur.connect(source.frequency);
+
+    const enveloppe = this.ctx.createGain();
+    const crete = 0.26 * volume;
+    enveloppe.gain.setValueAtTime(0, t);
+    enveloppe.gain.linearRampToValueAtTime(crete, t + VOIX_ATTAQUE);
+    enveloppe.gain.setValueAtTime(crete, Math.max(fin - 0.02, t + VOIX_ATTAQUE));
+    enveloppe.gain.exponentialRampToValueAtTime(0.0001, fin + VOIX_CHUTE);
+
+    // Les trois formants, avec des poids décroissants : le premier porte la
+    // voyelle, le troisième ne fait qu'ajouter de la présence.
+    for (const [frequenceFormant, poids, q] of [
+      [f.f1, 1, 9], [f.f2, 0.55, 11], [f.f3, 0.28, 13],
+    ] as const) {
+      const filtre = this.ctx.createBiquadFilter();
+      filtre.type = 'bandpass';
+      filtre.frequency.setValueAtTime(frequenceFormant, t);
+      filtre.Q.setValueAtTime(q, t);
+
+      const poidsGain = this.ctx.createGain();
+      poidsGain.gain.setValueAtTime(poids, t);
+
+      source.connect(filtre);
+      filtre.connect(poidsGain);
+      poidsGain.connect(enveloppe);
+    }
+
+    enveloppe.connect(this.sortie);
+    source.start(t);
+    vibrato.start(t);
+    source.stop(fin + VOIX_CHUTE + 0.02);
+    vibrato.stop(fin + VOIX_CHUTE + 0.02);
+
+    /*
+     * Couper la voix au relâchement.
+     *
+     * Sans cela, lâcher une tenue trop tôt ne s'entendrait pas sur le morceau
+     * chanté : le jugement dirait « lâché » pendant que la voyelle continue
+     * tranquillement, et le joueur n'aurait aucun moyen de comprendre son
+     * erreur. Tout le jeu repose sur le fait qu'on entend ce qu'on rate.
+     */
+    let relache = false;
+    return {
+      relacher: (quand: number) => {
+        if (relache) return;
+        relache = true;
+        const arret = Math.max(quand, this.ctx.currentTime);
+        if (arret >= fin) return; // tenue menée à son terme : rien à couper
+        enveloppe.gain.cancelScheduledValues(arret);
+        enveloppe.gain.setValueAtTime(Math.max(enveloppe.gain.value, 0.0001), arret);
+        enveloppe.gain.exponentialRampToValueAtTime(0.0001, arret + 0.05);
+      },
+    };
   }
 
   /**

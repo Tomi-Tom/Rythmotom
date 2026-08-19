@@ -20,6 +20,21 @@ export const TIMBRE = {
   SCIE: 'scie',
   /** Triangle doux : les tenues et les arpèges de fond. */
   TRIANGLE: 'triangle',
+  /**
+   * Une voix chantée, faite de formants.
+   *
+   * Une voyelle n'est rien d'autre qu'un son riche en harmoniques filtré par
+   * trois bosses de résonance — celles de la bouche et de la gorge. En plaçant
+   * ces trois bosses aux bons endroits, une dent de scie devient un « a » ou un
+   * « i », et l'on obtient une voix de synthèse. C'est le principe de tous les
+   * chanteurs virtuels ; les vrais y ajoutent des années de travail sur les
+   * transitions, mais la voyelle tenue, elle, tient en trois filtres.
+   *
+   * C'est aussi la seule façon d'avoir une voix dans ce jeu sans poser de
+   * question de droits — et, mieux : **c'est le joueur qui la fait chanter**,
+   * puisque la mélodie n'existe que s'il la joue.
+   */
+  VOIX: 'voix',
 } as const;
 
 export type Timbre = (typeof TIMBRE)[keyof typeof TIMBRE];

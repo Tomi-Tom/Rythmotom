@@ -28,7 +28,7 @@ const dire = (ok, texte) => {
 
 console.log('\ncheck:morceaux — le répertoire, depuis le paquet construit\n');
 
-dire(REPERTOIRE.length === 3, `trois morceaux — ${REPERTOIRE.length}`);
+dire(REPERTOIRE.length >= 3, `au moins trois partitions — ${REPERTOIRE.length}`);
 
 let secondes = 0;
 for (const m of REPERTOIRE) {

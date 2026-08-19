@@ -25,7 +25,8 @@
  */
 
 import {
-  instantDe, type Frappe, type Morceau, type Note, type PisteNotes,
+  instantDe, lireVoyelles, TIMBRE, voyelleDe, VOYELLES_POUPEE,
+  type Frappe, type Morceau, type Note, type PisteNotes,
 } from '@rythmotom/engine';
 
 import type { Synthe } from './synthe.js';
@@ -127,12 +128,29 @@ function assembler(m: Morceau, machine: readonly Note[], synthe: Synthe): Evenem
 
   // Les notes que le joueur ne tient pas, jouées par la machine avec le timbre
   // de la mélodie mais en retrait : on doit entendre que ce n'est pas nous.
+  //
+  // La voyelle suit le **rang de la note dans la mélodie entière**, et non le
+  // rang dans ce qui reste à la machine : sinon la suite chantée changerait
+  // avec la difficulté, et le morceau ne dirait plus la même chose selon la
+  // part qu'on en prend.
+  const voyelles = lireVoyelles(VOYELLES_POUPEE);
+  const rang = new Map(m.melodie.notes.map((n, i) => [n.pas, i]));
+
   for (const n of machine) {
     evenements.push({
       quand: instantDe(m, n.pas),
-      jouer: (t) => synthe.note(
-        m.melodie.timbre, n.midi, t, n.duree * secondesParPas, m.melodie.volume * 0.55,
-      ),
+      jouer: (t) => {
+        if (m.melodie.timbre === TIMBRE.VOIX) {
+          synthe.voix(
+            n.midi, voyelleDe(voyelles, rang.get(n.pas) ?? 0), t,
+            n.duree * secondesParPas, m.melodie.volume * 0.5,
+          );
+        } else {
+          synthe.note(
+            m.melodie.timbre, n.midi, t, n.duree * secondesParPas, m.melodie.volume * 0.55,
+          );
+        }
+      },
     });
   }
 

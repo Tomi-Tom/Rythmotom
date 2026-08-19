@@ -56,7 +56,14 @@ export type { Calage, NoteCarte, ReglagesCarte, Tempo } from './grille.js';
 export { repartirPiste } from './piste.js';
 export type { Licence, Piste } from './piste.js';
 
-export { KLAXON, morceauDe, ORAGE_SEC, REPERTOIRE, VEILLEUSE } from './morceaux/index.js';
+export {
+  FORMANTS, lireVoyelles, VOYELLE, voyelleDe,
+} from './voyelles.js';
+export type { Formants, Voyelle } from './voyelles.js';
+
+export {
+  KLAXON, morceauDe, ORAGE_SEC, POUPEE, REPERTOIRE, VEILLEUSE, VOYELLES_POUPEE,
+} from './morceaux/index.js';
 
 /** Le nom du jeu, en un seul endroit. */
 export const NOM_DU_JEU = 'Rythmotom';

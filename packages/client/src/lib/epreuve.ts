@@ -12,7 +12,8 @@
  */
 
 import {
-  dureeDe as dureeMorceau, instantDe, repartir, repartirPiste, secondesParPas,
+  dureeDe as dureeMorceau, instantDe, lireVoyelles, repartir, repartirPiste,
+  secondesParPas, TIMBRE, voyelleDe, VOYELLES_POUPEE,
   type Difficulte, type Morceau, type NoteDeVoie,
 } from '@rythmotom/engine';
 
@@ -94,6 +95,11 @@ export function meneurDeSynthese(ctx: AudioContext, morceau: Morceau, d: Difficu
   const { machine } = repartir(morceau, d);
   const chef = new Chef(synthe, morceau, machine);
 
+  // Le rang de chaque note dans la mélodie entière, pour que la voyelle chantée
+  // ne dépende pas de la difficulté choisie.
+  const voyelles = lireVoyelles(VOYELLES_POUPEE);
+  const rang = new Map(morceau.melodie.notes.map((n, i) => [n.pas, i]));
+
   return {
     preparer: () => Promise.resolve(repartir(morceau, d).aJouer),
     demarrer: (origine) => chef.demarrer(origine),
@@ -103,14 +109,25 @@ export function meneurDeSynthese(ctx: AudioContext, morceau: Morceau, d: Difficu
     frapper: (note) => {
       // La note sonne **à l'instant du tap**, jamais recalée sur la grille :
       // c'est la seule façon d'entendre son propre décalage.
+      const duree = note.note.duree * secondesParPas(morceau);
+
+      if (morceau.melodie.timbre === TIMBRE.VOIX) {
+        // La voix chante la durée écrite, et se coupe si l'on relâche avant la
+        // fin : c'est ce qui rend la tenue audible sur ce morceau-là.
+        const chant = synthe.voix(
+          note.note.midi, voyelleDe(voyelles, rang.get(note.note.pas) ?? 0),
+          ctx.currentTime, duree, morceau.melodie.volume,
+        );
+        return note.tenue ? chant : null;
+      }
+
       if (note.tenue) {
         return synthe.noteTenue(
           morceau.melodie.timbre, note.note.midi, ctx.currentTime, morceau.melodie.volume,
         );
       }
       synthe.note(
-        morceau.melodie.timbre, note.note.midi, ctx.currentTime,
-        note.note.duree * secondesParPas(morceau), morceau.melodie.volume,
+        morceau.melodie.timbre, note.note.midi, ctx.currentTime, duree, morceau.melodie.volume,
       );
       return null;
     },

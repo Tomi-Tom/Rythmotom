@@ -10,11 +10,12 @@
 import type { Morceau } from '../partition.js';
 import { KLAXON } from './klaxon.js';
 import { ORAGE_SEC } from './orage-sec.js';
+import { POUPEE, VOYELLES_POUPEE } from './poupee.js';
 import { VEILLEUSE } from './veilleuse.js';
 
-export { KLAXON, ORAGE_SEC, VEILLEUSE };
+export { KLAXON, ORAGE_SEC, POUPEE, VEILLEUSE, VOYELLES_POUPEE };
 
-export const REPERTOIRE: readonly Morceau[] = [VEILLEUSE, KLAXON, ORAGE_SEC];
+export const REPERTOIRE: readonly Morceau[] = [VEILLEUSE, KLAXON, POUPEE, ORAGE_SEC];
 
 export const morceauDe = (id: string): Morceau | undefined =>
   REPERTOIRE.find((m) => m.id === id);

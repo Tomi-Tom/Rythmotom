@@ -30,21 +30,68 @@ Au clavier : <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>, ou les
 flèches. Au doigt : **toute la colonne répond** — il n'y a rien à viser, on
 frappe *quand*, pas *où*.
 
+Les notes longues se **tiennent**. Sur les partitions, la note sonne tant que le
+doigt reste posé et se coupe net s'il se lève : lâcher trop tôt fait un trou au
+milieu de la phrase. La fenêtre de relâchement est plus large que celle de
+frappe, parce que relâcher est un geste passif — la main le fait toujours un peu
+avant que l'esprit ne le décide.
+
 Commencez par **régler la latence**. Entre le doigt et le haut-parleur il y a le
 navigateur, le système, et parfois un casque sans fil qui ajoute deux cents
 millisecondes à lui seul. Sans ce réglage le jeu est faux, et l'on croit que
 c'est soi.
 
-## Les morceaux
+## Deux répertoires, deux règles
+
+**Générateur interne** — quatre partitions écrites à la main et jouées par le
+synthétiseur. La mélodie est à vous ; une note ratée ne sonne pas.
 
 | Morceau | Tempo | Mode | Ce qu'il demande |
 |---|---|---|---|
 | **Veilleuse** | 96 | la mineur | la régularité — on devine la note suivante |
 | **Klaxon** | 128 | ré mineur | la vitesse, et des doubles-croches dans les coins |
+| **Poupée de données** | 145 | do majeur | une **voix chantée**, faite de formants |
 | **Orage sec** | 152 | mi phrygien | d'anticiper une phrase qu'on ne devine pas |
 
-147 secondes de musique, **0 octet** livré. C'est vérifié à chaque `npm run
-check`, pas seulement affirmé.
+193 secondes de musique, **0 octet** livré. Vérifié à chaque `npm run check`.
+
+**Bandes** — trois enregistrements de [Kevin MacLeod](https://incompetech.com),
+sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). On ne peut pas
+retirer une ligne d'un mixage, alors la règle change : **rater assourdit la
+musique**. Un passe-bas se ferme, le son recule, tout revient en un tiers de
+seconde. Même idée, seul moyen disponible.
+
+Leur carte de notes n'est pas écrite mais **analysée** : `scripts/analyser.mjs`
+cherche les attaques par flux spectral, cale une grille, et range la voie selon
+la brillance du son — grosse caisse à gauche, cymbale à droite.
+
+```sh
+node scripts/analyser.mjs <audio.mp3> <bpm> <id> "<titre>"
+```
+
+Trois choses apprises en l'écrivant :
+
+- **le tempo déclaré peut être faux.** Le catalogue annonce 142 pour un morceau
+  qui est à 143, et ce point d'écart décale la grille d'une double-croche en
+  trente secondes — 68 % d'accord au lieu de 99,8 %. Le script cherche le tempo
+  au lieu de le croire ;
+- **le seuil glissant seul ne suffit pas.** Dans un silence la médiane locale
+  vaut zéro ; dans un son continu le bruit d'analyse crée des maxima réguliers,
+  et une note tenue devenait treize attaques ;
+- **cinq attaques par seconde ne font pas un jeu.** La densité est plafonnée par
+  difficulté, en gardant les coups les plus francs.
+
+## La voix
+
+« Poupée de données » est chantée. Une voyelle n'est pas une hauteur, c'est un
+**filtre** : une dent de scie passée dans trois passe-bande placés sur les
+formants de la bouche, plus un vibrato qui s'installe. C'est le principe de tous
+les chanteurs virtuels — les vrais y ajoutent les consonnes et les transitions,
+qui sont un autre métier.
+
+Elle est là parce que c'est la seule voix qu'on puisse mettre dans un jeu publié
+sans poser de question de droits. Et elle dit mieux que tout le reste ce que ce
+jeu est : **c'est vous qui la faites chanter**.
 
 ## Le dépôt
 

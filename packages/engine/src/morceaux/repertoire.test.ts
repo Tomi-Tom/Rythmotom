@@ -15,9 +15,9 @@ import { DIFFICULTE, NB_VOIES, repartir, tableDesVoies, voieDe } from '../voies.
 import { REPERTOIRE, morceauDe } from './index.js';
 
 describe('le répertoire', () => {
-  it('propose trois morceaux, tous d’identifiant distinct', () => {
-    expect(REPERTOIRE).toHaveLength(3);
-    expect(new Set(REPERTOIRE.map((m) => m.id)).size).toBe(3);
+  it('ne propose que des morceaux d’identifiant distinct', () => {
+    expect(REPERTOIRE.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(REPERTOIRE.map((m) => m.id)).size).toBe(REPERTOIRE.length);
   });
 
   it('se retrouve par identifiant', () => {
