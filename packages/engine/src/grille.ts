@@ -157,6 +157,42 @@ export function chercherTempo(
   return meilleur;
 }
 
+/**
+ * Le tempo d'un morceau dont personne ne l'a mesuré.
+ *
+ * On balaie toute la plage utile, puis on affine autour du meilleur candidat.
+ * Deux passes plutôt qu'une seule fine : balayer 60 à 200 au dixième de battement
+ * coûterait quatorze mille calages là où deux cents suffisent à trouver le bon
+ * voisinage.
+ *
+ * ─── LE PIÈGE DES MULTIPLES ─────────────────────────────────────────────────
+ *
+ * Un morceau à 90 s'aligne aussi parfaitement sur une grille à 180 — une note
+ * sur deux tombe simplement dans le vide. La recherche préfère donc, à accord
+ * égal, le tempo le plus **lent** : c'est celui qui décrit la pulsation qu'un
+ * auditeur taperait du pied, et la subdivision se charge du reste. Sans cette
+ * règle, on obtient des cartes deux fois trop denses sans comprendre pourquoi.
+ */
+export function chercherTempoLibre(
+  onsets: readonly Onset[], subdivision: number, min = 80, max = 200,
+): Tempo {
+  let meilleur: Tempo = { bpm: min, offset: 0, accord: 0, serrage: Infinity };
+
+  const essayer = (bpm: number) => {
+    const calage = calerGrille(onsets, bpm, subdivision, 60);
+    const mieux = calage.accord > meilleur.accord + 0.01
+      || (Math.abs(calage.accord - meilleur.accord) <= 0.01 && bpm < meilleur.bpm);
+    if (mieux) meilleur = { bpm, ...calage };
+  };
+
+  for (let bpm = min; bpm <= max; bpm += 1) essayer(bpm);
+  const grossier = meilleur.bpm;
+  for (let bpm = grossier - 1.5; bpm <= grossier + 1.5; bpm += 0.1) {
+    essayer(Math.round(bpm * 10) / 10);
+  }
+  return meilleur;
+}
+
 export interface ReglagesCarte {
   readonly bpm: number;
   readonly subdivision: number;

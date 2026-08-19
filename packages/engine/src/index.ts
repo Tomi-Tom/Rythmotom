@@ -50,7 +50,9 @@ export {
 } from './onsets.js';
 export type { Flux, Onset, ReglagesOnsets } from './onsets.js';
 
-export { calerGrille, chercherTempo, construireCarte, dureeSubdivision } from './grille.js';
+export {
+  calerGrille, chercherTempo, chercherTempoLibre, construireCarte, dureeSubdivision,
+} from './grille.js';
 export type { Calage, NoteCarte, ReglagesCarte, Tempo } from './grille.js';
 
 export { repartirPiste } from './piste.js';

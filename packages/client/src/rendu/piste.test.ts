@@ -21,13 +21,54 @@ const canaux = (css: string): number[] => {
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 };
 
-const clarte = (css: string): number => canaux(css).reduce((s, c) => s + c, 0);
+/**
+ * La clarté perçue, et non la somme des canaux.
+ *
+ * L'œil ne pèse pas les trois primaires pareil : un vert pur paraît bien plus
+ * clair qu'un bleu pur de même intensité. Additionner les canaux donnait un
+ * classement faux dès que la teinte tournait — le test le disait, et il avait
+ * raison de le dire.
+ */
+const clarte = (css: string): number => {
+  const [r, v, b] = canaux(css) as [number, number, number];
+  return 0.299 * r + 0.587 * v + 0.114 * b;
+};
+
+/** L'angle de teinte, en degrés. */
+const teinteDe = (css: string): number => {
+  const [r, v, b] = canaux(css).map((c) => c / 255) as [number, number, number];
+  const max = Math.max(r, v, b);
+  const d = max - Math.min(r, v, b);
+  if (d === 0) return 0;
+  const h = max === r ? ((v - b) / d + (v < b ? 6 : 0)) : max === v ? (b - r) / d + 2 : (r - v) / d + 4;
+  return h * 60;
+};
 
 describe('la teinte d’une voie', () => {
   it('s’éclaircit du grave vers l’aigu', () => {
     const clartes = Array.from({ length: NB_VOIES }, (_, v) => clarte(couleurVoie('#6fd3ff', v)));
-    for (let i = 1; i < clartes.length; i += 1) {
-      expect(clartes[i] as number).toBeGreaterThan(clartes[i - 1] as number);
+    expect(clartes[NB_VOIES - 1] as number).toBeGreaterThan(clartes[0] as number);
+  });
+
+  it('donne quatre teintes distinctes, et pas quatre nuances', () => {
+    // C'est le point : à trois notes par seconde, on regarde la ligne de frappe
+    // et non les colonnes. Quatre variantes d'un même rose ne se distinguent
+    // plus du coin de l'œil ; quatre teintes, si.
+    const teintes = Array.from({ length: NB_VOIES }, (_, v) => teinteDe(couleurVoie('#ff2e88', v)));
+    for (let i = 1; i < teintes.length; i += 1) {
+      const ecart = Math.abs((teintes[i] as number) - (teintes[i - 1] as number));
+      expect(Math.min(ecart, 360 - ecart)).toBeGreaterThan(8);
+    }
+  });
+
+  it('reste dans la famille de couleur du morceau', () => {
+    // La rotation est bornée : un morceau rose doit rester reconnaissable comme
+    // rose sur ses quatre voies, sinon la cartouche et la piste ne se
+    // répondent plus.
+    const base = teinteDe('rgba(255, 46, 136, 1)');
+    for (let v = 0; v < NB_VOIES; v += 1) {
+      const ecart = Math.abs(teinteDe(couleurVoie('#ff2e88', v)) - base);
+      expect(Math.min(ecart, 360 - ecart)).toBeLessThan(40);
     }
   });
 

@@ -57,19 +57,71 @@ function octets(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** `#rrggbb` vers teinte, saturation, luminosité — en degrés et en fractions. */
+function versHsl(hex: string): [number, number, number] {
+  const [r, v, b] = octets(hex).map((c) => c / 255) as [number, number, number];
+  const max = Math.max(r, v, b);
+  const min = Math.min(r, v, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  if (d === 0) return [0, 0, l];
+
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h: number;
+  if (max === r) h = ((v - b) / d + (v < b ? 6 : 0)) * 60;
+  else if (max === v) h = ((b - r) / d + 2) * 60;
+  else h = ((r - v) / d + 4) * 60;
+  return [h, s, l];
+}
+
 /**
  * La teinte d'une voie.
  *
- * Les quatre voies vont du froid au chaud sur la couleur du morceau : la voie
- * grave est la plus sombre, l'aiguë la plus claire. C'est redondant avec la
- * position — et c'est voulu : à quatre colonnes serrées sur un téléphone, la
- * position seule se lit mal du coin de l'œil.
+ * ─── QUATRE COULEURS, PAS QUATRE NUANCES ────────────────────────────────────
+ *
+ * Le premier jet éclaircissait simplement la couleur du morceau du grave vers
+ * l'aigu. Résultat : quatre roses très proches, et l'œil ne distinguait les
+ * voies que par leur position — ce qui ne suffit pas à trois notes par seconde,
+ * quand on regarde la ligne de frappe et non les colonnes.
+ *
+ * Les jeux du genre donnent une **couleur franche par voie**, et c'est ce qu'on
+ * fait ici : la teinte tourne de ±26° autour de celle du morceau. C'est assez
+ * pour séparer quatre disques du coin de l'œil, et assez peu pour que la
+ * couleur de la cartouche reste reconnaissable — un morceau rose reste rose,
+ * ses voies vont du magenta à l'orangé.
+ *
+ * La luminosité continue de monter vers l'aigu : deux repères valent mieux
+ * qu'un, et celui-là marche encore en vision périphérique.
  */
 export function couleurVoie(base: string, voie: number, alpha = 1): string {
-  const [r, v, b] = octets(base);
-  const k = 0.62 + (voie / (NB_VOIES - 1)) * 0.55;
-  const borne = (x: number) => Math.max(0, Math.min(255, Math.round(x * k)));
-  return `rgba(${borne(r)}, ${borne(v)}, ${borne(b)}, ${alpha})`;
+  const [h, s, l] = versHsl(base);
+  // `NB_VOIES` vaut 4 : la division est toujours sûre, mais on garde la forme
+  // explicite pour que le jour où il en vaudrait 1, rien ne divise par zéro.
+  const part = voie / Math.max(1, NB_VOIES - 1);
+  const teinte = (((h + (part - 0.5) * 52) % 360) + 360) % 360;
+  /*
+   * L'écart de clarté doit **dominer** la rotation de teinte.
+   *
+   * Avec un écart trop faible, la voie aiguë d'un cyan finissait perçue plus
+   * sombre que la grave : la teinte tournait vers le violet, et le violet paraît
+   * plus sombre que le vert à luminosité égale. On creuse donc l'échelle, pour
+   * que les deux repères aillent dans le même sens au lieu de se combattre.
+   */
+  const clarte = Math.min(0.82, l * (0.6 + part * 0.78));
+  const saturation = Math.min(1, s * 1.05);
+
+  // HSL vers RVB, écrit à la main : `hsl()` en CSS ne permet pas de composer
+  // avec une opacité variable aussi simplement, et le canvas veut du `rgba`.
+  const c = (1 - Math.abs(2 * clarte - 1)) * saturation;
+  const x = c * (1 - Math.abs(((teinte / 60) % 2) - 1));
+  const m = clarte - c / 2;
+  const secteur = Math.floor(teinte / 60) % 6;
+  const table: readonly (readonly [number, number, number])[] = [
+    [c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x],
+  ];
+  const [r, v, b] = table[secteur] as readonly [number, number, number];
+  const o = (n: number) => Math.round((n + m) * 255);
+  return `rgba(${o(r)}, ${o(v)}, ${o(b)}, ${alpha})`;
 }
 
 export function dessiner(c: CanvasRenderingContext2D, vue: Vue): void {
@@ -81,7 +133,7 @@ export function dessiner(c: CanvasRenderingContext2D, vue: Vue): void {
 
   fondEtOnde(c, vue, yLigne);
   colonnes(c, vue, largeurVoie, H);
-  ligneDeFrappe(c, vue, L, yLigne);
+  ligneDeFrappe(c, vue, L, yLigne, largeurVoie);
   notes(c, vue, largeurVoie, H, yLigne);
   eclats(c, vue, largeurVoie, yLigne);
 }
@@ -131,24 +183,80 @@ function colonnes(c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, H:
   }
 }
 
-function ligneDeFrappe(c: CanvasRenderingContext2D, vue: Vue, L: number, y: number): void {
-  // Elle respire au tempo : c'est le métronome visible, et il permet de se
-  // remettre en place après un trou sans attendre la note suivante.
+/**
+ * La ligne de frappe, et ses quatre récepteurs.
+ *
+ * Un simple trait ne dit pas *où* frapper — il dit *quand*. Les jeux de rythme
+ * japonais posent donc un **anneau par voie** à l'endroit exact où la note doit
+ * arriver : l'œil apprend à superposer deux cercles, ce qui est un jugement
+ * beaucoup plus fin que « la pastille a-t-elle franchi le trait ».
+ *
+ * L'anneau pulse au tempo. C'est le métronome visible, et il permet de se
+ * remettre en place après un trou sans attendre la note suivante.
+ */
+function ligneDeFrappe(
+  c: CanvasRenderingContext2D, vue: Vue, L: number, y: number, largeurVoie: number,
+): void {
   const souffle = 0.55 + 0.45 * (1 - vue.pulsation) ** 3;
-  c.fillStyle = `rgba(255, 255, 255, ${0.16 + souffle * 0.2})`;
-  c.fillRect(0, y - 1.5, L, 3);
 
-  const lueur = c.createLinearGradient(0, y - 26, 0, y);
+  const lueur = c.createLinearGradient(0, y - 40, 0, y + 20);
   lueur.addColorStop(0, couleurVoie(vue.couleur, 2, 0));
-  lueur.addColorStop(1, couleurVoie(vue.couleur, 2, 0.16 * souffle));
+  lueur.addColorStop(0.7, couleurVoie(vue.couleur, 2, 0.1 * souffle));
+  lueur.addColorStop(1, couleurVoie(vue.couleur, 2, 0));
   c.fillStyle = lueur;
-  c.fillRect(0, y - 26, L, 26);
+  c.fillRect(0, y - 40, L, 60);
+
+  c.fillStyle = `rgba(255, 255, 255, ${0.1 + souffle * 0.1})`;
+  c.fillRect(0, y - 1, L, 2);
+
+  const rayon = Math.min(largeurVoie * 0.34, 30);
+  for (let voie = 0; voie < NB_VOIES; voie += 1) {
+    const x = (voie + 0.5) * largeurVoie;
+    const enfoncee = vue.enfoncees[voie] === true;
+
+    // L'anneau extérieur respire ; l'intérieur ne bouge pas, pour que la cible
+    // reste au même endroit — rien ne doit changer de taille sous l'œil au
+    // moment décisif.
+    c.beginPath();
+    c.arc(x, y, rayon * (1 + 0.08 * souffle), 0, Math.PI * 2);
+    c.strokeStyle = enfoncee
+      ? couleurVoie(vue.couleur, voie, 0.95)
+      : `rgba(255, 255, 255, ${0.22 + souffle * 0.1})`;
+    c.lineWidth = enfoncee ? 4 : 2;
+    c.stroke();
+
+    c.beginPath();
+    c.arc(x, y, rayon * 0.66, 0, Math.PI * 2);
+    c.strokeStyle = couleurVoie(vue.couleur, voie, enfoncee ? 0.6 : 0.24);
+    c.lineWidth = 1.5;
+    c.stroke();
+
+    if (enfoncee) {
+      c.beginPath();
+      c.arc(x, y, rayon * 0.9, 0, Math.PI * 2);
+      c.fillStyle = couleurVoie(vue.couleur, voie, 0.16);
+      c.fill();
+    }
+  }
 }
 
+/**
+ * Les notes : des disques cerclés de blanc, et un ruban pour les tenues.
+ *
+ * Le rectangle arrondi du premier jet se lisait mal contre la ligne de frappe —
+ * deux formes plates qui se croisent ne donnent aucun repère de superposition.
+ * Le **cercle** en donne un : on voit la note entrer dans l'anneau du récepteur,
+ * et l'instant juste est celui où les deux sont concentriques. C'est la forme
+ * qu'emploient tous les jeux de rythme japonais, et ce n'est pas un hasard.
+ *
+ * L'anneau blanc autour du disque fait le reste du travail : sur un fond sombre
+ * saturé de couleurs, c'est le contour clair qui rend la note lisible du coin de
+ * l'œil, pas sa teinte.
+ */
 function notes(
   c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, H: number, yLigne: number,
 ): void {
-  const rayon = Math.min(largeurVoie * 0.32, 26);
+  const rayon = Math.min(largeurVoie * 0.3, 27);
 
   for (let i = vue.curseur; i < vue.notes.length; i += 1) {
     const n = vue.notes[i] as NoteDeVoie;
@@ -168,34 +276,64 @@ function notes(
     // un mur de pastilles où l'on ne distingue plus la note suivante.
     const opacite = Math.min(1, Math.max(a, aFin) * 3.2);
 
-    // ─── La queue d'une tenue ────────────────────────────────────────────────
-    // Dessinée avant la tête, donc dessous : c'est la tête qu'on vise, et elle
+    // ─── Le ruban d'une tenue ────────────────────────────────────────────────
+    // Dessiné avant la tête, donc dessous : c'est la tête qu'on vise, et elle
     // doit rester nette là où les deux se recouvrent.
     if (n.tenue) {
       const yFin = Math.min(aFin * yLigne, yLigne);
       const yTete = Math.min(y, yLigne);
-      const largeur = rayon * 0.9;
+      const largeur = rayon * 1.05;
+      const hauteur = Math.max(0, yTete - yFin);
+
+      const ruban = c.createLinearGradient(x - largeur / 2, 0, x + largeur / 2, 0);
+      if (enTenue) {
+        // Une tenue en cours s'allume par le centre : c'est le seul retour
+        // visuel qui dit « continue », et il se voit sans quitter la ligne de
+        // frappe des yeux.
+        ruban.addColorStop(0, couleurVoie(vue.couleur, n.voie, 0.35));
+        ruban.addColorStop(0.5, `rgba(255, 255, 255, ${0.75 * opacite})`);
+        ruban.addColorStop(1, couleurVoie(vue.couleur, n.voie, 0.35));
+      } else {
+        ruban.addColorStop(0, couleurVoie(vue.couleur, n.voie, 0.18 * opacite));
+        ruban.addColorStop(0.5, couleurVoie(vue.couleur, n.voie, 0.62 * opacite));
+        ruban.addColorStop(1, couleurVoie(vue.couleur, n.voie, 0.18 * opacite));
+      }
+
       c.beginPath();
-      c.roundRect(x - largeur / 2, yFin, largeur, Math.max(0, yTete - yFin), largeur / 2);
-      // Une tenue en cours s'allume : c'est le seul retour visuel qui dit
-      // « continue », et il doit se voir sans quitter la ligne de frappe des
-      // yeux.
-      c.fillStyle = enTenue
-        ? `rgba(255, 255, 255, ${0.55 * opacite})`
-        : couleurVoie(vue.couleur, n.voie, 0.42 * opacite);
+      c.roundRect(x - largeur / 2, yFin, largeur, hauteur, largeur / 2);
+      c.fillStyle = ruban;
       c.fill();
     }
 
-    if (vue.jugees.has(i)) continue; // tête déjà frappée : seule la queue reste
+    if (vue.jugees.has(i)) continue; // tête déjà frappée : seul le ruban reste
 
+    // Le disque, son halo et son cerclage blanc.
+    const halo = c.createRadialGradient(x, y, rayon * 0.2, x, y, rayon * 1.35);
+    halo.addColorStop(0, couleurVoie(vue.couleur, n.voie, 0.5 * opacite));
+    halo.addColorStop(1, couleurVoie(vue.couleur, n.voie, 0));
     c.beginPath();
-    c.roundRect(x - rayon, y - rayon * 0.62, rayon * 2, rayon * 1.24, rayon * 0.5);
-    c.fillStyle = couleurVoie(vue.couleur, n.voie, opacite);
+    c.arc(x, y, rayon * 1.35, 0, Math.PI * 2);
+    c.fillStyle = halo;
     c.fill();
 
-    c.lineWidth = 2;
-    c.strokeStyle = `rgba(255, 255, 255, ${0.5 * opacite})`;
+    const corps = c.createLinearGradient(x, y - rayon, x, y + rayon);
+    corps.addColorStop(0, couleurVoie(vue.couleur, Math.min(NB_VOIES - 1, n.voie + 1), opacite));
+    corps.addColorStop(1, couleurVoie(vue.couleur, n.voie, opacite));
+    c.beginPath();
+    c.arc(x, y, rayon, 0, Math.PI * 2);
+    c.fillStyle = corps;
+    c.fill();
+
+    c.lineWidth = 2.5;
+    c.strokeStyle = `rgba(255, 255, 255, ${0.85 * opacite})`;
     c.stroke();
+
+    // Un reflet en haut à gauche : deux disques identiques se confondent, un
+    // reflet leur donne du volume et sépare les notes qui se suivent.
+    c.beginPath();
+    c.arc(x - rayon * 0.28, y - rayon * 0.32, rayon * 0.3, 0, Math.PI * 2);
+    c.fillStyle = `rgba(255, 255, 255, ${0.32 * opacite})`;
+    c.fill();
   }
 }
 
@@ -209,14 +347,19 @@ function eclats(
     const x = (e.voie + 0.5) * largeurVoie;
     const rayon = largeurVoie * (0.22 + t * 0.42);
 
-    c.beginPath();
-    c.arc(x, yLigne, rayon, 0, Math.PI * 2);
-    c.lineWidth = 3 * (1 - t);
-    // Le blanc pour une frappe juste, la couleur du rouge pour une manquée :
-    // on distingue les deux du coin de l'œil, sans lire.
-    c.strokeStyle = e.qualite > 0
-      ? `rgba(255, 255, 255, ${(1 - t) * e.qualite})`
-      : `rgba(255, 90, 110, ${(1 - t) * 0.8})`;
-    c.stroke();
+    // Deux anneaux qui s'écartent, comme une pierre dans l'eau : c'est la
+    // marque du genre, et elle se lit plus vite qu'un seul cercle parce que
+    // l'œil perçoit l'écartement avant la taille.
+    for (const [decalage, epaisseur] of [[0, 3], [0.35, 1.5]] as const) {
+      const avance = Math.max(0, t - decalage);
+      if (avance <= 0) continue;
+      c.beginPath();
+      c.arc(x, yLigne, largeurVoie * (0.2 + avance * 0.5), 0, Math.PI * 2);
+      c.lineWidth = epaisseur * (1 - t);
+      c.strokeStyle = e.qualite > 0
+        ? `rgba(255, 255, 255, ${(1 - t) * e.qualite * 0.9})`
+        : `rgba(255, 78, 122, ${(1 - t) * 0.85})`;
+      c.stroke();
+    }
   }
 }

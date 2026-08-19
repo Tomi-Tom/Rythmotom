@@ -25,19 +25,30 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 import {
-  chercherTempo, construireCarte, detecterOnsets, dureeSubdivision, fluxSpectral, NB_VOIES,
+  chercherTempo, chercherTempoLibre, construireCarte, detecterOnsets, dureeSubdivision,
+  fluxSpectral, NB_VOIES,
 } from '../packages/engine/dist/index.js';
 
 /**
- * De combien il faut dépasser le fond sonore pour compter comme une attaque.
+ * La densité visée, en notes par seconde, avant répartition par difficulté.
  *
- * Réglé en regardant les nombres qui sortent, pas au jugé : à 1,6 le détecteur
- * ramasse chaque charleston et rend six notes par seconde, ce qui n'est pas un
- * jeu mais une épreuve de vitesse de doigt. À 2,4 il ne garde que ce qu'un
- * auditeur frapperait spontanément — trois par seconde, et les tenues
- * apparaissent enfin parce que les silences ne sont plus comblés.
+ * ─── POURQUOI UNE CIBLE ET NON UN SEUIL ─────────────────────────────────────
+ *
+ * La première version fixait la marge de détection à 2,4 pour tout le monde.
+ * Cela marchait sur de l'électro aérée et s'effondrait sur du hardcore : quand
+ * un morceau frappe sans discontinuer, la médiane locale du flux est haute
+ * partout, presque rien ne la dépasse de 2,4 fois, et l'on obtenait **une note
+ * par seconde sur un titre à 205** — un morceau furieux transformé en berceuse.
+ *
+ * Le seuil adaptatif détecte les *accents* ; sur un morceau régulier, ce qu'on
+ * veut, ce sont les *coups*. Il n'existe donc pas de bonne valeur universelle,
+ * seulement une bonne densité de jeu. On balaie les marges et l'on garde celle
+ * qui en approche le plus — ce que ferait un humain à l'oreille, en moins long.
  */
-const MARGE = 2.4;
+const DENSITE_VISEE = 3.6;
+
+/** Les marges essayées, de la plus permissive à la plus stricte. */
+const MARGES = [1.15, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.8, 3.2];
 
 const [, , fichier, bpmTexte, id, titre, ...reste] = process.argv;
 if (fichier === undefined || bpmTexte === undefined || id === undefined) {
@@ -45,8 +56,24 @@ if (fichier === undefined || bpmTexte === undefined || id === undefined) {
   process.exit(2);
 }
 
-const bpm = Number(bpmTexte);
+// `auto` quand personne n'a mesuré le tempo : le script le cherche alors sur
+// toute la plage utile au lieu d'affiner autour d'une valeur annoncée.
+const auto = bpmTexte === 'auto';
+const bpm = auto ? 0 : Number(bpmTexte);
 const subdivision = Number(reste[reste.indexOf('--subdivision') + 1]) || 4;
+
+/*
+ * La borne basse de la recherche à l'aveugle.
+ *
+ * Elle existe à cause du piège des multiples : un morceau à 180 s'aligne aussi
+ * parfaitement sur une grille à 90, une note sur deux tombant simplement dans
+ * le vide. La recherche préférant le tempo le plus lent — ce qui évite les
+ * cartes deux fois trop denses — elle rendait « 90 bpm » pour du hardcore.
+ *
+ * La grille est identique dans les deux cas et le jeu s'en moque ; l'étiquette
+ * affichée au joueur, non. On dit donc au script dans quel monde il cherche.
+ */
+const min = Number(reste[reste.indexOf('--min') + 1]) || 80;
 const TAUX = 22_050;
 
 /**
@@ -77,16 +104,34 @@ const flux = fluxSpectral(signal, TAUX);
 // L'écart minimal suit le tempo plutôt qu'une valeur en millisecondes : deux
 // doubles-croches consécutives sont séparées de 150 ms à 100 bpm et de 105 ms à
 // 142, et un seuil fixe garderait les unes en supprimant les autres.
-const ecartMin = dureeSubdivision(bpm, subdivision) * 0.9;
-const onsets = detecterOnsets(flux, { marge: MARGE, ecartMin });
-console.log(`  attaques   ${onsets.length}  (${(onsets.length / duree).toFixed(1)} par seconde)`);
+const ecartMin = dureeSubdivision(auto ? 200 : bpm, subdivision) * 0.9;
+
+// On cherche la marge qui approche le mieux la densité visée, plutôt que d'en
+// imposer une : voir le commentaire de `DENSITE_VISEE`.
+let onsets = [];
+let marge = MARGES[0];
+let meilleurEcart = Infinity;
+for (const essai of MARGES) {
+  const trouves = detecterOnsets(flux, { marge: essai, ecartMin });
+  const ecart = Math.abs(trouves.length / duree - DENSITE_VISEE);
+  if (ecart < meilleurEcart) {
+    meilleurEcart = ecart;
+    onsets = trouves;
+    marge = essai;
+  }
+}
+console.log(`  attaques   ${onsets.length}  (${(onsets.length / duree).toFixed(1)} par seconde, `
+  + `marge ${marge})`);
 
 // On cherche le tempo au lieu de croire celui qu'on nous donne : le catalogue
 // annonçait 142 pour un morceau qui est à 143, et ce point d'écart faisait
 // tomber l'accord de 99,8 % à 68 %.
-const tempo = chercherTempo(onsets, bpm, subdivision);
+const tempo = auto
+  ? chercherTempoLibre(onsets, subdivision, min)
+  : chercherTempo(onsets, bpm, subdivision);
 const calage = { offset: tempo.offset, accord: tempo.accord };
-console.log(`  tempo      ${tempo.bpm} bpm${tempo.bpm !== bpm ? ` (annoncé ${bpm})` : ''}, `
+console.log(`  tempo      ${tempo.bpm} bpm`
+  + `${auto ? ' (cherché à l\'aveugle)' : tempo.bpm !== bpm ? ` (annoncé ${bpm})` : ''}, `
   + `subdivision ${subdivision}`);
 console.log(`  offset     ${(calage.offset * 1000).toFixed(0)} ms`);
 console.log(`  accord     ${(calage.accord * 100).toFixed(1)} %`);
@@ -113,7 +158,7 @@ console.log(`  notes      ${notes.length}  (${(notes.length / duree).toFixed(1)}
 console.log(`  voies      ${parVoie.join(' / ')}`);
 console.log(`  tenues     ${tenues}`);
 
-const sortie = `packages/client/src/pistes/${id}.json`;
+const sortie = `packages/client/public/cartes/${id}.json`;
 writeFileSync(sortie, `${JSON.stringify({
   id, tempoBpm: tempo.bpm, subdivision, offset: calage.offset, duree,
   accord: calage.accord,

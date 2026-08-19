@@ -1,19 +1,23 @@
 /* =========================================================================
-   Rythmotom — un banc d'essai rythmique
+   Rythmotom — 音ゲー
 
-   Le jeu mesure une précision à la milliseconde, montre l'onde réellement
-   produite, et demande de calibrer la latence du matériel avant de commencer.
-   C'est un instrument de mesure, et le décor le dit : plaque sérigraphiée,
-   phosphore, sélecteur cranté, chiffres en chasse fixe.
+   La grammaire visuelle des jeux de rythme japonais, et pourquoi c'est
+   celle-là : magenta et cyan saturés sur noir d'encre, katakana en enseigne,
+   diagonales, cercles concentriques, contours blancs sur tout ce qui compte.
 
-   Le hub de la collection porte déjà le néon et la cartouche PS1. Le refaire
-   ici donnerait deux fois la même chose, et surtout ne dirait rien de ce jeu.
+   Ce n'est pas de la décoration exotique. Sur une piste où quatre colonnes
+   défilent à trois notes par seconde, ces jeux ont convergé vers les mêmes
+   solutions parce qu'elles marchent : un **contour clair** rend une forme
+   lisible quelle que soit sa couleur, une **diagonale** donne le sens de
+   lecture, et un **cercle** permet de juger une superposition à l'œil — ce
+   qu'aucune forme plate ne permet.
 
    `docs/mobile.md` est appliqué avant qu'il y ait quoi que ce soit à corriger :
    44 px sur tout ce qui se touche, `dvh`, encoches écartées, survol enfermé,
    double-tap coupé à la racine.
    ========================================================================= */
 
+@import '@fontsource/zen-dots/400.css';
 @import '@fontsource/chakra-petch/400.css';
 @import '@fontsource/chakra-petch/600.css';
 @import '@fontsource/chakra-petch/700.css';
@@ -21,29 +25,42 @@
 @import '@fontsource/jetbrains-mono/700.css';
 
 :root {
-  /* Le châssis : graphite, jamais du noir pur — un appareil a une matière. */
-  --chassis: #14171c;
-  --chassis-creux: #0d1014;
-  --chassis-relief: #1e232b;
+  /* L'encre : noir bleuté, jamais du noir pur — un écran allumé a un fond. */
+  --chassis: #0b0714;
+  --chassis-creux: #070410;
+  --chassis-relief: #17102a;
 
-  /* L'écran : phosphore vert-cyan, la couleur d'un oscilloscope allumé. */
-  --phosphore: #7dffd4;
-  --phosphore-bas: rgba(125, 255, 212, 0.14);
+  /* Les deux néons du genre. Le magenta décide, le cyan accompagne. */
+  --neon: #ff2e88;
+  --neon-2: #22e8ff;
+  --phosphore: var(--neon-2);
+  --phosphore-bas: rgba(34, 232, 255, 0.14);
 
-  /* La sérigraphie : une encre claire, un peu grise, jamais blanche. */
-  --encre: #dfe6e3;
-  --encre-mid: #8c9a97;
-  --encre-lo: #5b6764;
+  --encre: #fdf7ff;
+  --encre-mid: #a89bc4;
+  --encre-lo: #6b5f88;
 
-  --ambre: #ffb347;
-  --signal: #ff4d5e;
+  --ambre: #ffd23f;
+  --signal: #ff4e7a;
 
-  --trait: rgba(223, 230, 227, 0.14);
-  --creux: rgba(0, 0, 0, 0.35);
+  --trait: rgba(253, 247, 255, 0.14);
+  --creux: rgba(0, 0, 0, 0.4);
 
-  --teinte: var(--phosphore);
+  --teinte: var(--neon);
 
+  --enseigne: 'Zen Dots', 'Chakra Petch', sans-serif;
   --plaque: 'Chakra Petch', 'Segoe UI', sans-serif;
+  /*
+   * Les kana passent par les polices du système, et c'est délibéré.
+   *
+   * Embarquer Noto Sans JP faisait passer la feuille de style de 56 à 273 Ko —
+   * la police couvre des milliers d'idéogrammes, et l'on en affiche six. Tous
+   * les appareils modernes ont une police japonaise installée : Hiragino sur
+   * Apple, Yu Gothic sur Windows, Noto CJK sur Android. Zéro octet transféré
+   * pour un rendu correct partout.
+   */
+  --kana: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic',
+    'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
   --chiffres: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -87,8 +104,30 @@ body::before {
   z-index: 9;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 50% -10%, rgba(125, 255, 212, 0.05), transparent 60%),
-    radial-gradient(90% 60% at 50% 110%, rgba(0, 0, 0, 0.5), transparent 65%);
+    radial-gradient(90% 55% at 10% -5%, rgba(255, 46, 136, 0.16), transparent 62%),
+    radial-gradient(80% 50% at 95% 10%, rgba(34, 232, 255, 0.12), transparent 60%),
+    radial-gradient(90% 60% at 50% 115%, rgba(0, 0, 0, 0.55), transparent 65%);
+}
+
+/*
+ * La trame diagonale.
+ *
+ * Des barres à 30° derrière tout le panneau : c'est la signature graphique du
+ * genre, et elle sert à quelque chose — elle donne une direction à un écran qui
+ * n'en a aucune, et les cartes horizontales s'y détachent d'autant mieux.
+ */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  background: repeating-linear-gradient(
+    -60deg,
+    transparent 0 22px,
+    rgba(253, 247, 255, 0.022) 22px 24px
+  );
 }
 
 .app {
@@ -187,90 +226,79 @@ kbd {
   }
 }
 
-/* ============================ LA PLAQUE ================================= */
+/* ============================ L'ENSEIGNE ================================ */
 
-.plaque {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+.enseigne {
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--trait);
 }
 
-.plaque__nom {
-  margin: 0;
-  font-size: clamp(1.9rem, 8.5vw, 2.9rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-
-.plaque__nom span {
-  color: var(--phosphore);
-  /* Le halo du phosphore : il ne s'anime pas, un écran allumé ne clignote pas. */
-  text-shadow: 0 0 18px rgba(125, 255, 212, 0.45);
-}
-
-.plaque__modele {
-  margin: 0.3rem 0 0;
-  color: var(--encre-lo);
-  font-size: 0.66rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-/* Le numéro de série et le témoin d'état, alignés à droite comme sur la face
-   avant d'un appareil. `nowrap` : « mod. TBP-010 » passait à la ligne sur un
-   téléphone étroit et coupait la plaque en deux. */
-.plaque__temoin {
+.enseigne__haut {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.4rem;
-  padding-top: 0.35rem;
-  white-space: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.plaque__serie {
-  color: var(--encre-lo);
-  font-size: 0.64rem;
-  letter-spacing: 0.1em;
+/*
+ * Le nom en katakana, au-dessus du nom latin.
+ *
+ * リズモトム se lit « rizumotomu » : c'est exactement comment le titre se
+ * prononcerait là-bas. Ce n'est pas de l'ornement — c'est la seule ligne de
+ * l'écran qui annonce le genre avant qu'on ait lu quoi que ce soit, et les
+ * bornes du genre font toutes la même chose.
+ */
+.enseigne__kana {
+  margin: 0;
+  font-family: var(--kana);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  color: var(--neon);
+  text-shadow: 0 0 20px rgba(255, 46, 136, 0.55);
 }
 
-.plaque__etat {
+.enseigne__etat {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  white-space: nowrap;
 }
 
-.del {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-shadow: 0 0 10px currentColor;
+.enseigne__nom {
+  margin: 0.35rem 0 0;
+  font-family: var(--enseigne);
+  font-size: clamp(1.75rem, 8vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  /* Le dégradé du titre part du cyan et finit sur le magenta : les deux néons
+     du genre, dans le seul endroit où ils ont le droit de se croiser. */
+  background: linear-gradient(100deg, var(--neon-2) 0%, var(--encre) 42%, var(--neon) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.del--verte {
-  background: var(--phosphore);
-  color: var(--phosphore);
+.enseigne__nom span {
+  /* `tom` reprend le magenta plein : c'est la signature de la maison, elle ne
+     se fond pas dans le dégradé. */
+  -webkit-text-fill-color: var(--neon);
 }
 
-.del--ambre {
-  background: var(--ambre);
-  color: var(--ambre);
-  animation: respire 1.8s ease-in-out infinite;
-}
-
-@keyframes respire {
-  50% { opacity: 0.35; }
-}
-
-.del__texte {
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
+.enseigne__genre {
+  margin: 0.45rem 0 0;
   color: var(--encre-lo);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.enseigne__genre [lang='ja'] {
+  font-family: var(--kana);
+  color: var(--encre-mid);
+  letter-spacing: 0.1em;
 }
 
 .devise {
@@ -301,9 +329,14 @@ kbd {
 }
 
 .rayon__num {
-  color: var(--phosphore);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
+  padding: 0.16em 0.5em;
+  border-radius: 2px;
+  background: var(--neon);
+  color: #14071b;
+  font-family: var(--kana);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .rayon__note {
@@ -346,12 +379,14 @@ kbd {
   transition: border-color 160ms ease, transform 120ms ease;
 }
 
+/* La tranche est coupée en biais : c'est la diagonale du genre, et elle donne
+   au bloc un sens de lecture que quatre coins droits n'ont pas. */
 .bande__tranche {
-  width: 6px;
+  width: 14px;
   align-self: stretch;
-  border-radius: 4px 0 0 4px;
   background: var(--teinte);
-  box-shadow: 0 0 14px -2px var(--teinte);
+  box-shadow: 0 0 18px -2px var(--teinte);
+  clip-path: polygon(0 0, 100% 0, 55% 100%, 0 100%);
 }
 
 .bande__corps {
@@ -421,6 +456,38 @@ kbd {
   letter-spacing: 0.04em;
 }
 
+.credits {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.7rem 0 0;
+  padding: 0.7rem 0 0;
+  border-top: 1px dashed var(--trait);
+}
+
+.credits__ligne {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--encre-lo);
+  font-size: 0.68rem;
+}
+
+.credits__auteur {
+  color: var(--encre-mid);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credits__source {
+  font-family: var(--chiffres);
+  font-size: 0.62rem;
+  opacity: 0.75;
+}
+
 .credit__lien {
   position: relative;
   color: var(--encre-mid);
@@ -440,11 +507,21 @@ kbd {
 /* ============================ LE SÉLECTEUR ============================== */
 
 .selecteur__titre {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
   margin: 0 0 0.7rem;
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+}
+
+.selecteur__titre [lang='ja'] {
+  font-family: var(--kana);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--neon-2);
 }
 
 .selecteur__crans {
@@ -538,6 +615,14 @@ kbd {
   border-radius: 2px;
   border: 1px solid color-mix(in srgb, var(--teinte) 22%, transparent);
   pointer-events: none;
+}
+
+.depart__kana {
+  font-family: var(--kana);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.75;
 }
 
 .depart__record {

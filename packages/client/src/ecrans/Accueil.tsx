@@ -26,7 +26,7 @@ import {
   type Difficulte,
 } from '@rythmotom/engine';
 
-import { ENREGISTREMENTS, LICENCE_ENREGISTREMENTS } from '../pistes/index.js';
+import { ENREGISTREMENTS, LICENCES } from '../pistes/index.js';
 import {
   couleurDe, dureeDe, epreuveEnregistree, epreuveSynthese, idDe, sousTitreDe,
   titreDe, type Epreuve,
@@ -122,21 +122,21 @@ export function Accueil({
 
   return (
     <section className="ecran panneau">
-      {/* ── La plaque de l'appareil ────────────────────────────────────── */}
-      <header className="plaque">
-        <div className="plaque__gauche">
-          <h1 className="plaque__nom">
-            Rythmo<span>tom</span>
-          </h1>
-          <p className="plaque__modele">banc d’essai rythmique</p>
-        </div>
-        <div className="plaque__temoin">
-          <span className="plaque__serie mono">TBP-010</span>
-          <span className="plaque__etat">
+      {/* ── L'enseigne ──────────────────────────────────────────────────── */}
+      <header className="enseigne">
+        <div className="enseigne__haut">
+          <p className="enseigne__kana" lang="ja">リズモトム</p>
+          <span className="enseigne__etat">
             <span className={`del ${cale ? 'del--verte' : 'del--ambre'}`} aria-hidden="true" />
             <span className="del__texte mono">{cale ? 'calé' : 'à caler'}</span>
           </span>
         </div>
+        <h1 className="enseigne__nom">
+          Rythmo<span>tom</span>
+        </h1>
+        <p className="enseigne__genre">
+          <span lang="ja">音ゲー</span> · jeu de rythme · <span className="mono">TBP-010</span>
+        </p>
       </header>
 
       <p className="devise">
@@ -147,7 +147,7 @@ export function Accueil({
       {/* ── Répertoire 1 : ce que la machine fabrique ──────────────────── */}
       <section className="rayon">
         <h2 className="rayon__titre">
-          <span className="rayon__num mono">01</span>
+          <span className="rayon__num" lang="ja">内蔵音源</span>
           Générateur interne
           <span className="rayon__note">une note ratée ne sonne pas</span>
         </h2>
@@ -160,30 +160,43 @@ export function Accueil({
       {/* ── Répertoire 2 : ce qu'on a mis sur la platine ───────────────── */}
       <section className="rayon">
         <h2 className="rayon__titre">
-          <span className="rayon__num mono">02</span>
+          <span className="rayon__num" lang="ja">録音</span>
           Bandes
           <span className="rayon__note">rater assourdit la musique</span>
         </h2>
         <ul className="rayon__liste">
           {ENREGISTREMENTS.map((p) => carte(epreuveEnregistree(p), 'bande'))}
         </ul>
-        <p className="credit">
-          {LICENCE_ENREGISTREMENTS.auteur} ·{' '}
-          <a
-            href={LICENCE_ENREGISTREMENTS.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="credit__lien"
-          >
-            {LICENCE_ENREGISTREMENTS.nom}
-          </a>{' '}
-          · {LICENCE_ENREGISTREMENTS.source}
-        </p>
+        {/*
+          Les crédits, en toutes lettres.
+
+          C'est la contrepartie des licences CC-BY, et elle ne se cache pas au
+          fond d'un fichier. Les CC0 y figurent aussi, bien que rien ne l'exige :
+          on ne prend pas le travail de quelqu'un sans dire son nom.
+        */}
+        <ul className="credits">
+          {LICENCES.map((l) => (
+            <li key={l.auteur} className="credits__ligne">
+              <span className="credits__auteur">{l.auteur}</span>
+              <span className="credits__source">{l.source}</span>
+              <a
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="credit__lien"
+              >
+                {l.nom}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* ── Le sélecteur cranté ────────────────────────────────────────── */}
       <section className="selecteur" style={{ ['--teinte' as string]: teinte }}>
-        <h2 className="selecteur__titre">Votre part</h2>
+        <h2 className="selecteur__titre">
+          <span lang="ja">難易度</span> Votre part
+        </h2>
         <div className="selecteur__crans" role="group" aria-label="Difficulté">
           {DIFFICULTES.map((d) => (
             <button
@@ -213,6 +226,7 @@ export function Accueil({
       </section>
 
       <button type="button" className="depart" style={{ ['--teinte' as string]: teinte }} onClick={onJouer}>
+        <span className="depart__kana" lang="ja" aria-hidden="true">開始</span>
         <span className="depart__mot">Lancer</span>
         {record !== undefined && (
           <span className="depart__record mono">
