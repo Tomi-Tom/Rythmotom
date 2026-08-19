@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      `viewport-fit=cover` va de pair avec les `env(safe-area-inset-*)` de la
+      feuille de style : l'une sans l'autre est un bug, pas une demi-mesure.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05060d" />
+    <title>Rythmotom — le jeu de rythme dont vous jouez la mélodie</title>
+    <meta
+      name="description"
+      content="Un jeu de rythme où l'accompagnement tourne tout seul et où la mélodie n'existe que si vous la jouez. Trois morceaux, zéro octet d'audio : tout est synthétisé."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Rythmotom" />
+    <meta property="og:description" content="La mélodie n'existe que si vous la jouez." />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

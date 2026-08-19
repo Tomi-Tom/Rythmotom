@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Quatre voies et l'onde qui les traverse : le jeu en un dessin. -->
+  <rect width="64" height="64" rx="12" fill="#05060d"/>
+  <g fill="#6fd3ff" opacity="0.28">
+    <rect x="8"  y="10" width="10" height="44" rx="3"/>
+    <rect x="21" y="10" width="10" height="44" rx="3"/>
+    <rect x="34" y="10" width="10" height="44" rx="3"/>
+    <rect x="47" y="10" width="10" height="44" rx="3"/>
+  </g>
+  <path d="M4 34 q7 -16 13 0 t13 0 t13 0 t13 0" fill="none" stroke="#6fd3ff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="6" y="44" width="52" height="3" rx="1.5" fill="#e8eeff"/>
+</svg>

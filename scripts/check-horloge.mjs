@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * Une seule horloge fait autorité, et c'est celle du son.
+ *
+ * C'est **la** règle d'un jeu de rythme, et c'est aussi celle qu'on casse sans
+ * s'en apercevoir : il suffit qu'une correction pressée juge une frappe sur
+ * `performance.now()` — parce que c'était plus simple à écrire là — pour que le
+ * jeu devienne faux chez tous ceux dont la carte son a du retard, c'est-à-dire
+ * la moitié des joueurs, sans qu'un seul test échoue.
+ *
+ * Ce script vérifie donc que le client ne mesure le temps qu'à travers
+ * `AudioContext.currentTime` (directement, ou par `Chef.position()`), et que
+ * les autres horloges ne servent qu'à ce à quoi elles sont bonnes :
+ * `requestAnimationFrame` pour dessiner, `setInterval` pour réveiller
+ * l'ordonnanceur, `performance.now()` pour dater une animation d'affichage.
+ */
+
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const RACINE = 'packages/client/src';
+
+/** Les fichiers qui ont le droit de manipuler le temps du jeu. */
+const HORLOGERS = ['audio/chef.ts', 'audio/synthe.ts', 'ecrans/Jeu.tsx', 'ecrans/Calibration.tsx'];
+
+function fichiers(dossier) {
+  const trouves = [];
+  for (const nom of readdirSync(dossier)) {
+    const chemin = join(dossier, nom);
+    if (statSync(chemin).isDirectory()) trouves.push(...fichiers(chemin));
+    else if (/\.tsx?$/.test(nom)) trouves.push(chemin);
+  }
+  return trouves;
+}
+
+let fautes = 0;
+console.log('\ncheck:horloge — le temps du jeu vient du son\n');
+
+for (const chemin of fichiers(RACINE)) {
+  const relatif = chemin.slice(RACINE.length + 1);
+  const lignes = readFileSync(chemin, 'utf8').split('\n');
+
+  for (const [i, ligne] of lignes.entries()) {
+    const nue = ligne.replace(/^\s*(\*|\/\/).*$/, '');
+
+    // `Date.now()` ne mesure rien d'utile ici : il saute quand l'horloge du
+    // système est ajustée, et sa résolution est réduite par les navigateurs.
+    if (/\bDate\.now\b|\bnew Date\b/.test(nue)) {
+      console.log(`  ÉCHEC ${relatif}:${i + 1} — Date : ni monotone, ni précise`);
+      fautes += 1;
+    }
+
+    // `performance.now()` est monotone, mais c'est l'horloge de l'écran : elle
+    // ignore la latence de la carte son, qui est précisément ce qu'on corrige.
+    if (/\bperformance\.now\b/.test(nue) && !HORLOGERS.includes(relatif)) {
+      console.log(`  ÉCHEC ${relatif}:${i + 1} — performance.now() hors des fichiers d'horloge`);
+      fautes += 1;
+    }
+  }
+}
+
+// Le jugement doit lire l'horloge du chef, jamais autre chose.
+const jeu = readFileSync(join(RACINE, 'ecrans/Jeu.tsx'), 'utf8');
+const lit = /chef\.position\(\)|e\.chef\.position\(\)/.test(jeu);
+console.log(`  ${lit ? 'ok   ' : 'ÉCHEC'} le jugement lit la position du chef`);
+if (!lit) fautes += 1;
+
+console.log(fautes === 0
+  ? '  ok    aucune horloge concurrente\n'
+  : `\n  ${fautes} horloge(s) mal placée(s).\n`);
+
+process.exit(fautes === 0 ? 0 : 1);

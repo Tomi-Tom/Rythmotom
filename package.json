@@ -1,0 +1,27 @@
+{
+  "name": "rythmotom",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Rythmotom — le jeu de rythme dont vous jouez la mélodie",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/client"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @rythmotom/engine && npm run dev -w @rythmotom/client",
+    "build": "npm run build -w @rythmotom/engine && npm run build -w @rythmotom/client",
+    "test": "npm run test -w @rythmotom/engine && npm run test -w @rythmotom/client",
+    "typecheck": "npm run typecheck -w @rythmotom/engine && npm run typecheck -w @rythmotom/client",
+    "check:purete": "node scripts/check-purete.mjs",
+    "check:horloge": "node scripts/check-horloge.mjs",
+    "check:morceaux": "node scripts/check-morceaux.mjs",
+    "check": "npm run typecheck && npm run check:purete && npm run check:horloge && npm run test && npm run build && npm run check:morceaux"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

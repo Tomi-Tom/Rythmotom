@@ -1,0 +1,51 @@
+/**
+ * Le moteur de Rythmotom.
+ *
+ * Rien ici ne connaît le DOM, Web Audio, ni la moindre milliseconde d'horloge
+ * réelle. Ce paquet sait ce qu'est un morceau, où tombe chaque note, ce que vaut
+ * une frappe et comment on corrige une latence — et il le sait de façon
+ * exécutable en Node, donc testable sans navigateur.
+ *
+ * Le client, lui, fait sonner et fait voir. Il ne décide de rien.
+ */
+
+export { calibrer, corriger, median, SANS_CALIBRATION, ECART_ABERRANT, FRAPPES_MINIMUM } from './calibration.js';
+export type { Calibration } from './calibration.js';
+
+export {
+  ANTICIPATION_DEFAUT, ANTICIPATION_MAX, ANTICIPATION_MIN,
+  avancementDe, avancerCurseur, visible,
+} from './defilement.js';
+
+export { frequenceDe, midiDe, nomDe, NoteIllisible, LA_DIAPASON_HZ } from './gamme.js';
+
+export { echues, FENETRE, juger, VERDICT, viser } from './jugement.js';
+export type { Verdict } from './jugement.js';
+
+export { compterPas, lireBatterie, lireNotes, PartitionIllisible } from './notation.js';
+export type { Cadre } from './notation.js';
+
+export { composer, fois, suite } from './atelier.js';
+export type { Brouillon, PisteEcrite } from './atelier.js';
+
+export {
+  dernierPas, dureeDe, instantDe, pasParMesure, PERCUSSION, secondesParPas, TIMBRE,
+} from './partition.js';
+export type { Frappe, Morceau, Note, Percussion, PisteNotes, Timbre } from './partition.js';
+
+export {
+  COMPTE_NEUF, compter, MULTIPLICATEUR_MAX, multiplicateurDe, POINTS, precisionDe,
+  RANGS, rangDe, sansFaute, SERIE_PAR_CRAN, toutParfait,
+} from './score.js';
+export type { Compte, Rang } from './score.js';
+
+export {
+  auJoueur, DIFFICULTE, DIFFICULTES, hauteursDe, NB_VOIES, repartir, voieDe,
+} from './voies.js';
+export type { Difficulte, NoteDeVoie, Repartition } from './voies.js';
+
+export { KLAXON, morceauDe, ORAGE_SEC, REPERTOIRE, VEILLEUSE } from './morceaux/index.js';
+
+/** Le nom du jeu, en un seul endroit. */
+export const NOM_DU_JEU = 'Rythmotom';
+export const IDENTIFIANT = 'rythmotom';

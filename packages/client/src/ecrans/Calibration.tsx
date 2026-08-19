@@ -1,0 +1,124 @@
+/**
+ * Le réglage de latence.
+ *
+ * Huit temps de métronome, on tape dessus, on garde la médiane. Le premier
+ * temps de chaque mesure est marqué plus haut pour qu'on sache où l'on est.
+ *
+ * Deux détails qui décident de la qualité de la mesure :
+ *
+ * - **on jette les quatre premiers temps.** Ils servent à trouver le tempo, et
+ *   les frappes qu'on y ferait mesureraient l'hésitation du début plutôt que la
+ *   latence du matériel ;
+ * - **le clic est sec et haut.** Un son à attaque molle ajouterait sa propre
+ *   imprécision à celle qu'on essaie de mesurer.
+ */
+
+import { useEffect, useRef, useState } from 'react';
+
+import { calibrer, type Calibration } from '@rythmotom/engine';
+
+import { Synthe } from '../audio/synthe.js';
+
+/** Le métronome bat à 100 : une période de 600 ms, confortable et sans hâte. */
+const TEMPO = 100;
+const PERIODE = 60 / TEMPO;
+/** Battements d'échauffement, non comptés. */
+const ECHAUFFEMENT = 4;
+/** Battements comptés. */
+const MESURES = 8;
+
+interface Props {
+  readonly volume: number;
+  readonly onFini: (c: Calibration) => void;
+  readonly onQuitter: () => void;
+}
+
+export function Calibration({ volume, onFini, onQuitter }: Props) {
+  const [frappes, setFrappes] = useState(0);
+  const [battement, setBattement] = useState(-ECHAUFFEMENT);
+  const etat = useRef({
+    synthe: null as Synthe | null,
+    origine: 0,
+    ecarts: [] as number[],
+    programmes: 0,
+  });
+
+  useEffect(() => {
+    const AudioCtor = window.AudioContext
+      ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtor === undefined) return undefined;
+
+    const ctx = new AudioCtor();
+    const synthe = new Synthe(ctx);
+    synthe.reglerVolume(volume);
+    etat.current.synthe = synthe;
+    etat.current.ecarts = [];
+    etat.current.programmes = 0;
+
+    const origine = ctx.currentTime + 0.6;
+    etat.current.origine = origine;
+    void ctx.resume();
+
+    const total = ECHAUFFEMENT + MESURES;
+    const reveil = window.setInterval(() => {
+      const e = etat.current;
+      // Même ordonnanceur à anticipation que le jeu : le métronome sur lequel on
+      // mesure une latence ne peut pas, lui-même, en avoir une.
+      while (e.programmes < total
+        && origine + e.programmes * PERIODE < ctx.currentTime + 0.12) {
+        synthe.clic(origine + e.programmes * PERIODE, e.programmes % 4 === 0);
+        e.programmes += 1;
+      }
+      setBattement(Math.floor((ctx.currentTime - origine) / PERIODE) - ECHAUFFEMENT);
+
+      if (ctx.currentTime > origine + (total + 1) * PERIODE) {
+        window.clearInterval(reveil);
+        onFini(calibrer(e.ecarts));
+      }
+    }, 25);
+
+    return () => {
+      window.clearInterval(reveil);
+      void ctx.close();
+      etat.current.synthe = null;
+    };
+  }, [volume, onFini]);
+
+  const taper = () => {
+    const e = etat.current;
+    if (e.synthe === null) return;
+    const depuis = e.synthe.ctx.currentTime - e.origine;
+    const indice = Math.round(depuis / PERIODE);
+    if (indice < ECHAUFFEMENT) return; // échauffement : on ne compte pas
+
+    e.ecarts.push(depuis - indice * PERIODE);
+    setFrappes(e.ecarts.length);
+    navigator.vibrate?.(8);
+  };
+
+  const reste = Math.max(0, MESURES - frappes);
+
+  return (
+    <section className="ecran calibration">
+      <button type="button" className="ecran__retour" onClick={onQuitter}>← Retour</button>
+
+      <h2 className="ecran__titre">Se mettre à l’heure</h2>
+      <p className="ecran__texte">
+        Tapez l’écran <strong>sur chaque clic</strong>. Les quatre premiers ne comptent
+        pas : ils sont là pour trouver le tempo.
+      </p>
+
+      <button type="button" className="calibration__cible" onPointerDown={taper}>
+        <span className={`calibration__pastille ${battement >= 0 ? 'bat' : ''}`} key={battement} />
+        <span className="calibration__compte">
+          {battement < 0 ? 'on écoute…' : reste > 0 ? `encore ${reste}` : 'on y est'}
+        </span>
+      </button>
+
+      <p className="ecran__note">
+        Entre votre doigt et le haut-parleur, il y a le navigateur, le système et parfois
+        un casque sans fil. Sans ce réglage, le jeu est faux — et l’on croit que c’est soi.
+      </p>
+    </section>
+  );
+}
