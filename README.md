@@ -2,9 +2,11 @@
 
 > L'accompagnement tourne tout seul. **La mélodie n'existe que si vous la jouez.**
 
-Un jeu de rythme en navigateur, solo, sans serveur — et **sans un octet
-d'audio** : les trois morceaux sont composés à la main dans une notation
-textuelle et joués par un synthétiseur écrit pour l'occasion.
+Un jeu de rythme en navigateur, solo, sans serveur. Deux répertoires qui ne se
+jouent pas pareil : **quatre morceaux sans un octet d'audio**, composés à la
+main dans une notation textuelle et joués par un synthétiseur écrit pour
+l'occasion, et **vingt-huit bandes** enregistrées dont la carte est analysée
+hors ligne.
 
 C'est cette contrainte qui donne au jeu sa mécanique. Quand c'est le code qui
 joue les notes, on peut faire la seule chose qu'une piste enregistrée interdit :
@@ -55,21 +57,29 @@ synthétiseur. La mélodie est à vous ; une note ratée ne sonne pas.
 
 193 secondes de musique, **0 octet** livré. Vérifié à chaque `npm run check`.
 
-**Bandes** — trois enregistrements de [Kevin MacLeod](https://incompetech.com),
-sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). On ne peut pas
-retirer une ligne d'un mixage, alors la règle change : **rater assourdit la
-musique**. Un passe-bas se ferme, le son recule, tout revient en un tiers de
-seconde. Même idée, seul moyen disponible.
+**Bandes** — vingt-huit enregistrements, tous CC0 ou CC BY 4.0, le socle venant
+des deux recueils que [Tricks & Traps](https://opengameart.org) a publiés pour
+cet usage exact. On ne peut pas retirer une ligne d'un mixage, alors la règle
+change : **rater assourdit la musique**. Un passe-bas se ferme, le son recule,
+tout revient en un tiers de seconde. Même idée, seul moyen disponible.
+
+Le répertoire des bornes japonaises — maimai, CHUNITHM — n'y est pas et n'y sera
+pas : ces morceaux appartiennent à Sega et à Konami, et cette page est publique.
+Qui veut les jouer les **apporte** : le rayon « 持ち込み » analyse un fichier sur
+l'appareil du joueur, dans un fil séparé, sans jamais l'envoyer nulle part.
 
 Leur carte de notes n'est pas écrite mais **analysée** : `scripts/analyser.mjs`
 cherche les attaques par flux spectral, cale une grille, et range la voie selon
 la brillance du son — grosse caisse à gauche, cymbale à droite.
 
 ```sh
-node scripts/analyser.mjs <audio.mp3> <bpm> <id> "<titre>"
+node scripts/extraire.mjs <source> <bpm> <sortie.m4a>   # cent secondes, coupées sur huit mesures
+node scripts/analyser.mjs <audio.m4a> <bpm> <id> "<titre>"
+node scripts/refaire-cartes.mjs                         # tout le catalogue, après un changement de réglage
+node scripts/niveaux.mjs                                # les chiffres affichés au menu
 ```
 
-Trois choses apprises en l'écrivant :
+Cinq choses apprises en l'écrivant :
 
 - **le tempo déclaré peut être faux.** Le catalogue annonce 142 pour un morceau
   qui est à 143, et ce point d'écart décale la grille d'une double-croche en
@@ -78,8 +88,20 @@ Trois choses apprises en l'écrivant :
 - **le seuil glissant seul ne suffit pas.** Dans un silence la médiane locale
   vaut zéro ; dans un son continu le bruit d'analyse crée des maxima réguliers,
   et une note tenue devenait treize attaques ;
-- **cinq attaques par seconde ne font pas un jeu.** La densité est plafonnée par
-  difficulté, en gardant les coups les plus francs.
+- **un plafond de densité est un compresseur.** La première version limitait à un
+  nombre fixe de notes par seconde, partout dans le morceau : le drop de *Zen
+  Devils*, qui offre 7,8 attaques par seconde, sortait à 5,0 comme l'intro. Le
+  plafond suit maintenant l'intensité locale, et la carte respire avec la
+  musique ;
+- **un morceau ternaire ne se signale pas.** *The Lab* donnait 72 % d'accord sur
+  une grille à quatre et 97 % sur une grille à trois : ses croches sont des
+  triolets. Rien ne le disait — le morceau s'analysait simplement mal. Les deux
+  grilles sont essayées ;
+- **100 % d'accord ne veut pas dire que la grille est juste.** Sur un morceau à
+  128 dont les attaques tombent aux croches, une grille à 96 affiche elle aussi
+  100 % : un offset de 39 ms les place à mi-chemin entre deux pas, donc sous la
+  tolérance des deux côtés. Toutes les attaques sont « sur la grille » et aucune
+  n'est sur un pas. C'est l'écart moyen, et non le compte, qui le dit.
 
 ## La voix
 
