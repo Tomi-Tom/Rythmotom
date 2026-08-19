@@ -71,9 +71,10 @@ interface Props {
   readonly onJouer: () => void;
   readonly onCalibrer: () => void;
   readonly onReglage: (r: Partial<Reglages>) => void;
-  /** Les morceaux que le joueur a apportés pendant cette session. */
+  /** Les morceaux que le joueur a apportés, gardés d'une visite à l'autre. */
   readonly importes: readonly Importe[];
   readonly onImporte: (i: Importe) => void;
+  readonly onRetire: (id: string) => void;
 }
 
 /** La sorte d'un morceau, telle que la pochette et le rayon l'affichent. */
@@ -81,7 +82,7 @@ type Sorte = 'synthese' | 'voix' | 'bande';
 
 export function Accueil({
   reglages, epreuve, difficulte, onEpreuve, onDifficulte, onJouer, onCalibrer, onReglage,
-  importes, onImporte,
+  importes, onImporte, onRetire,
 }: Props) {
   const record = reglages.records[cleRecord(idDe(epreuve), difficulte)];
   const combien = epreuve.sorte === 'synthese'
@@ -107,8 +108,8 @@ export function Accueil({
     return e.morceau.melodie.timbre === TIMBRE.VOIX ? 'voix' : 'synthese';
   };
 
-  /** Une pochette du rayon. */
-  const vignette = (e: Epreuve) => {
+  /** Une pochette du rayon. `retirer` n'est donné qu'aux morceaux apportés. */
+  const vignette = (e: Epreuve, retirer?: () => void) => {
     const choisie = idDe(e) === idDe(epreuve);
     return (
       <li key={idDe(e)}>
@@ -122,6 +123,16 @@ export function Accueil({
           <Jaquette id={idDe(e)} titre={titreDe(e)} couleur={couleurDe(e)} sorte={sorteDe(e)} />
           <span className="vignette__titre">{titreDe(e)}</span>
         </button>
+        {retirer !== undefined && (
+          <button
+            type="button"
+            className="vignette__retirer"
+            onClick={retirer}
+            aria-label={`Retirer ${titreDe(e)} de vos morceaux`}
+          >
+            retirer
+          </button>
+        )}
       </li>
     );
   };
@@ -280,10 +291,12 @@ export function Accueil({
         </h2>
         {importes.length > 0 && (
           <ul className="rayon__liste">
-            {importes.map((i) => vignette(epreuveEnregistree(i.etiquette)))}
+            {importes.map((i) => vignette(
+              epreuveEnregistree(i.etiquette), () => onRetire(i.id),
+            ))}
           </ul>
         )}
-        <Apport rang={importes.length} onImporte={onImporte} />
+        <Apport onImporte={onImporte} />
       </section>
 
       {/* ── Le tiroir : ce qu'on règle une fois, puis plus jamais ───────── */}

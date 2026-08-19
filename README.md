@@ -65,8 +65,14 @@ tout revient en un tiers de seconde. Même idée, seul moyen disponible.
 
 Le répertoire des bornes japonaises — maimai, CHUNITHM — n'y est pas et n'y sera
 pas : ces morceaux appartiennent à Sega et à Konami, et cette page est publique.
-Qui veut les jouer les **apporte** : le rayon « 持ち込み » analyse un fichier sur
-l'appareil du joueur, dans un fil séparé, sans jamais l'envoyer nulle part.
+Qui veut les jouer les **apporte** : le rayon « 持ち込み » analyse les fichiers sur
+l'appareil du joueur, dans un fil séparé, sans jamais les envoyer nulle part.
+
+Ils y **restent** : fichier et carte sont rangés dans l'IndexedDB du navigateur,
+donc sur la machine et nulle part ailleurs. Au deuxième lancement le morceau
+démarre sans analyse, comme une bande du catalogue — on ne paie les huit
+secondes qu'une fois. C'est ce qui fait la différence entre essayer un morceau
+et se constituer un répertoire.
 
 Leur carte de notes n'est pas écrite mais **analysée** : `scripts/analyser.mjs`
 cherche les attaques par flux spectral, cale une grille, et range la voie selon

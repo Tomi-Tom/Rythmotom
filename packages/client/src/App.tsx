@@ -6,7 +6,7 @@
  * c'est ce qui lui permet de tenir tout entier dans un onglet sans réseau.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
 
@@ -17,7 +17,8 @@ import { Calibration as EcranCalibration } from './ecrans/Calibration.js';
 import { Jeu, type Resultat as ResultatJeu } from './ecrans/Jeu.js';
 import { Resultat } from './ecrans/Resultat.js';
 import { epreuveEnregistree, epreuveSynthese, idDe, type Epreuve } from './lib/epreuve.js';
-import type { Importe } from './lib/import.js';
+import { lister, retirer } from './lib/bibliotheque.js';
+import { reprendre, type Importe } from './lib/import.js';
 import { ecrireReglages, garderRecord, lireReglages, type Reglages } from './lib/reglages.js';
 
 type Ecran = 'accueil' | 'calibration' | 'jeu' | 'resultat';
@@ -32,18 +33,41 @@ export function App() {
   const [resultat, setResultat] = useState<ResultatJeu | null>(null);
   const [record, setRecord] = useState(false);
   /*
-   * Les morceaux apportés par le joueur, pour la durée de la session.
+   * Les morceaux apportés par le joueur.
    *
-   * On ne les range pas : garder une copie des fichiers dans le navigateur
-   * ferait de ce jeu une bibliothèque musicale, avec les questions que cela
-   * pose, pour épargner un glisser-déposer. Le morceau choisi devient l'épreuve
-   * courante tout de suite — c'est ce qu'on veut après avoir attendu l'analyse.
+   * Ils sont rangés sur sa machine — fichier et carte — et relus à l'ouverture :
+   * on ne redépose rien, et l'analyse ne se refait pas. Un morceau qu'on vient
+   * d'apporter devient l'épreuve courante tout de suite, ce qui est ce qu'on
+   * veut après avoir attendu son analyse.
    */
   const [importes, setImportes] = useState<readonly Importe[]>([]);
 
+  useEffect(() => {
+    let vivant = true;
+    void lister().then((ranges) => {
+      if (vivant) setImportes(ranges.map(reprendre));
+    });
+    return () => { vivant = false; };
+  }, []);
+
   const accueillir = useCallback((i: Importe) => {
-    setImportes((liste) => [...liste, i]);
+    // Le même fichier redéposé porte le même identifiant : on remplace au lieu
+    // d'empiler deux fois la même chose.
+    setImportes((liste) => [...liste.filter((x) => x.id !== i.id), i]);
     setEpreuve(epreuveEnregistree(i.etiquette));
+  }, []);
+
+  const ecarter = useCallback((id: string) => {
+    setImportes((liste) => {
+      const parti = liste.find((x) => x.id === id);
+      // L'URL d'objet retient le fichier en mémoire tant qu'on ne la révoque
+      // pas : la relâcher ici évite de garder des dizaines de méga-octets pour
+      // un morceau qu'on vient de jeter.
+      if (parti !== undefined) URL.revokeObjectURL(parti.url);
+      return liste.filter((x) => x.id !== id);
+    });
+    void retirer(id);
+    setEpreuve((e) => (idDe(e) === id ? PREMIER : e));
   }, []);
 
   const enregistrer = useCallback((suite: Reglages) => {
@@ -130,6 +154,7 @@ export function App() {
         onEpreuve={setEpreuve}
         importes={importes}
         onImporte={accueillir}
+        onRetire={ecarter}
         onDifficulte={setDifficulte}
         onJouer={() => setEcran('jeu')}
         onCalibrer={() => setEcran('calibration')}

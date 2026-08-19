@@ -724,6 +724,34 @@ kbd {
   }
 }
 
+/* Le retrait d'un morceau apporté.
+   En petit sous la pochette, et non en croix posée dessus : la pochette entière
+   est la zone de frappe qui lance le morceau, et coller une croix dans un coin
+   ferait supprimer ce qu'on voulait jouer. */
+.vignette__retirer {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin-top: 0.15rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--encre-lo);
+  font-family: inherit;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  text-decoration-color: var(--trait);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .vignette__retirer:hover {
+    color: var(--signal);
+  }
+}
+
 /* ============================ L'APPORT ================================== */
 
 /*

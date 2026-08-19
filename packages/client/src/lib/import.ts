@@ -15,15 +15,17 @@
  *
  * ─── CE QUE ÇA CHANGE POUR LE JOUEUR ────────────────────────────────────────
  *
- * Le morceau importé vit le temps de la session. On ne le range pas : garder
- * une copie du fichier dans le navigateur reviendrait à en faire une
- * bibliothèque, avec les questions que cela pose, pour épargner un glisser-
- * déposer.
+ * Le morceau **reste**. Le fichier et sa carte sont rangés dans l'IndexedDB du
+ * navigateur — voir `bibliotheque.ts` — donc sur la machine du joueur et nulle
+ * part ailleurs. La première version ne gardait rien, et il fallait redéposer
+ * ses fichiers puis attendre l'analyse à chaque visite : personne ne se
+ * constitue un répertoire à ce prix.
  */
 
 import type { Piste } from '@rythmotom/engine';
 
 import type { DemandeAnalyse, ReponseAnalyse } from './analyse.worker.js';
+import { ranger, type Range } from './bibliotheque.js';
 import type { Etiquette } from '../pistes/index.js';
 
 /**
@@ -39,7 +41,13 @@ const TAUX_ANALYSE = 22_050;
 /** Au-delà, on refuse : l'analyse prendrait une minute et la mémoire suivrait mal. */
 export const DUREE_MAX = 12 * 60;
 
-/** Les couleurs prêtées aux morceaux importés, à tour de rôle. */
+/**
+ * Les couleurs prêtées aux morceaux importés.
+ *
+ * Tirée du nom du fichier et non de l'ordre d'arrivée : un morceau garde ainsi
+ * sa couleur d'une visite à l'autre, ce qui compte dès lors qu'on le retrouve
+ * dans un rayon.
+ */
 const COULEURS = ['#7cf59a', '#ffd166', '#6fd3ff', '#ff8fd0', '#c77dff', '#ff3b6b'];
 
 export interface Progression {
@@ -76,16 +84,61 @@ export interface Importe {
   readonly etiquette: Etiquette;
   /** À révoquer quand on n'en veut plus : c'est de la mémoire retenue. */
   readonly url: string;
+  /** L'identifiant sous lequel il est rangé, pour pouvoir le retirer. */
+  readonly id: string;
+}
+
+/** Un identifiant stable : le même fichier redéposé remplace le précédent. */
+function identifiantDe(fichier: File): string {
+  const nom = fichier.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  return `import-${nom.slice(0, 40)}-${fichier.size}`;
+}
+
+/** Une graine stable tirée de l'identifiant, pour la couleur. */
+function graine(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
 }
 
 /**
- * Lit un fichier, l'analyse, et rend une bande jouable.
+ * Reconstruit une bande jouable à partir de ce qui était rangé.
  *
- * `rang` sert seulement à donner une couleur différente à chaque import de la
- * session.
+ * Aucune analyse : la carte a été calculée au premier dépôt et rangée avec le
+ * fichier. C'est tout l'intérêt de garder les deux — au deuxième lancement, le
+ * morceau démarre aussi vite qu'une bande du catalogue.
+ */
+export function reprendre(range: Range): Importe {
+  const url = URL.createObjectURL(range.fichier);
+  const carte: Piste = {
+    id: range.id,
+    titre: range.titre,
+    sousTitre: `apporté · ${Math.round(range.tempoBpm)}`,
+    fichier: url,
+    couleur: range.couleur,
+    licence: {
+      nom: 'votre fichier',
+      url: '',
+      auteur: 'sur votre appareil',
+      source: 'jamais téléversé',
+    },
+    tempoBpm: range.tempoBpm,
+    subdivision: range.subdivision,
+    offset: range.offset,
+    duree: range.duree,
+    notes: range.notes,
+  };
+  return { etiquette: { ...carte, carte }, url, id: range.id };
+}
+
+/**
+ * Lit un fichier, l'analyse, le range, et rend une bande jouable.
  */
 export async function importer(
-  fichier: File, ctx: AudioContext, rang: number, avancer: Progression,
+  fichier: File, ctx: AudioContext, avancer: Progression,
 ): Promise<Importe> {
   avancer('décodage');
   const brut = await fichier.arrayBuffer();
@@ -125,30 +178,30 @@ export async function importer(
     },
   );
 
-  const url = URL.createObjectURL(fichier);
-  const couleur = COULEURS[rang % COULEURS.length] as string;
-  const titre = titreDuFichier(fichier.name);
-
-  const carte: Piste = {
-    id: `import-${rang}`,
-    titre,
-    sousTitre: `apporté · ${Math.round(carteBrute.tempoBpm)}`,
-    fichier: url,
-    couleur,
-    licence: {
-      nom: 'votre fichier',
-      url: '',
-      auteur: 'sur votre appareil',
-      source: 'jamais téléversé',
-    },
+  const id = identifiantDe(fichier);
+  const range: Range = {
+    id,
+    titre: titreDuFichier(fichier.name),
+    couleur: COULEURS[graine(id) % COULEURS.length] as string,
     tempoBpm: carteBrute.tempoBpm,
     subdivision: carteBrute.subdivision,
     offset: carteBrute.offset,
     duree: carteBrute.duree,
     notes: carteBrute.notes,
+    fichier,
   };
+
+  avancer('rangement');
+  // Le rangement peut échouer — navigation privée, quota atteint — et ce n'est
+  // pas une raison pour perdre l'analyse qu'on vient de faire. Le morceau est
+  // alors jouable jusqu'à la fermeture de l'onglet, comme avant.
+  try {
+    await ranger(range);
+  } catch {
+    // Volontairement silencieux : la place manquante s'affiche déjà sous le rayon.
+  }
 
   // L'étiquette porte sa carte : `chargerCarte` la rendra telle quelle au lieu
   // d'aller chercher un fichier qui n'existe sur aucun serveur.
-  return { etiquette: { ...carte, carte }, url };
+  return reprendre(range);
 }
