@@ -55,7 +55,10 @@ export {
 } from './grille.js';
 export type { Calage, NoteCarte, ReglagesCarte, Tempo } from './grille.js';
 
-export { repartirPiste } from './piste.js';
+export {
+  CRETE, CREUX, DENSITE_MOYENNE, DUREE_TENUE_MAX, DUREE_TENUE_MIN, ECART_MIN_DOUBLES,
+  ECART_MIN_TENUES, ECART_MIN_VOIE, PART_DOUBLES, PAS_TENUE_CARTE, repartirPiste,
+} from './piste.js';
 export type { Licence, Piste } from './piste.js';
 
 export {

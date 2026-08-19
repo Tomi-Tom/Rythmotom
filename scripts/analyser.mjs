@@ -44,11 +44,26 @@ import {
  * veut, ce sont les *coups*. Il n'existe donc pas de bonne valeur universelle,
  * seulement une bonne densité de jeu. On balaie les marges et l'on garde celle
  * qui en approche le plus — ce que ferait un humain à l'oreille, en moins long.
+ *
+ * ─── CE FICHIER EST UNE RÉSERVE, PAS UNE CARTE ──────────────────────────────
+ *
+ * La cible a longtemps valu 3,6, c'est-à-dire la densité de jeu qu'on voulait
+ * obtenir. C'était confondre deux choses. Ce que le script écrit n'est pas ce
+ * que le joueur reçoit : `repartirPiste` taille dedans, en suivant l'intensité
+ * du morceau. Et il ne peut tailler que dans ce qu'il trouve — avec 3,1
+ * attaques par seconde en réserve, le drop de *Jaycore* ne pouvait pas dépasser
+ * 3,5 notes par seconde quoi qu'on demande.
+ *
+ * On détecte donc **largement**, quitte à ramasser des résonances et des
+ * artefacts de compression au passage : ils arrivent avec une force faible, et
+ * la sculpture les écarte la première. Détecter généreusement puis choisir
+ * sévèrement donne un bien meilleur résultat que l'inverse, où le choix n'a
+ * simplement rien à se mettre sous la dent.
  */
-const DENSITE_VISEE = 3.6;
+const DENSITE_VISEE = 6.5;
 
 /** Les marges essayées, de la plus permissive à la plus stricte. */
-const MARGES = [1.15, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.8, 3.2];
+const MARGES = [1.02, 1.06, 1.1, 1.15, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.8, 3.2];
 
 const [, , fichier, bpmTexte, id, titre, ...reste] = process.argv;
 if (fichier === undefined || bpmTexte === undefined || id === undefined) {

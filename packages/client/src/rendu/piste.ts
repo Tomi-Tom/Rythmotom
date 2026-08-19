@@ -134,8 +134,64 @@ export function dessiner(c: CanvasRenderingContext2D, vue: Vue): void {
   fondEtOnde(c, vue, yLigne);
   colonnes(c, vue, largeurVoie, H);
   ligneDeFrappe(c, vue, L, yLigne, largeurVoie);
+  liaisons(c, vue, largeurVoie, yLigne);
   notes(c, vue, largeurVoie, H, yLigne);
   eclats(c, vue, largeurVoie, yLigne);
+}
+
+/** Deux notes sont-elles le même instant ? */
+const MEME_INSTANT = 0.005;
+
+/**
+ * La barre qui relie deux notes simultanées.
+ *
+ * Sans elle, une double note se lit comme deux pastilles indépendantes qui se
+ * trouvent tomber ensemble, et l'œil les traite l'une après l'autre — c'est-à-dire
+ * trop tard. La barre en fait **une seule figure** : on voit venir un objet
+ * large, on prépare deux doigts, et l'accent se joue au lieu de se subir.
+ *
+ * C'est la convention de tout le genre, du *jump* de Dance Dance Revolution aux
+ * notes doubles de maimai, et elle n'a jamais eu besoin d'être expliquée à
+ * personne : deux choses reliées se prennent ensemble.
+ *
+ * Dessinée avant les têtes, donc dessous : ce sont les disques qu'on vise.
+ */
+function liaisons(
+  c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, yLigne: number,
+): void {
+  const rayon = Math.min(largeurVoie * 0.3, 27);
+
+  for (let i = vue.curseur; i < vue.notes.length - 1; i += 1) {
+    const a = vue.notes[i] as NoteDeVoie;
+    const b = vue.notes[i + 1] as NoteDeVoie;
+    if (Math.abs(a.instant - b.instant) > MEME_INSTANT) continue;
+    // Les deux têtes frappées : il ne reste rien à relier.
+    if (vue.jugees.has(i) && vue.jugees.has(i + 1)) continue;
+
+    const av = avancementDe(a.instant, vue.position, vue.anticipation);
+    if (av > 1.08) continue;
+    if (!visible(av)) break; // triées : tout le reste est plus loin
+
+    const y = av * yLigne;
+    const xa = (Math.min(a.voie, b.voie) + 0.5) * largeurVoie;
+    const xb = (Math.max(a.voie, b.voie) + 0.5) * largeurVoie;
+    const opacite = Math.min(1, av * 3.2);
+    const epaisseur = rayon * 0.5;
+
+    const barre = c.createLinearGradient(xa, 0, xb, 0);
+    barre.addColorStop(0, couleurVoie(vue.couleur, Math.min(a.voie, b.voie), 0.9 * opacite));
+    barre.addColorStop(0.5, `rgba(255, 255, 255, ${0.55 * opacite})`);
+    barre.addColorStop(1, couleurVoie(vue.couleur, Math.max(a.voie, b.voie), 0.9 * opacite));
+
+    c.beginPath();
+    c.roundRect(xa, y - epaisseur / 2, xb - xa, epaisseur, epaisseur / 2);
+    c.fillStyle = barre;
+    c.fill();
+
+    c.lineWidth = 1.5;
+    c.strokeStyle = `rgba(255, 255, 255, ${0.35 * opacite})`;
+    c.stroke();
+  }
 }
 
 function fondEtOnde(c: CanvasRenderingContext2D, vue: Vue, yLigne: number): void {
