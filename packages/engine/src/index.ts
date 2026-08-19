@@ -19,7 +19,7 @@ export {
 
 export { frequenceDe, midiDe, nomDe, NoteIllisible, LA_DIAPASON_HZ } from './gamme.js';
 
-export { echues, FENETRE, juger, VERDICT, viser } from './jugement.js';
+export { echues, FENETRE, FENETRE_QUEUE, juger, jugerQueue, VERDICT, viser } from './jugement.js';
 export type { Verdict } from './jugement.js';
 
 export { compterPas, lireBatterie, lireNotes, PartitionIllisible } from './notation.js';
@@ -40,9 +40,21 @@ export {
 export type { Compte, Rang } from './score.js';
 
 export {
-  auJoueur, DIFFICULTE, DIFFICULTES, hauteursDe, NB_VOIES, repartir, voieDe,
+  auJoueur, DIFFICULTE, DIFFICULTES, hauteursDe, NB_VOIES, PAS_TENUE_MIN, repartir,
+  tableDesVoies, voieDe,
 } from './voies.js';
-export type { Difficulte, NoteDeVoie, Repartition } from './voies.js';
+export type { Difficulte, NoteDeVoie, Repartition, TableDesVoies } from './voies.js';
+
+export {
+  detecterOnsets, fft, fluxSpectral, FENETRE as FENETRE_FFT, SAUT,
+} from './onsets.js';
+export type { Flux, Onset, ReglagesOnsets } from './onsets.js';
+
+export { calerGrille, chercherTempo, construireCarte, dureeSubdivision } from './grille.js';
+export type { Calage, NoteCarte, ReglagesCarte, Tempo } from './grille.js';
+
+export { repartirPiste } from './piste.js';
+export type { Licence, Piste } from './piste.js';
 
 export { KLAXON, morceauDe, ORAGE_SEC, REPERTOIRE, VEILLEUSE } from './morceaux/index.js';
 

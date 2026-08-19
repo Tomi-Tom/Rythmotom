@@ -8,26 +8,25 @@
 
 import { useCallback, useState } from 'react';
 
-import {
-  DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau,
-} from '@rythmotom/engine';
+import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
 
+import { BackToHub } from './composants/BackToHub.js';
+import { Signature } from './composants/Signature.js';
 import { Accueil } from './ecrans/Accueil.js';
 import { Calibration as EcranCalibration } from './ecrans/Calibration.js';
 import { Jeu, type Resultat as ResultatJeu } from './ecrans/Jeu.js';
 import { Resultat } from './ecrans/Resultat.js';
-import { BackToHub } from './composants/BackToHub.js';
-import { Signature } from './composants/Signature.js';
+import { epreuveSynthese, idDe, type Epreuve } from './lib/epreuve.js';
 import { ecrireReglages, garderRecord, lireReglages, type Reglages } from './lib/reglages.js';
 
 type Ecran = 'accueil' | 'calibration' | 'jeu' | 'resultat';
 
-const PREMIER = REPERTOIRE[0] as Morceau;
+const PREMIER = epreuveSynthese(REPERTOIRE[0] as Morceau);
 
 export function App() {
   const [ecran, setEcran] = useState<Ecran>('accueil');
   const [reglages, setReglages] = useState<Reglages>(lireReglages);
-  const [morceau, setMorceau] = useState<Morceau>(PREMIER);
+  const [epreuve, setEpreuve] = useState<Epreuve>(PREMIER);
   const [difficulte, setDifficulte] = useState<Difficulte>(DIFFICULTE.FACILE);
   const [resultat, setResultat] = useState<ResultatJeu | null>(null);
   const [record, setRecord] = useState(false);
@@ -50,19 +49,19 @@ export function App() {
     setResultat(r);
     setReglages((precedents) => {
       const trace = { points: r.compte.points, precision: r.precision, rang: r.rang };
-      const suite = garderRecord(precedents, morceau.id, difficulte, trace);
+      const suite = garderRecord(precedents, idDe(epreuve), difficulte, trace);
       setRecord(suite !== precedents);
       ecrireReglages(suite);
       return suite;
     });
     setEcran('resultat');
-  }, [morceau.id, difficulte]);
+  }, [epreuve, difficulte]);
 
   if (ecran === 'jeu') {
     return (
       <main className="app app--jeu">
         <Jeu
-          morceau={morceau}
+          epreuve={epreuve}
           difficulte={difficulte}
           calibration={reglages.calibration}
           anticipation={reglages.anticipation}
@@ -90,7 +89,7 @@ export function App() {
     return (
       <main className="app">
         <Resultat
-          morceau={morceau}
+          epreuve={epreuve}
           difficulte={difficulte}
           compte={resultat.compte}
           precision={resultat.precision}
@@ -111,9 +110,9 @@ export function App() {
     <main className="app">
       <Accueil
         reglages={reglages}
-        morceau={morceau}
+        epreuve={epreuve}
         difficulte={difficulte}
-        onMorceau={setMorceau}
+        onEpreuve={setEpreuve}
         onDifficulte={setDifficulte}
         onJouer={() => setEcran('jeu')}
         onCalibrer={() => setEcran('calibration')}

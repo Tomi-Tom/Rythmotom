@@ -40,28 +40,49 @@ for (const m of REPERTOIRE) {
 }
 dire(secondes > 120, `plus de deux minutes de musique en tout — ${secondes.toFixed(0)} s`);
 
-// ─── Le poids, qui est l'argument du projet ──────────────────────────────────
+// ─── Le poids du premier écran ───────────────────────────────────────────────
+//
+// Le jeu a deux répertoires : des partitions, qui ne pèsent rien parce qu'elles
+// sont jouées par un synthétiseur, et des enregistrements, qui pèsent ce que
+// pèse de la musique. Ce qui compte n'est donc plus « zéro octet d'audio » mais
+// **où** cet audio se trouve : dans le paquet servi à l'ouverture de la page, ou
+// à côté, allé chercher au moment où le joueur choisit une bande.
 
-const dist = 'packages/client/dist/assets';
-let js = 0;
+const dist = 'packages/client/dist';
+let premierEcran = 0;
 let audio = 0;
-try {
-  for (const f of readdirSync(dist)) {
-    const poids = statSync(join(dist, f)).size;
-    if (/\.(mp3|ogg|wav|m4a|flac)$/i.test(f)) audio += poids;
-    else if (f.endsWith('.js') || f.endsWith('.css')) js += poids;
+let cartes = 0;
+
+const parcourir = (dossier) => {
+  for (const f of readdirSync(dossier, { withFileTypes: true })) {
+    const chemin = join(dossier, f.name);
+    if (f.isDirectory()) { parcourir(chemin); continue; }
+    const poids = statSync(chemin).size;
+    if (/\.(mp3|ogg|wav|m4a|flac)$/i.test(f.name)) audio += poids;
+    else if (chemin.includes('/cartes/')) cartes += poids;
+    // Les polices sont demandées par la feuille de style, donc après le premier
+    // octet utile : elles ne comptent pas dans ce budget-là.
+    else if (/\.(js|css)$/.test(f.name)) premierEcran += poids;
   }
+};
+
+try {
+  parcourir(dist);
 } catch {
   console.log('  (dist absent : lancer `npm run build` avant)');
   process.exit(1);
 }
 
-dire(audio === 0, `zéro octet d'audio livré — ${audio} o`);
-dire(js / 1024 < BUDGET_KO,
-  `le premier écran tient dans ${BUDGET_KO} Ko — ${(js / 1024).toFixed(1)} Ko`);
+const ko = (o) => (o / 1024).toFixed(1);
+
+dire(premierEcran / 1024 < BUDGET_KO,
+  `le premier écran tient dans ${BUDGET_KO} Ko — ${ko(premierEcran)} Ko`);
+dire(audio > 0, `les bandes sont bien livrées — ${(audio / 1024 / 1024).toFixed(1)} Mo`);
+dire(cartes > 0, `les cartes de notes sont hors du paquet — ${ko(cartes)} Ko`);
 
 console.log(
-  `\n  ${secondes.toFixed(0)} secondes de musique pour ${audio} octet(s) d'audio.\n`,
+  `\n  ${secondes.toFixed(0)} secondes de musique synthétisée pour 0 octet d'audio,\n`
+  + `  et ${(audio / 1024 / 1024).toFixed(1)} Mo de bandes qui n'arrivent qu'au lancement.\n`,
 );
 
 process.exit(fautes === 0 ? 0 : 1);

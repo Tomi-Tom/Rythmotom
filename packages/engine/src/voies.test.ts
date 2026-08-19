@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { lireNotes } from './notation.js';
-import { TIMBRE, type Morceau } from './partition.js';
+import { TIMBRE, instantDe, type Morceau } from './partition.js';
 import {
-  DIFFICULTE, NB_VOIES, auJoueur, hauteursDe, repartir, tableDesVoies, voieDe,
+  DIFFICULTE, NB_VOIES, PAS_TENUE_MIN, auJoueur, hauteursDe, repartir, tableDesVoies,
+  voieDe,
 } from './voies.js';
 
 /** Un morceau d'essai : une gamme montante en double-croches sur deux mesures. */
@@ -113,6 +114,31 @@ describe('le partage entre le joueur et la machine', () => {
 
   it('laisse la machine muette en difficile', () => {
     expect(repartir(morceau(GAMME), DIFFICULTE.DIFFICILE).machine).toEqual([]);
+  });
+
+  it('marque comme tenue toute note assez longue, et pas les autres', () => {
+    // `c4 - - -` dure quatre pas : c'est une tenue. `c4` seul n'en est pas une.
+    const m = morceau('c4 - - - e4 . g4 . a4 - - . b4 . c5 .');
+    const { aJouer } = repartir(m, DIFFICULTE.DIFFICILE);
+    const tenues = aJouer.filter((n) => n.tenue).map((n) => n.note.duree);
+    expect(tenues).toEqual([4, 3]);
+    expect(aJouer.filter((n) => !n.tenue).every((n) => n.note.duree < PAS_TENUE_MIN)).toBe(true);
+  });
+
+  it('fait finir la tenue là où la note s’arrête, et pas ailleurs', () => {
+    // Tenir jusqu'au bout doit rendre exactement la phrase composée : la queue
+    // s'arrête donc à la durée écrite, celle que la machine jouerait.
+    const m = morceau('c4 - - - . . . . . . . . . . . .');
+    const [note] = repartir(m, DIFFICULTE.DIFFICILE).aJouer;
+    expect(note?.fin).toBeCloseTo(instantDe(m, 4), 9);
+  });
+
+  it('donne une fin égale à l’instant pour une frappe simple', () => {
+    // Le rendu et le curseur lisent `fin` sans se demander s'il y a une queue.
+    const m = morceau('c4 . e4 . g4 . a4 . b4 . c5 . d5 . e5 .');
+    for (const n of repartir(m, DIFFICULTE.DIFFICILE).aJouer) {
+      expect(n.fin).toBe(n.instant);
+    }
   });
 
   it('rend les notes du joueur dans l’ordre du temps', () => {

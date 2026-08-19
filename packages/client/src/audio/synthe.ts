@@ -118,6 +118,71 @@ export class Synthe {
   }
 
   /**
+   * Une note dont on ne connaît pas encore la fin.
+   *
+   * C'est ce que la tenue rend possible, et qui n'existe dans aucun jeu de
+   * rythme sur piste enregistrée : **la note sonne tant que le doigt reste
+   * posé.** Lâcher trop tôt coupe le son au milieu de la phrase, et l'on entend
+   * le trou immédiatement — le jugement ne fait que confirmer ce que l'oreille
+   * a déjà compris.
+   *
+   * La sécurité de huit secondes n'est pas une durée musicale : c'est le
+   * garde-fou qui évite qu'un `pointerup` perdu — doigt sorti de l'écran,
+   * onglet masqué — laisse un oscillateur sonner jusqu'à la fin de la partie.
+   */
+  noteTenue(timbre: Timbre, midi: number, instant: number, volume = 1): { relacher: (t: number) => void } {
+    const voix = VOIX[timbre];
+    const t = Math.max(instant, this.ctx.currentTime);
+    const SECURITE = 8;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = voix.onde;
+    osc.frequency.setValueAtTime(frequenceDe(midi), t);
+
+    const enveloppe = this.ctx.createGain();
+    const crete = voix.gain * volume;
+    enveloppe.gain.setValueAtTime(0, t);
+    enveloppe.gain.linearRampToValueAtTime(crete, t + ATTAQUE);
+    // Le maintien descend très lentement vers 80 % : une tenue parfaitement
+    // plate sonne comme une sirène, et non comme un instrument.
+    enveloppe.gain.linearRampToValueAtTime(crete * 0.8, t + SECURITE);
+
+    let dernier: AudioNode = osc;
+    if (voix.coupure !== null) {
+      const filtre = this.ctx.createBiquadFilter();
+      filtre.type = 'lowpass';
+      filtre.frequency.setValueAtTime(voix.coupure, t);
+      osc.connect(filtre);
+      dernier = filtre;
+    }
+    dernier.connect(enveloppe);
+    enveloppe.connect(this.sortie);
+
+    osc.start(t);
+    osc.stop(t + SECURITE);
+
+    let relache = false;
+    return {
+      relacher: (quand: number) => {
+        if (relache) return;
+        relache = true;
+        const fin = Math.max(quand, this.ctx.currentTime);
+        // On annule le maintien programmé avant de descendre, sinon la rampe
+        // longue continue de piloter le gain et la note ne s'éteint jamais.
+        enveloppe.gain.cancelScheduledValues(fin);
+        enveloppe.gain.setValueAtTime(Math.max(enveloppe.gain.value, 0.0001), fin);
+        enveloppe.gain.exponentialRampToValueAtTime(0.0001, fin + voix.extinction);
+        try {
+          osc.stop(fin + voix.extinction + 0.02);
+        } catch {
+          // Déjà arrêté par la sécurité : il n'y a rien à faire, et surtout rien
+          // à signaler.
+        }
+      },
+    };
+  }
+
+  /**
    * Une pièce de batterie.
    *
    * Du bruit blanc passé dans un filtre, plus un oscillateur qui plonge pour la

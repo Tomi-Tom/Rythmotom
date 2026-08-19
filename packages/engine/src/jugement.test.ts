@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { FENETRE, VERDICT, echues, juger, viser } from './jugement.js';
+import { FENETRE, FENETRE_QUEUE, VERDICT, echues, juger, jugerQueue, viser } from './jugement.js';
 import type { NoteDeVoie } from './voies.js';
 
 /** Une note de voie, réduite à ce que le jugement regarde. */
 const n = (voie: number, instant: number): NoteDeVoie => ({
-  note: { pas: 0, duree: 1, midi: 60 }, voie, instant,
+  note: { pas: 0, duree: 1, midi: 60 }, voie, instant, fin: instant, tenue: false,
 });
 
 describe('le verdict d’un écart', () => {
@@ -54,6 +54,31 @@ describe('la note visée par une frappe', () => {
   it('accepte jusqu’au bord de la fenêtre, et pas au-delà', () => {
     expect(viser([n(0, 1)], new Set(), 0, 1 + FENETRE.PASSABLE)).toBe(0);
     expect(viser([n(0, 1)], new Set(), 0, 1 + FENETRE.PASSABLE + 0.001)).toBeNull();
+  });
+});
+
+describe('la queue d’une tenue', () => {
+  it('accepte un relâchement à l’heure ou tardif', () => {
+    expect(jugerQueue(10, 10)).toBe(VERDICT.TENUE);
+    // Tenir au-delà ne coûte rien : la note est acquise, et exiger de lâcher à
+    // l'instant juste ajouterait une seconde attaque là où la musique n'en
+    // demande pas.
+    expect(jugerQueue(10, 12)).toBe(VERDICT.TENUE);
+  });
+
+  it('pardonne un relâchement légèrement anticipé', () => {
+    // Relâcher est un geste passif : la main le fait toujours un peu avant que
+    // l'esprit ne le décide.
+    expect(jugerQueue(10, 10 - FENETRE_QUEUE + 0.01)).toBe(VERDICT.TENUE);
+  });
+
+  it('refuse au-delà de la fenêtre', () => {
+    expect(jugerQueue(10, 10 - FENETRE_QUEUE - 0.01)).toBe(VERDICT.LACHEE);
+    expect(jugerQueue(10, 8)).toBe(VERDICT.LACHEE);
+  });
+
+  it('est plus indulgent que la fenêtre de frappe, et c’est voulu', () => {
+    expect(FENETRE_QUEUE).toBeGreaterThan(FENETRE.PASSABLE);
   });
 });
 

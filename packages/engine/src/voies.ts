@@ -52,12 +52,32 @@ export const DIFFICULTES: readonly Difficulte[] = [
   DIFFICULTE.FACILE, DIFFICULTE.NORMAL, DIFFICULTE.DIFFICILE,
 ];
 
+/**
+ * À partir de quelle durée une note se **tient** au lieu de se frapper.
+ *
+ * Trois pas, soit trois double-croches. En dessous, demander au joueur de
+ * maintenir puis de relâcher dans la foulée ne produit aucune sensation de
+ * tenue : c'est une frappe avec une contrainte de plus.
+ *
+ * Le seuil est en **pas** et non en secondes, donc il suit le tempo : une tenue
+ * de trois pas dure 187 ms à 152 et 312 ms à 96, et dans les deux cas c'est la
+ * même figure musicale. Un seuil en millisecondes ferait des tenues partout
+ * dans les morceaux lents et nulle part dans les rapides.
+ */
+export const PAS_TENUE_MIN = 3;
+
 /** Une note de la mélodie, placée sur une voie et dans le temps. */
 export interface NoteDeVoie {
   readonly note: Note;
   readonly voie: number;
   /** Secondes depuis le début du morceau. */
   readonly instant: number;
+  /**
+   * Instant où la tenue se relâche. Égal à `instant` pour une frappe simple.
+   */
+  readonly fin: number;
+  /** Faut-il maintenir la voie enfoncée jusqu'à `fin` ? */
+  readonly tenue: boolean;
 }
 
 /**
@@ -153,7 +173,17 @@ export function repartir(m: Morceau, difficulte: Difficulte): Repartition {
 
   for (const note of m.melodie.notes) {
     if (auJoueur(note.pas, m.pasParTemps, difficulte)) {
-      aJouer.push({ note, voie: voieDe(note.midi, table), instant: instantDe(m, note.pas) });
+      const tenue = note.duree >= PAS_TENUE_MIN;
+      aJouer.push({
+        note,
+        voie: voieDe(note.midi, table),
+        instant: instantDe(m, note.pas),
+        // La queue s'arrête à la fin écrite de la note : c'est la même durée
+        // que la machine jouerait, donc tenir jusqu'au bout rend exactement la
+        // phrase qui était composée.
+        fin: instantDe(m, note.pas + (tenue ? note.duree : 0)),
+        tenue,
+      });
     } else {
       machine.push(note);
     }

@@ -42,6 +42,8 @@ export interface Vue {
   readonly notes: readonly NoteDeVoie[];
   readonly curseur: number;
   readonly jugees: ReadonlySet<number>;
+  /** Les tenues qu'un doigt maintient en ce moment. */
+  readonly tenues: ReadonlySet<number>;
   readonly onde: Uint8Array<ArrayBuffer> | null;
   readonly eclats: readonly Eclat[];
   readonly enfoncees: readonly boolean[];
@@ -151,16 +153,40 @@ function notes(
   for (let i = vue.curseur; i < vue.notes.length; i += 1) {
     const n = vue.notes[i] as NoteDeVoie;
     const a = avancementDe(n.instant, vue.position, vue.anticipation);
-    if (a > 1.08) continue;
-    if (!visible(a)) break; // triées : tout le reste est plus loin
+    const aFin = avancementDe(n.fin, vue.position, vue.anticipation);
+    // Une tenue reste à l'écran tant que sa **queue** n'est pas passée : la
+    // juger sur sa tête la ferait disparaître pendant qu'on la tient encore.
+    if (aFin > 1.08 && a > 1.08) continue;
+    if (!visible(a) && !visible(aFin)) break; // triées : tout le reste est plus loin
 
-    if (vue.jugees.has(i)) continue;
+    const enTenue = vue.tenues.has(i);
+    if (vue.jugees.has(i) && !enTenue) continue;
 
     const x = (n.voie + 0.5) * largeurVoie;
     const y = a * yLigne;
     // Les notes lointaines s'effacent : sans cela, le haut de la piste devient
     // un mur de pastilles où l'on ne distingue plus la note suivante.
-    const opacite = Math.min(1, a * 3.2);
+    const opacite = Math.min(1, Math.max(a, aFin) * 3.2);
+
+    // ─── La queue d'une tenue ────────────────────────────────────────────────
+    // Dessinée avant la tête, donc dessous : c'est la tête qu'on vise, et elle
+    // doit rester nette là où les deux se recouvrent.
+    if (n.tenue) {
+      const yFin = Math.min(aFin * yLigne, yLigne);
+      const yTete = Math.min(y, yLigne);
+      const largeur = rayon * 0.9;
+      c.beginPath();
+      c.roundRect(x - largeur / 2, yFin, largeur, Math.max(0, yTete - yFin), largeur / 2);
+      // Une tenue en cours s'allume : c'est le seul retour visuel qui dit
+      // « continue », et il doit se voir sans quitter la ligne de frappe des
+      // yeux.
+      c.fillStyle = enTenue
+        ? `rgba(255, 255, 255, ${0.55 * opacite})`
+        : couleurVoie(vue.couleur, n.voie, 0.42 * opacite);
+      c.fill();
+    }
+
+    if (vue.jugees.has(i)) continue; // tête déjà frappée : seule la queue reste
 
     c.beginPath();
     c.roundRect(x - rayon, y - rayon * 0.62, rayon * 2, rayon * 1.24, rayon * 0.5);

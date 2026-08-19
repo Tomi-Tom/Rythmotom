@@ -4,54 +4,70 @@
  * ─── DEUX HORLOGES, ET UNE SEULE FAIT AUTORITÉ ──────────────────────────────
  *
  * `requestAnimationFrame` sert à **dessiner**, et à rien d'autre. Chaque image
- * demande sa position à l'horloge audio, plutôt que d'accumuler un compteur : un
- * compteur d'images dérive de quelques millisecondes par seconde, ce qui ne se
- * voit pas tout de suite et finit par faire tomber les notes à côté du son sans
- * qu'on comprenne pourquoi.
+ * demande sa position au meneur — donc à l'horloge audio — plutôt que
+ * d'accumuler un compteur : un compteur d'images dérive de quelques
+ * millisecondes par seconde, ce qui ne se voit pas tout de suite et finit par
+ * faire tomber les notes à côté du son sans qu'on comprenne pourquoi.
  *
- * Un tap est jugé sur `ctx.currentTime` lu **dans le gestionnaire d'évènement**,
- * au plus près du geste.
+ * Un tap est jugé sur la position lue **dans le gestionnaire d'évènement**, au
+ * plus près du geste.
+ *
+ * ─── LE MENEUR CACHE LA SORTE DU MORCEAU ────────────────────────────────────
+ *
+ * Cet écran ne sait pas s'il joue une partition synthétisée ou un fichier : il
+ * demande une position, annonce les frappes et les ratés, et le meneur décide
+ * de ce que cela produit — une note qui sonne, ou une musique qui recule.
  *
  * ─── L'ÉTAT DE LA PARTIE VIT DANS DES RÉFÉRENCES ────────────────────────────
  *
- * Les notes jugées, la série, le curseur : tout cela change plusieurs fois par
- * seconde et n'a aucune raison de provoquer un rendu React. Seul le bandeau —
- * points, série — passe par un état, et il est rafraîchi à la frappe, pas à
- * l'image.
+ * Les notes jugées, la série, le curseur changent plusieurs fois par seconde et
+ * n'ont aucune raison de provoquer un rendu React. Seul le bandeau passe par un
+ * état, et il est rafraîchi à la frappe, pas à l'image.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  COMPTE_NEUF, VERDICT, compter, corriger, dureeDe, echues, instantDe, juger,
-  precisionDe, rangDe, repartir, secondesParPas, viser,
-  type Calibration, type Compte, type Difficulte, type Morceau, type Verdict,
+  COMPTE_NEUF, VERDICT, compter, corriger, echues, juger, jugerQueue,
+  precisionDe, rangDe, viser,
+  type Calibration, type Compte, type Difficulte, type NoteDeVoie, type Rang,
+  type Verdict,
 } from '@rythmotom/engine';
 
-import { Chef } from '../audio/chef.js';
-import { Synthe } from '../audio/synthe.js';
-import { dessiner, LIGNE, type Eclat } from '../rendu/piste.js';
 import { Voies } from '../composants/Voies.js';
+import {
+  couleurDe, dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
+  type Epreuve, type Meneur,
+} from '../lib/epreuve.js';
+import { dessiner, LIGNE, type Eclat } from '../rendu/piste.js';
 
-/** Ce qu'on affiche à la frappe, le temps d'une demi-seconde. */
 const LIBELLE: Partial<Record<Verdict, string>> = {
   [VERDICT.PARFAIT]: 'PARFAIT',
   [VERDICT.BIEN]: 'BIEN',
   [VERDICT.PASSABLE]: 'PASSABLE',
   [VERDICT.MANQUEE]: 'RATÉ',
+  [VERDICT.TENUE]: 'TENU',
+  [VERDICT.LACHEE]: 'LÂCHÉ',
 };
 
-/** Combien de temps on laisse tourner l'accompagnement après la dernière note. */
+/** Combien de temps on laisse tourner après la dernière note. */
 const QUEUE = 1.6;
+
+/** Une tenue en cours : la note, la voix qui sonne, et jusqu'où il faut tenir. */
+interface EnCours {
+  readonly indice: number;
+  readonly fin: number;
+  readonly voix: { relacher: (t: number) => void } | null;
+}
 
 export interface Resultat {
   readonly compte: Compte;
   readonly precision: number;
-  readonly rang: ReturnType<typeof rangDe>;
+  readonly rang: Rang;
 }
 
 interface Props {
-  readonly morceau: Morceau;
+  readonly epreuve: Epreuve;
   readonly difficulte: Difficulte;
   readonly calibration: Calibration;
   readonly anticipation: number;
@@ -61,33 +77,34 @@ interface Props {
 }
 
 export function Jeu({
-  morceau, difficulte, calibration, anticipation, volume, onFini, onQuitter,
+  epreuve, difficulte, calibration, anticipation, volume, onFini, onQuitter,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [compte, setCompte] = useState<Compte>(COMPTE_NEUF);
   const [annonce, setAnnonce] = useState<{ texte: string; cle: number } | null>(null);
-  const [pret, setPret] = useState(false);
+  const [etape, setEtape] = useState<'chargement' | 'pret'>('chargement');
+  const [panne, setPanne] = useState<string | null>(null);
 
-  // Tout ce qui change plus vite que l'affichage.
   const etat = useRef({
-    synthe: null as Synthe | null,
-    chef: null as Chef | null,
-    notes: repartir(morceau, difficulte).aJouer,
+    meneur: null as Meneur | null,
+    notes: [] as readonly NoteDeVoie[],
     jugees: new Set<number>(),
     curseur: 0,
     compte: COMPTE_NEUF,
     eclats: [] as Eclat[],
     enfoncees: [false, false, false, false],
+    tenues: [null, null, null, null] as (EnCours | null)[],
     onde: null as Uint8Array<ArrayBuffer> | null,
     fini: false,
   });
 
   const frapper = useCallback((voie: number) => {
     const e = etat.current;
-    const synthe = e.synthe;
-    if (synthe === null || e.chef === null || e.fini) return;
+    const meneur = e.meneur;
+    if (meneur === null || e.fini) return;
 
-    const brut = e.chef.position();
+    const brut = meneur.position();
+    if (brut < 0) return; // le morceau n'a pas commencé
     const instant = corriger(brut, calibration);
     const cible = viser(e.notes, e.jugees, voie, instant);
 
@@ -105,13 +122,8 @@ export function Jeu({
     e.jugees.add(cible);
     e.compte = compter(e.compte, verdict);
 
-    // La note sonne **à l'instant du tap**, et non à sa place théorique : c'est
-    // la seule façon d'entendre son propre décalage. La recaler sur la grille
-    // flatterait le joueur et ne lui apprendrait rien.
-    synthe.note(
-      morceau.melodie.timbre, note.note.midi, synthe.ctx.currentTime,
-      note.note.duree * secondesParPas(morceau), morceau.melodie.volume,
-    );
+    const voix = meneur.frapper(note);
+    if (note.tenue) e.tenues[voie] = { indice: cible, fin: note.fin, voix };
 
     e.eclats.push({
       voie, quand: brut,
@@ -123,49 +135,78 @@ export function Jeu({
     // Le même retour haptique que Bataillotom : huit millisecondes, assez pour
     // sentir que le geste a été pris, trop court pour être un buzz.
     navigator.vibrate?.(8);
-  }, [calibration, morceau]);
+  }, [calibration]);
+
+  /** Le doigt se lève : s'il tenait une note, c'est ici qu'on juge la queue. */
+  const relacher = useCallback((voie: number) => {
+    const e = etat.current;
+    const tenue = e.tenues[voie];
+    if (tenue === undefined || tenue === null || e.meneur === null) return;
+    e.tenues[voie] = null;
+
+    const brut = e.meneur.position();
+    tenue.voix?.relacher(e.meneur.maintenant());
+
+    const verdict = jugerQueue(tenue.fin, corriger(brut, calibration));
+    e.compte = compter(e.compte, verdict);
+    if (verdict === VERDICT.LACHEE) e.meneur.rater();
+    e.eclats.push({ voie, quand: brut, qualite: verdict === VERDICT.TENUE ? 0.9 : 0 });
+    setCompte(e.compte);
+    setAnnonce({ texte: LIBELLE[verdict] ?? '', cle: performance.now() });
+  }, [calibration]);
 
   // ─── Montage : le son, puis la boucle de dessin ────────────────────────────
   useEffect(() => {
     const AudioCtor = window.AudioContext
       ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtor === undefined) return undefined;
+    if (AudioCtor === undefined) {
+      setPanne('Ce navigateur ne sait pas produire de son.');
+      return undefined;
+    }
 
     const ctx = new AudioCtor();
-    const synthe = new Synthe(ctx);
-    synthe.reglerVolume(volume);
-
-    const { aJouer, machine } = repartir(morceau, difficulte);
-    const chef = new Chef(synthe, morceau, machine);
+    const meneur = meneurDe(ctx, epreuve, difficulte);
+    meneur.reglerVolume(volume);
 
     const e = etat.current;
-    e.synthe = synthe;
-    e.chef = chef;
-    e.notes = aJouer;
+    e.meneur = meneur;
+    e.notes = [];
     e.jugees = new Set();
     e.curseur = 0;
     e.compte = COMPTE_NEUF;
     e.eclats = [];
+    e.tenues = [null, null, null, null];
     e.fini = false;
-    e.onde = new Uint8Array(synthe.analyseur.frequencyBinCount);
+    e.onde = new Uint8Array(meneur.analyseur().frequencyBinCount);
 
-    // Une demi-seconde avant le premier son : le temps que le contexte démarre
-    // pour de bon, et que l'œil trouve la ligne de frappe.
-    const depart = ctx.currentTime + 0.5;
-    void ctx.resume().then(() => {
-      chef.demarrer(depart);
-      setPret(true);
-    });
-
-    const duree = dureeDe(morceau);
+    let vivant = true;
     let image = 0;
+
+    void meneur.preparer()
+      .then(async (notes) => {
+        e.notes = notes;
+        await ctx.resume();
+      })
+      .then(() => {
+        if (!vivant) return;
+        // Une demi-seconde avant le premier son : le temps que le contexte
+        // démarre pour de bon, et que l'œil trouve la ligne de frappe.
+        meneur.demarrer(ctx.currentTime + 0.5);
+        setEtape('pret');
+      })
+      .catch((erreur: unknown) => {
+        if (vivant) setPanne(erreur instanceof Error ? erreur.message : 'musique introuvable');
+      });
+
+    const duree = dureeDe(epreuve);
+    const parMesure = mesureDe(epreuve);
 
     const boucle = () => {
       image = requestAnimationFrame(boucle);
       const canvas = canvasRef.current;
       if (canvas === null) return;
 
-      const position = chef.position();
+      const position = meneur.position();
 
       // Les notes dont la fenêtre s'est refermée sont perdues, et il faut le
       // dire au moment où cela devient vrai.
@@ -178,12 +219,15 @@ export function Jeu({
           const note = e.notes[i];
           if (note !== undefined) e.eclats.push({ voie: note.voie, quand: position, qualite: 0 });
         }
+        meneur.rater();
         setCompte(e.compte);
         setAnnonce({ texte: 'RATÉ', cle: performance.now() });
       }
 
+      // Le curseur avance sur la **fin** et non sur la tête : une tenue de deux
+      // secondes disparaîtrait de l'écran pendant qu'on la tient encore.
       while (e.curseur < e.notes.length
-        && (e.notes[e.curseur] as { instant: number }).instant < position - 0.5) {
+        && (e.notes[e.curseur] as { fin: number }).fin < position - 0.5) {
         e.curseur += 1;
       }
       e.eclats = e.eclats.filter((x) => position - x.quand < 0.4);
@@ -199,19 +243,21 @@ export function Jeu({
       if (c2d === null) return;
       c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (e.onde !== null) synthe.analyseur.getByteTimeDomainData(e.onde);
+      if (e.onde !== null) meneur.analyseur().getByteTimeDomainData(e.onde);
 
-      const parMesure = instantDe(morceau, morceau.pasParTemps * morceau.tempsParMesure);
+      const tenues = new Set<number>();
+      for (const t of e.tenues) if (t !== null) tenues.add(t.indice);
+
       dessiner(c2d, {
-        largeur, hauteur, couleur: morceau.couleur, position, anticipation,
-        notes: e.notes, curseur: e.curseur, jugees: e.jugees, onde: e.onde,
+        largeur, hauteur, couleur: couleurDe(epreuve), position, anticipation,
+        notes: e.notes, curseur: e.curseur, jugees: e.jugees, tenues, onde: e.onde,
         eclats: e.eclats, enfoncees: e.enfoncees,
         pulsation: position > 0 ? ((position % parMesure) / parMesure) : 0,
       });
 
       if (!e.fini && position > duree + QUEUE) {
         e.fini = true;
-        chef.arreter();
+        meneur.arreter();
         onFini({
           compte: e.compte,
           precision: precisionDe(e.compte),
@@ -222,13 +268,13 @@ export function Jeu({
     image = requestAnimationFrame(boucle);
 
     return () => {
+      vivant = false;
       cancelAnimationFrame(image);
-      chef.arreter();
+      meneur.fermer();
       void ctx.close();
-      e.synthe = null;
-      e.chef = null;
+      e.meneur = null;
     };
-  }, [morceau, difficulte, anticipation, calibration, volume, onFini]);
+  }, [epreuve, difficulte, anticipation, calibration, volume, onFini]);
 
   // ─── Le clavier ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -246,7 +292,9 @@ export function Jeu({
     };
     const haut = (ev: KeyboardEvent) => {
       const voie = TOUCHES[ev.key];
-      if (voie !== undefined) etat.current.enfoncees[voie] = false;
+      if (voie === undefined) return;
+      etat.current.enfoncees[voie] = false;
+      relacher(voie);
     };
     window.addEventListener('keydown', bas);
     window.addEventListener('keyup', haut);
@@ -254,7 +302,7 @@ export function Jeu({
       window.removeEventListener('keydown', bas);
       window.removeEventListener('keyup', haut);
     };
-  }, [frapper, onQuitter]);
+  }, [frapper, relacher, onQuitter]);
 
   return (
     <div className="jeu">
@@ -263,7 +311,7 @@ export function Jeu({
           ← Quitter
         </button>
         <p className="jeu__titre">
-          {morceau.titre} <span>{difficulte}</span>
+          {titreDe(epreuve)} <span>{sousTitreDe(epreuve)}</span>
         </p>
         <p className="jeu__points">
           {compte.points.toLocaleString('fr-FR')}
@@ -278,11 +326,15 @@ export function Jeu({
             {annonce.texte}
           </p>
         )}
-        {!pret && <p className="jeu__attente">on accorde…</p>}
+        {panne !== null && <p className="jeu__attente jeu__attente--panne">{panne}</p>}
+        {panne === null && etape === 'chargement' && (
+          <p className="jeu__attente">on accorde…</p>
+        )}
         <Voies
           onFrappe={frapper}
+          onRelache={relacher}
           onEnfonce={(voie, oui) => { etat.current.enfoncees[voie] = oui; }}
-          couleur={morceau.couleur}
+          couleur={couleurDe(epreuve)}
         />
       </div>
     </div>

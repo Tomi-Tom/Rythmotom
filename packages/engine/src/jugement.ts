@@ -30,6 +30,10 @@ export const VERDICT = {
   MANQUEE: 'manquee',
   /** Une frappe sans note en face. */
   DANS_LE_VIDE: 'vide',
+  /** Une tenue menée jusqu'au bout. */
+  TENUE: 'tenue',
+  /** Une tenue relâchée trop tôt. */
+  LACHEE: 'lachee',
 } as const;
 
 export type Verdict = (typeof VERDICT)[keyof typeof VERDICT];
@@ -55,6 +59,25 @@ export function juger(ecart: number): Verdict {
   if (e <= FENETRE.PASSABLE) return VERDICT.PASSABLE;
   return VERDICT.DANS_LE_VIDE;
 }
+
+/**
+ * De combien on peut lâcher une tenue en avance sans la perdre.
+ *
+ * Plus large que la fenêtre de frappe — 160 ms contre 130 — et ce n'est pas une
+ * indulgence : relâcher est un geste **passif**, on cesse d'appuyer, et la main
+ * le fait toujours un peu avant que l'esprit ne le décide. Juger le
+ * relâchement aussi durement que l'attaque punirait une imprécision que
+ * personne ne peut corriger, et rendrait les tenues détestables.
+ *
+ * Tenir **au-delà** de la fin ne coûte rien : la note est déjà acquise, et
+ * exiger de lâcher à l'instant juste ajouterait une seconde attaque là où la
+ * musique n'en demande pas.
+ */
+export const FENETRE_QUEUE = 0.16;
+
+/** Une tenue relâchée à cet instant est-elle réussie ? */
+export const jugerQueue = (fin: number, relache: number): Verdict =>
+  relache >= fin - FENETRE_QUEUE ? VERDICT.TENUE : VERDICT.LACHEE;
 
 /**
  * La note que cette frappe vise, s'il y en a une.

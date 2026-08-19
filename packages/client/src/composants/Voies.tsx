@@ -32,11 +32,12 @@ const TOUCHES = ['D', 'F', 'J', 'K'];
 
 interface Props {
   readonly onFrappe: (voie: number) => void;
+  readonly onRelache: (voie: number) => void;
   readonly onEnfonce: (voie: number, enfonce: boolean) => void;
   readonly couleur: string;
 }
 
-export function Voies({ onFrappe, onEnfonce, couleur }: Props) {
+export function Voies({ onFrappe, onRelache, onEnfonce, couleur }: Props) {
   return (
     <div className="voies" aria-hidden="true">
       {Array.from({ length: NB_VOIES }, (_, voie) => (
@@ -54,8 +55,19 @@ export function Voies({ onFrappe, onEnfonce, couleur }: Props) {
             onEnfonce(voie, true);
             onFrappe(voie);
           }}
-          onPointerUp={() => onEnfonce(voie, false)}
-          onPointerCancel={() => onEnfonce(voie, false)}
+          onPointerUp={() => { onEnfonce(voie, false); onRelache(voie); }}
+          // `pointercancel` compte comme un relâchement : le système a repris
+          // le doigt — appel entrant, geste de retour — et la tenue est perdue.
+          // Ne rien faire laisserait la note sonner jusqu'à la sécurité.
+          onPointerCancel={() => { onEnfonce(voie, false); onRelache(voie); }}
+          onPointerLeave={(ev) => {
+            // Sans capture, un doigt qui sort de la colonne n'enverrait jamais
+            // son `pointerup` ici. La capture est posée à la frappe, mais un
+            // navigateur peut la refuser : on double la sortie.
+            if (ev.buttons === 0) return;
+            onEnfonce(voie, false);
+            onRelache(voie);
+          }}
         >
           <span className="voies__touche">{TOUCHES[voie]}</span>
         </button>

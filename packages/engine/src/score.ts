@@ -18,12 +18,20 @@
 
 import { VERDICT, type Verdict } from './jugement.js';
 
-/** Ce que vaut chaque verdict, avant multiplicateur. */
+/**
+ * Ce que vaut chaque verdict, avant multiplicateur.
+ *
+ * La queue d'une tenue vaut 150 : la moitié d'une frappe parfaite. Tenir n'est
+ * pas difficile — c'est ne rien faire — mais cela occupe un doigt pendant que
+ * les autres voies continuent, et c'est cette gêne-là qu'on paie.
+ */
 export const POINTS: Readonly<Record<Verdict, number>> = {
   [VERDICT.PARFAIT]: 300,
   [VERDICT.BIEN]: 200,
   [VERDICT.PASSABLE]: 100,
+  [VERDICT.TENUE]: 150,
   [VERDICT.MANQUEE]: 0,
+  [VERDICT.LACHEE]: 0,
   [VERDICT.DANS_LE_VIDE]: 0,
 };
 
@@ -32,7 +40,11 @@ const EXACTITUDE: Readonly<Record<Verdict, number>> = {
   [VERDICT.PARFAIT]: 1,
   [VERDICT.BIEN]: 0.7,
   [VERDICT.PASSABLE]: 0.35,
+  [VERDICT.TENUE]: 1,
   [VERDICT.MANQUEE]: 0,
+  // Une tenue lâchée n'est pas une note manquée : la tête a été frappée, et
+  // elle a déjà été comptée. Ce qu'on perd, c'est la queue.
+  [VERDICT.LACHEE]: 0,
   [VERDICT.DANS_LE_VIDE]: 0,
 };
 
@@ -52,6 +64,8 @@ export interface Compte {
   readonly passable: number;
   readonly manquee: number;
   readonly vide: number;
+  readonly tenue: number;
+  readonly lachee: number;
   /** Somme des exactitudes, pour la moyenne finale. */
   readonly exactitude: number;
   /** Combien de notes ont été jugées, frappées ou manquées. */
@@ -61,6 +75,7 @@ export interface Compte {
 export const COMPTE_NEUF: Compte = {
   points: 0, serie: 0, meilleureSerie: 0,
   parfait: 0, bien: 0, passable: 0, manquee: 0, vide: 0,
+  tenue: 0, lachee: 0,
   exactitude: 0, jugees: 0,
 };
 
@@ -78,7 +93,9 @@ export function compter(c: Compte, verdict: Verdict): Compte {
     return { ...c, vide: c.vide + 1 };
   }
 
-  const casse = verdict === VERDICT.MANQUEE;
+  // Lâcher une tenue casse la série au même titre qu'une note manquée : c'est
+  // une faute de jeu, contrairement au doigt qui ripe à côté d'une colonne.
+  const casse = verdict === VERDICT.MANQUEE || verdict === VERDICT.LACHEE;
   const serie = casse ? 0 : c.serie + 1;
   const points = c.points + POINTS[verdict] * multiplicateurDe(c.serie);
 
@@ -89,7 +106,9 @@ export function compter(c: Compte, verdict: Verdict): Compte {
     parfait: c.parfait + (verdict === VERDICT.PARFAIT ? 1 : 0),
     bien: c.bien + (verdict === VERDICT.BIEN ? 1 : 0),
     passable: c.passable + (verdict === VERDICT.PASSABLE ? 1 : 0),
-    manquee: c.manquee + (casse ? 1 : 0),
+    manquee: c.manquee + (verdict === VERDICT.MANQUEE ? 1 : 0),
+    tenue: c.tenue + (verdict === VERDICT.TENUE ? 1 : 0),
+    lachee: c.lachee + (verdict === VERDICT.LACHEE ? 1 : 0),
     vide: c.vide,
     exactitude: c.exactitude + EXACTITUDE[verdict],
     jugees: c.jugees + 1,

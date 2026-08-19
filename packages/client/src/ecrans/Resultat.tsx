@@ -10,12 +10,12 @@
  * qu'il tape trop, ce qu'on ne peut pas deviner en écoutant.
  */
 
-import {
-  sansFaute, toutParfait, type Compte, type Difficulte, type Morceau, type Rang,
-} from '@rythmotom/engine';
+import { sansFaute, toutParfait, type Compte, type Difficulte, type Rang } from '@rythmotom/engine';
+
+import { couleurDe, titreDe, type Epreuve } from '../lib/epreuve.js';
 
 interface Props {
-  readonly morceau: Morceau;
+  readonly epreuve: Epreuve;
   readonly difficulte: Difficulte;
   readonly compte: Compte;
   readonly precision: number;
@@ -26,15 +26,15 @@ interface Props {
 }
 
 export function Resultat({
-  morceau, difficulte, compte, precision, rang, record, onRejouer, onAccueil,
+  epreuve, difficulte, compte, precision, rang, record, onRejouer, onAccueil,
 }: Props) {
   const mention = toutParfait(compte)
     ? 'Tout parfait'
     : sansFaute(compte) ? 'Sans faute' : null;
 
   return (
-    <section className="ecran resultat" style={{ ['--teinte' as string]: morceau.couleur }}>
-      <p className="resultat__morceau">{morceau.titre} · {difficulte}</p>
+    <section className="ecran resultat" style={{ ['--teinte' as string]: couleurDe(epreuve) }}>
+      <p className="resultat__morceau">{titreDe(epreuve)} · {difficulte}</p>
 
       <p className={`resultat__rang resultat__rang--${rang}`}>{rang}</p>
       {mention !== null && <p className="resultat__mention">{mention}</p>}
@@ -48,6 +48,9 @@ export function Resultat({
         <div><dt>Bien</dt><dd>{compte.bien}</dd></div>
         <div><dt>Passables</dt><dd>{compte.passable}</dd></div>
         <div><dt>Ratées</dt><dd>{compte.manquee}</dd></div>
+        {compte.tenue + compte.lachee > 0 && (
+          <div><dt>Tenues</dt><dd>{compte.tenue} / {compte.tenue + compte.lachee}</dd></div>
+        )}
         <div><dt>Plus longue série</dt><dd>{compte.meilleureSerie}</dd></div>
         {compte.vide > 0 && <div><dt>Dans le vide</dt><dd>{compte.vide}</dd></div>}
       </dl>

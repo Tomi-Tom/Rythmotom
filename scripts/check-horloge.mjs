@@ -21,7 +21,10 @@ import { join } from 'node:path';
 const RACINE = 'packages/client/src';
 
 /** Les fichiers qui ont le droit de manipuler le temps du jeu. */
-const HORLOGERS = ['audio/chef.ts', 'audio/synthe.ts', 'ecrans/Jeu.tsx', 'ecrans/Calibration.tsx'];
+const HORLOGERS = [
+  'audio/chef.ts', 'audio/lecteur.ts', 'audio/synthe.ts',
+  'lib/epreuve.ts', 'ecrans/Jeu.tsx', 'ecrans/Calibration.tsx',
+];
 
 function fichiers(dossier) {
   const trouves = [];
@@ -59,11 +62,24 @@ for (const chemin of fichiers(RACINE)) {
   }
 }
 
-// Le jugement doit lire l'horloge du chef, jamais autre chose.
+// Le jugement doit lire l'horloge du meneur — donc celle du son — et jamais
+// autre chose. Le nom a changé le jour où les enregistrements sont arrivés ;
+// la règle, elle, n'a pas bougé, et c'est ce contrôle qui l'a signalé.
 const jeu = readFileSync(join(RACINE, 'ecrans/Jeu.tsx'), 'utf8');
-const lit = /chef\.position\(\)|e\.chef\.position\(\)/.test(jeu);
-console.log(`  ${lit ? 'ok   ' : 'ÉCHEC'} le jugement lit la position du chef`);
+const lit = /meneur\.position\(\)/.test(jeu);
+console.log(`  ${lit ? 'ok   ' : 'ÉCHEC'} le jugement lit la position du meneur`);
 if (!lit) fautes += 1;
+
+// Et les deux meneurs doivent la tirer de `AudioContext.currentTime`.
+const epreuve = readFileSync(join(RACINE, 'lib/epreuve.ts'), 'utf8');
+for (const [nom, motif] of [
+  ['le meneur de synthèse', /chef\.position\(\)/],
+  ['le meneur enregistré', /lecteur\.position\(\)/],
+]) {
+  const ok = motif.test(epreuve);
+  console.log(`  ${ok ? 'ok   ' : 'ÉCHEC'} ${nom} lit une horloge audio`);
+  if (!ok) fautes += 1;
+}
 
 console.log(fautes === 0
   ? '  ok    aucune horloge concurrente\n'
