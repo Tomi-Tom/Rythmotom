@@ -63,6 +63,12 @@ export type { Licence, Piste } from './piste.js';
 
 export { NIVEAU_MAX, NIVEAU_MIN, niveauDe } from './niveau.js';
 
+export {
+  ECART_RAFALE, FIGURES, FIGURES_PAR_MORCEAU, NOTES_AVANT_DEMI_MESURE, NOTES_MAX_PAR_FIGURE, RAFALE_MIN,
+  graineDe, grammaireDe, hacher, poserFigures, rafalesDe,
+} from './figures.js';
+export type { Figure, NoteAPlacer } from './figures.js';
+
 export { anticipationDe, VITESSES, vitesseDe } from './defilement.js';
 
 export {

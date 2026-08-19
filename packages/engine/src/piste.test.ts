@@ -216,13 +216,16 @@ describe('les tenues', () => {
     expect(carte.filter((n) => n.tenue).length).toBeGreaterThan(5);
   });
 
-  it('cèdent la place quand la voie n’a plus de trou du tout', () => {
-    // Huit notes par seconde réparties sur quatre voies : chaque colonne est
-    // reprise toutes les cinq cents millisecondes, et il n'y a plus rien à
-    // tenir. C'est le bon comportement — la tenue naît d'un vide, et il n'y en
-    // a pas — mais il vaut mieux que ce soit écrit que découvert.
+  it('restent rares sur une carte saturée', () => {
+    /*
+     * Huit notes par seconde : les rares tenues qui subsistent tombent aux
+     * coupures de figures, là où une colonne se libère le temps que la suivante
+     * commence ailleurs. C'est une respiration, pas un défaut — mais elle doit
+     * rester marginale, sinon on immobilise un doigt pendant que la carte
+     * continue de taper.
+     */
     const carte = repartirPiste(piste(regulier(60 * 8, 1), 60), DIFFICULTE.DIFFICILE);
-    expect(carte.filter((n) => n.tenue).length).toBeLessThan(3);
+    expect(carte.filter((n) => n.tenue).length / carte.length).toBeLessThan(0.1);
   });
 
   it('ne se chevauchent jamais, et ne se suivent pas coup sur coup', () => {

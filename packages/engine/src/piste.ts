@@ -27,6 +27,7 @@
  * sans réanalyser douze morceaux.
  */
 
+import { graineDe, poserFigures } from './figures.js';
 import { dureeSubdivision, type NoteCarte } from './grille.js';
 import { DIFFICULTE, NB_VOIES, type Difficulte, type NoteDeVoie } from './voies.js';
 
@@ -466,7 +467,17 @@ export function repartirPiste(piste: Piste, difficulte: Difficulte): NoteDeVoie[
   };
 
   const choisies = sculpter(piste.notes, priorite, plafond);
-  const etalees = ecarter(choisies);
+  /*
+   * Les figures d'abord, l'écartement ensuite.
+   *
+   * `poserFigures` donne à chaque rafale un dessin que la main peut reconnaître
+   * — escalier, alternance, zigzag — et garantit déjà que deux notes voisines
+   * ne tombent pas sur la même voie. `ecarter` ne sert donc plus que de filet,
+   * pour les rares collisions entre deux rafales successives ; il ne défait
+   * quasiment jamais une figure.
+   */
+  const dessinees = poserFigures(choisies, graineDe(piste.id), piste.subdivision * 4);
+  const etalees = ecarter(dessinees);
   const tenues = tenuesDe(etalees, pas, ECART_MIN_TENUES[difficulte]);
   const finales = doubler(tenues, intensite, PART_DOUBLES[difficulte]);
 

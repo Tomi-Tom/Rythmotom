@@ -26,7 +26,7 @@ const NIVEAUX: Readonly<Record<string, readonly number[]>> = {
   'logic-or-emotions': [5, 8, 9],
   'lost-utopia': [5, 9, 13],
   'mental-corruption': [5, 9, 13],
-  'passing-timeline': [6, 11, 13],
+  'passing-timeline': [6, 11, 12],
   'pixel-nya': [5, 7, 10],
   'psychic': [6, 11, 12],
   'ripped-apart': [6, 11, 13],
