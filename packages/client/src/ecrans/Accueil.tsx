@@ -22,7 +22,7 @@
  */
 
 import {
-  DIFFICULTE, DIFFICULTES, REPERTOIRE, dureeDe as dureeMorceau, repartir,
+  DIFFICULTE, DIFFICULTES, REPERTOIRE, TIMBRE, dureeDe as dureeMorceau, repartir,
   type Difficulte,
 } from '@rythmotom/engine';
 
@@ -54,10 +54,17 @@ interface Props {
 }
 
 /** Une petite onde dessinée, propre à chaque support. */
-function Vignette({ sorte, couleur }: { sorte: 'synthese' | 'bande'; couleur: string }) {
+function Vignette({ sorte, couleur }: { sorte: 'synthese' | 'voix' | 'bande'; couleur: string }) {
   return (
     <svg className="bande__onde" viewBox="0 0 64 20" aria-hidden="true">
-      {sorte === 'synthese' ? (
+      {sorte === 'voix' ? (
+        // Une sinusoïde qui ondule : c'est un vibrato, donc quelqu'un qui
+        // chante. Aucun autre morceau du rayon n'a cette allure.
+        <path
+          d="M0 10 Q4 3 8 10 T16 10 T24 10 T32 10 T40 10 T48 10 T56 10 T64 10"
+          fill="none" stroke={couleur} strokeWidth="2"
+        />
+      ) : sorte === 'synthese' ? (
         // Un carré parfait : c'est un oscillateur, et il se voit.
         <path
           d="M0 16 L8 16 L8 4 L20 4 L20 16 L32 16 L32 4 L44 4 L44 16 L56 16 L56 4 L64 4"
@@ -87,7 +94,7 @@ export function Accueil({
   const cale = reglages.calibration.retenues > 0;
   const teinte = couleurDe(epreuve);
 
-  const carte = (e: Epreuve, sorte: 'synthese' | 'bande') => {
+  const carte = (e: Epreuve, sorte: 'synthese' | 'voix' | 'bande') => {
     const choisi = idDe(e) === idDe(epreuve);
     const couleur = couleurDe(e);
     return (
@@ -145,7 +152,8 @@ export function Accueil({
           <span className="rayon__note">une note ratée ne sonne pas</span>
         </h2>
         <ul className="rayon__liste">
-          {REPERTOIRE.map((m) => carte(epreuveSynthese(m), 'synthese'))}
+          {REPERTOIRE.map((m) => carte(epreuveSynthese(m),
+            m.melodie.timbre === TIMBRE.VOIX ? 'voix' : 'synthese'))}
         </ul>
       </section>
 
