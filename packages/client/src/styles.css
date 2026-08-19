@@ -649,6 +649,27 @@ kbd {
   display: none;
 }
 
+/*
+ * À la souris, le rayon devient une grille.
+ *
+ * Un conteneur qui défile horizontalement est naturel au doigt et pénible au
+ * pointeur : sans molette horizontale — donc sur la plupart des machines — il
+ * n'y a tout simplement aucun geste pour l'atteindre, et le répertoire semble
+ * s'arrêter à la quatrième pochette.
+ *
+ * On aurait pu poser deux flèches, ou détourner la molette verticale. Les deux
+ * réparent un choix qui n'a pas lieu d'être : sur un écran de bureau, la place
+ * ne manque pas, et vingt-huit pochettes tiennent en cinq rangées qu'on embrasse
+ * d'un coup d'œil. Le rayon reste pour le doigt, à qui il convient.
+ */
+@media (pointer: fine) {
+  .rayon__liste {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    mask-image: none;
+  }
+}
+
 .vignette {
   display: flex;
   flex-direction: column;
@@ -667,7 +688,10 @@ kbd {
 }
 
 .vignette .jaquette {
-  opacity: 0.55;
+  /* Assez éteinte pour que la choisie ressorte, assez vive pour qu'un rayon de
+     vingt-huit pochettes reste lisible. À 0,55, la grille du bureau formait un
+     mur terne où l'on ne distinguait plus les motifs. */
+  opacity: 0.74;
   transition: opacity 0.15s, transform 0.15s;
 }
 
@@ -696,7 +720,7 @@ kbd {
 
 @media (hover: hover) {
   .vignette:hover .jaquette {
-    opacity: 0.85;
+    opacity: 0.95;
   }
 }
 

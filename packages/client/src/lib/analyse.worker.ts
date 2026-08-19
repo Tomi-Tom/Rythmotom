@@ -30,7 +30,17 @@ import {
 /** La densité d'attaques visée, comme dans le script hors ligne. */
 const DENSITE_VISEE = 6.5;
 const MARGES = [1.02, 1.06, 1.1, 1.15, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.8, 3.2];
-const SUBDIVISION = 4;
+
+/**
+ * Binaire d'abord, ternaire ensuite.
+ *
+ * Un morceau en shuffle ne se signale pas : il s'analyse simplement mal, et
+ * l'on met ça sur le compte du détecteur. Sur *The Lab*, une grille à quatre
+ * donnait 72 % d'accord et une grille à trois 97 %. On essaie donc les deux et
+ * l'on garde celle qui accroche — sans quoi un morceau sur cinq apporté par le
+ * joueur donnerait une carte pleine de trous, pour une raison invisible.
+ */
+const SUBDIVISIONS = [4, 3];
 
 export interface DemandeAnalyse {
   readonly signal: Float64Array;
@@ -74,20 +84,25 @@ onmessage = (ev: MessageEvent<DemandeAnalyse>) => {
     const flux = fluxSpectral(signal, taux);
 
     dire('recherche des attaques');
-    // L'écart minimal suit un tempo supposé rapide : on ne connaît pas encore
-    // celui du morceau, et trop serrer ici couperait les doubles-croches d'un
-    // titre à 200.
-    const ecartMin = dureeSubdivision(200, SUBDIVISION) * 0.9;
-    let onsets = detecterOnsets(flux, { marge: MARGES[0] as number, ecartMin });
-    let meilleurEcart = Infinity;
-    for (const marge of MARGES) {
-      const trouves = detecterOnsets(flux, { marge, ecartMin });
-      const ecart = Math.abs(trouves.length / duree - DENSITE_VISEE);
-      if (ecart < meilleurEcart) {
-        meilleurEcart = ecart;
-        onsets = trouves;
+    const tenter = (subdivision: number) => {
+      // L'écart minimal suit un tempo supposé rapide : on ne connaît pas encore
+      // celui du morceau, et trop serrer ici couperait les doubles-croches d'un
+      // titre à 200.
+      const ecartMin = dureeSubdivision(200, subdivision) * 0.9;
+      let trouvees = detecterOnsets(flux, { marge: MARGES[0] as number, ecartMin });
+      let meilleurEcart = Infinity;
+      for (const marge of MARGES) {
+        const essai = detecterOnsets(flux, { marge, ecartMin });
+        const ecart = Math.abs(essai.length / duree - DENSITE_VISEE);
+        if (ecart < meilleurEcart) {
+          meilleurEcart = ecart;
+          trouvees = essai;
+        }
       }
-    }
+      return trouvees;
+    };
+
+    const onsets = tenter(SUBDIVISIONS[0] as number);
 
     if (onsets.length < 20) {
       const echec: Echec = {
@@ -100,7 +115,18 @@ onmessage = (ev: MessageEvent<DemandeAnalyse>) => {
     }
 
     dire('calage de la grille');
-    const tempo = chercherTempoLibre(onsets, SUBDIVISION);
+    let subdivision = SUBDIVISIONS[0] as number;
+    let attaques = onsets;
+    let tempo = chercherTempoLibre(onsets, subdivision);
+    for (const s of SUBDIVISIONS.slice(1)) {
+      const autres = tenter(s);
+      const essai = chercherTempoLibre(autres, s);
+      if (essai.accord > tempo.accord + 0.01) {
+        tempo = essai;
+        subdivision = s;
+        attaques = autres;
+      }
+    }
 
     if (tempo.accord < 0.6) {
       const echec: Echec = {
@@ -114,14 +140,14 @@ onmessage = (ev: MessageEvent<DemandeAnalyse>) => {
     }
 
     dire('construction de la carte');
-    const notes = construireCarte(onsets, {
-      bpm: tempo.bpm, subdivision: SUBDIVISION, offset: tempo.offset, nbVoies: NB_VOIES,
+    const notes = construireCarte(attaques, {
+      bpm: tempo.bpm, subdivision, offset: tempo.offset, nbVoies: NB_VOIES,
     });
 
     const fait: Resultat = {
       sorte: 'fait',
       tempoBpm: tempo.bpm,
-      subdivision: SUBDIVISION,
+      subdivision,
       offset: tempo.offset,
       duree,
       accord: tempo.accord,

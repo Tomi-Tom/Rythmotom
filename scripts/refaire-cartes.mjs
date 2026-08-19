@@ -46,8 +46,10 @@ for (const id of ids) {
     String(carte.tempoBpm),
     id,
     id,
-    '--subdivision', String(carte.subdivision),
   ];
+  // On n'impose pas la subdivision : le script essaie binaire puis ternaire et
+  // garde celle qui accroche. La figer ici reconduirait éternellement le choix
+  // fait la première fois — y compris quand il était mauvais.
 
   try {
     execFileSync('node', args, { stdio: 'inherit' });

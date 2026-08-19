@@ -75,7 +75,22 @@ if (fichier === undefined || bpmTexte === undefined || id === undefined) {
 // toute la plage utile au lieu d'affiner autour d'une valeur annoncée.
 const auto = bpmTexte === 'auto';
 const bpm = auto ? 0 : Number(bpmTexte);
-const subdivision = Number(reste[reste.indexOf('--subdivision') + 1]) || 4;
+
+/*
+ * ─── BINAIRE OU TERNAIRE, IL FAUT ESSAYER LES DEUX ──────────────────────────
+ *
+ * La subdivision valait quatre, sans discussion. Sur *The Lab*, annoncé à 144,
+ * cela donnait **72 % d'accord** : un quart des attaques jetées, une carte
+ * pleine de trous, et rien pour dire pourquoi. Le morceau est en shuffle — ses
+ * croches sont des triolets — et sur une grille à trois il monte à 97 %.
+ *
+ * Le piège est qu'un morceau ternaire ne se signale pas : il s'analyse
+ * simplement mal, et l'on met ça sur le compte du détecteur. On essaie donc les
+ * deux grilles et l'on garde celle qui accroche, à moins qu'on ne l'impose.
+ * Quatre l'emporte à égalité, le binaire étant de loin le plus courant.
+ */
+const impose = reste.indexOf('--subdivision') >= 0;
+const SUBDIVISIONS = impose ? [Number(reste[reste.indexOf('--subdivision') + 1])] : [4, 3];
 
 /*
  * La borne basse de la recherche à l'aveugle.
@@ -116,35 +131,50 @@ console.log(`  durée      ${duree.toFixed(1)} s`);
 
 const flux = fluxSpectral(signal, TAUX);
 
-// L'écart minimal suit le tempo plutôt qu'une valeur en millisecondes : deux
-// doubles-croches consécutives sont séparées de 150 ms à 100 bpm et de 105 ms à
-// 142, et un seuil fixe garderait les unes en supprimant les autres.
-const ecartMin = dureeSubdivision(auto ? 200 : bpm, subdivision) * 0.9;
+/** Cherche attaques et tempo pour une subdivision donnée. */
+function tenter(subdivision) {
+  // L'écart minimal suit le tempo plutôt qu'une valeur en millisecondes : deux
+  // doubles-croches consécutives sont séparées de 150 ms à 100 bpm et de 105 ms
+  // à 142, et un seuil fixe garderait les unes en supprimant les autres.
+  const ecartMin = dureeSubdivision(auto ? 200 : bpm, subdivision) * 0.9;
 
-// On cherche la marge qui approche le mieux la densité visée, plutôt que d'en
-// imposer une : voir le commentaire de `DENSITE_VISEE`.
-let onsets = [];
-let marge = MARGES[0];
-let meilleurEcart = Infinity;
-for (const essai of MARGES) {
-  const trouves = detecterOnsets(flux, { marge: essai, ecartMin });
-  const ecart = Math.abs(trouves.length / duree - DENSITE_VISEE);
-  if (ecart < meilleurEcart) {
-    meilleurEcart = ecart;
-    onsets = trouves;
-    marge = essai;
+  // On cherche la marge qui approche le mieux la densité visée, plutôt que d'en
+  // imposer une : voir le commentaire de `DENSITE_VISEE`.
+  let onsets = [];
+  let marge = MARGES[0];
+  let meilleurEcart = Infinity;
+  for (const essai of MARGES) {
+    const trouves = detecterOnsets(flux, { marge: essai, ecartMin });
+    const ecart = Math.abs(trouves.length / duree - DENSITE_VISEE);
+    if (ecart < meilleurEcart) {
+      meilleurEcart = ecart;
+      onsets = trouves;
+      marge = essai;
+    }
   }
-}
-console.log(`  attaques   ${onsets.length}  (${(onsets.length / duree).toFixed(1)} par seconde, `
-  + `marge ${marge})`);
 
-// On cherche le tempo au lieu de croire celui qu'on nous donne : le catalogue
-// annonçait 142 pour un morceau qui est à 143, et ce point d'écart faisait
-// tomber l'accord de 99,8 % à 68 %.
-const tempo = auto
-  ? chercherTempoLibre(onsets, subdivision, min)
-  : chercherTempo(onsets, bpm, subdivision);
+  // On cherche le tempo au lieu de croire celui qu'on nous donne : le catalogue
+  // annonçait 142 pour un morceau qui est à 143, et ce point d'écart faisait
+  // tomber l'accord de 99,8 % à 68 %.
+  const tempo = auto
+    ? chercherTempoLibre(onsets, subdivision, min)
+    : chercherTempo(onsets, bpm, subdivision);
+
+  return { subdivision, onsets, marge, tempo };
+}
+
+let meilleur = null;
+for (const s of SUBDIVISIONS) {
+  const essai = tenter(s);
+  console.log(`  grille ${essai.subdivision}   ${essai.tempo.bpm} bpm, `
+    + `${essai.onsets.length} attaques, accord ${(essai.tempo.accord * 100).toFixed(1)} %`);
+  if (meilleur === null || essai.tempo.accord > meilleur.tempo.accord + 0.01) meilleur = essai;
+}
+
+const { subdivision, onsets, marge, tempo } = meilleur;
 const calage = { offset: tempo.offset, accord: tempo.accord };
+console.log(`\n  attaques   ${onsets.length}  (${(onsets.length / duree).toFixed(1)} par seconde, `
+  + `marge ${marge})`);
 console.log(`  tempo      ${tempo.bpm} bpm`
   + `${auto ? ' (cherché à l\'aveugle)' : tempo.bpm !== bpm ? ` (annoncé ${bpm})` : ''}, `
   + `subdivision ${subdivision}`);
