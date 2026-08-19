@@ -24,9 +24,37 @@
 /** Secondes de musique visibles entre le haut de la piste et la ligne de frappe. */
 export const ANTICIPATION_DEFAUT = 1.5;
 
-/** Bornes du réglage offert au joueur. */
-export const ANTICIPATION_MIN = 0.7;
+/**
+ * Bornes du réglage offert au joueur.
+ *
+ * La borne basse est descendue de 0,7 à 0,4 seconde. À 0,7, la vitesse
+ * maximale valait ×2,1 : c'est court pour une carte à neuf notes par seconde,
+ * où les notes s'entassent verticalement au point qu'on ne distingue plus
+ * l'ordre des colonnes. Les jeux du genre montent bien plus haut, et pour la
+ * même raison — au-delà d'une certaine densité, **accélérer le défilement est
+ * la seule façon d'aérer la lecture**, puisque cela écarte les notes sans en
+ * retirer aucune.
+ */
+export const ANTICIPATION_MIN = 0.4;
 export const ANTICIPATION_MAX = 3;
+
+/**
+ * La vitesse affichée, façon borne : ×1 est le réglage par défaut.
+ *
+ * Personne ne raisonne en « secondes de musique visibles » ; tout le monde
+ * raisonne en « c'est trop lent, monte d'un cran ». La vitesse est l'inverse de
+ * l'anticipation, ramenée à 1 pour le réglage d'usine.
+ */
+export const vitesseDe = (anticipation: number): number =>
+  ANTICIPATION_DEFAUT / anticipation;
+
+export const anticipationDe = (vitesse: number): number =>
+  ANTICIPATION_DEFAUT / vitesse;
+
+/** Les crans proposés, en vitesse. Réguliers à l'œil, pas à la seconde. */
+export const VITESSES: readonly number[] = [
+  0.5, 0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4, 2.8, 3.25, 3.75,
+];
 
 /**
  * De 0 (entrée en haut) à 1 (ligne de frappe). Au-delà, la note est passée.

@@ -16,7 +16,8 @@ import { Accueil } from './ecrans/Accueil.js';
 import { Calibration as EcranCalibration } from './ecrans/Calibration.js';
 import { Jeu, type Resultat as ResultatJeu } from './ecrans/Jeu.js';
 import { Resultat } from './ecrans/Resultat.js';
-import { epreuveSynthese, idDe, type Epreuve } from './lib/epreuve.js';
+import { epreuveEnregistree, epreuveSynthese, idDe, type Epreuve } from './lib/epreuve.js';
+import type { Importe } from './lib/import.js';
 import { ecrireReglages, garderRecord, lireReglages, type Reglages } from './lib/reglages.js';
 
 type Ecran = 'accueil' | 'calibration' | 'jeu' | 'resultat';
@@ -30,6 +31,20 @@ export function App() {
   const [difficulte, setDifficulte] = useState<Difficulte>(DIFFICULTE.FACILE);
   const [resultat, setResultat] = useState<ResultatJeu | null>(null);
   const [record, setRecord] = useState(false);
+  /*
+   * Les morceaux apportés par le joueur, pour la durée de la session.
+   *
+   * On ne les range pas : garder une copie des fichiers dans le navigateur
+   * ferait de ce jeu une bibliothèque musicale, avec les questions que cela
+   * pose, pour épargner un glisser-déposer. Le morceau choisi devient l'épreuve
+   * courante tout de suite — c'est ce qu'on veut après avoir attendu l'analyse.
+   */
+  const [importes, setImportes] = useState<readonly Importe[]>([]);
+
+  const accueillir = useCallback((i: Importe) => {
+    setImportes((liste) => [...liste, i]);
+    setEpreuve(epreuveEnregistree(i.etiquette));
+  }, []);
 
   const enregistrer = useCallback((suite: Reglages) => {
     setReglages(suite);
@@ -113,6 +128,8 @@ export function App() {
         epreuve={epreuve}
         difficulte={difficulte}
         onEpreuve={setEpreuve}
+        importes={importes}
+        onImporte={accueillir}
         onDifficulte={setDifficulte}
         onJouer={() => setEcran('jeu')}
         onCalibrer={() => setEcran('calibration')}

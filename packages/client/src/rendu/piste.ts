@@ -42,6 +42,8 @@ export interface Vue {
   readonly notes: readonly NoteDeVoie[];
   readonly curseur: number;
   readonly jugees: ReadonlySet<number>;
+  /** Les notes manquées : elles continuent leur course au lieu de s'effacer. */
+  readonly ratees: ReadonlySet<number>;
   /** Les tenues qu'un doigt maintient en ce moment. */
   readonly tenues: ReadonlySet<number>;
   readonly onde: Uint8Array<ArrayBuffer> | null;
@@ -318,13 +320,25 @@ function notes(
     const n = vue.notes[i] as NoteDeVoie;
     const a = avancementDe(n.instant, vue.position, vue.anticipation);
     const aFin = avancementDe(n.fin, vue.position, vue.anticipation);
+    const ratee = vue.ratees.has(i);
+
+    /*
+     * Une note manquée descend jusqu'à sortir de l'écran.
+     *
+     * La ligne de frappe est à 82 % de la hauteur, donc le bas de l'écran est à
+     * 1 / 0,82 ≈ 1,22 d'avancement ; on va un peu au-delà pour que la sortie
+     * soit franche. Avant, toute note jugée disparaissait sur place, y compris
+     * manquée : on ne voyait pas ce qu'on avait laissé passer, et une rafale
+     * ratée effaçait un morceau de la piste sous les yeux.
+     */
+    const sortie = ratee ? 1.35 : 1.08;
     // Une tenue reste à l'écran tant que sa **queue** n'est pas passée : la
     // juger sur sa tête la ferait disparaître pendant qu'on la tient encore.
-    if (aFin > 1.08 && a > 1.08) continue;
-    if (!visible(a) && !visible(aFin)) break; // triées : tout le reste est plus loin
+    if (a > sortie && aFin > sortie) continue;
+    if (a < 0 && aFin < 0) break; // triées : tout le reste est plus loin
 
     const enTenue = vue.tenues.has(i);
-    if (vue.jugees.has(i) && !enTenue) continue;
+    if (vue.jugees.has(i) && !enTenue && !ratee) continue;
 
     const x = (n.voie + 0.5) * largeurVoie;
     const y = a * yLigne;
@@ -342,7 +356,14 @@ function notes(
       const hauteur = Math.max(0, yTete - yFin);
 
       const ruban = c.createLinearGradient(x - largeur / 2, 0, x + largeur / 2, 0);
-      if (enTenue) {
+      if (ratee) {
+        // Lâchée ou jamais prise : le ruban finit sa course en rouge, et l'on
+        // voit la longueur exacte qu'on n'a pas tenue.
+        const reste = Math.max(0, 1 - Math.max(0, a - 1) / 0.35);
+        ruban.addColorStop(0, `rgba(255, 78, 122, ${0.1 * reste})`);
+        ruban.addColorStop(0.5, `rgba(255, 78, 122, ${0.34 * reste})`);
+        ruban.addColorStop(1, `rgba(255, 78, 122, ${0.1 * reste})`);
+      } else if (enTenue) {
         // Une tenue en cours s'allume par le centre : c'est le seul retour
         // visuel qui dit « continue », et il se voit sans quitter la ligne de
         // frappe des yeux.
@@ -361,7 +382,27 @@ function notes(
       c.fill();
     }
 
-    if (vue.jugees.has(i)) continue; // tête déjà frappée : seul le ruban reste
+    if (vue.jugees.has(i) && !ratee) continue; // tête frappée : seul le ruban reste
+
+    /*
+     * Une note manquée s'éteint en tombant.
+     *
+     * Creuse, sans halo, sans reflet, dans le rouge du signal : elle n'est plus
+     * une cible, et rien dans son dessin ne doit encore inviter à la frapper.
+     * On l'efface progressivement pendant sa descente, sans quoi elle sortirait
+     * de l'écran en pleine lumière et volerait l'attention aux notes qui
+     * arrivent.
+     */
+    if (ratee) {
+      const reste = Math.max(0, 1 - (a - 1) / 0.35);
+      const alpha = 0.5 * reste;
+      c.beginPath();
+      c.arc(x, y, rayon * 0.86, 0, Math.PI * 2);
+      c.lineWidth = 2;
+      c.strokeStyle = `rgba(255, 78, 122, ${alpha})`;
+      c.stroke();
+      continue;
+    }
 
     // Le disque, son halo et son cerclage blanc.
     const halo = c.createRadialGradient(x, y, rayon * 0.2, x, y, rayon * 1.35);

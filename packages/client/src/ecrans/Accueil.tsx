@@ -31,16 +31,19 @@
  */
 
 import {
-  DIFFICULTE, DIFFICULTES, REPERTOIRE, TIMBRE, dureeDe as dureeMorceau, repartir,
+  DIFFICULTE, DIFFICULTES, REPERTOIRE, TIMBRE, VITESSES, anticipationDe,
+  dureeDe as dureeMorceau, repartir, vitesseDe,
   type Difficulte,
 } from '@rythmotom/engine';
 
+import { Apport } from '../composants/Apport.js';
 import { Jaquette } from '../composants/Jaquette.js';
 import { ENREGISTREMENTS, LICENCES } from '../pistes/index.js';
 import {
   couleurDe, dureeDe, epreuveEnregistree, epreuveSynthese, idDe, niveauDeLEpreuve,
   sousTitreDe, tempoDe, titreDe, type Epreuve,
 } from '../lib/epreuve.js';
+import type { Importe } from '../lib/import.js';
 import { cleRecord, type Reglages } from '../lib/reglages.js';
 
 /** Le nom court de chaque difficulté, en trois lettres façon borne. */
@@ -68,6 +71,9 @@ interface Props {
   readonly onJouer: () => void;
   readonly onCalibrer: () => void;
   readonly onReglage: (r: Partial<Reglages>) => void;
+  /** Les morceaux que le joueur a apportés pendant cette session. */
+  readonly importes: readonly Importe[];
+  readonly onImporte: (i: Importe) => void;
 }
 
 /** La sorte d'un morceau, telle que la pochette et le rayon l'affichent. */
@@ -75,6 +81,7 @@ type Sorte = 'synthese' | 'voix' | 'bande';
 
 export function Accueil({
   reglages, epreuve, difficulte, onEpreuve, onDifficulte, onJouer, onCalibrer, onReglage,
+  importes, onImporte,
 }: Props) {
   const record = reglages.records[cleRecord(idDe(epreuve), difficulte)];
   const combien = epreuve.sorte === 'synthese'
@@ -82,6 +89,19 @@ export function Accueil({
     : null;
   const cale = reglages.calibration.retenues > 0;
   const teinte = couleurDe(epreuve);
+
+  // Le cran le plus proche de la valeur enregistrée : elle peut venir d'une
+  // version antérieure, où le réglage était continu.
+  const vitesse = vitesseDe(reglages.anticipation);
+  const rangVitesse = VITESSES.reduce(
+    (meilleur, v, i) => (Math.abs(v - vitesse) < Math.abs((VITESSES[meilleur] as number) - vitesse)
+      ? i : meilleur),
+    0,
+  );
+  const vitesseVoisine = (pas: number): number => {
+    const i = Math.min(VITESSES.length - 1, Math.max(0, rangVitesse + pas));
+    return VITESSES[i] as number;
+  };
   const sorteDe = (e: Epreuve): Sorte => {
     if (e.sorte === 'enregistrement') return 'bande';
     return e.morceau.melodie.timbre === TIMBRE.VOIX ? 'voix' : 'synthese';
@@ -178,6 +198,42 @@ export function Accueil({
         </p>
       </div>
 
+      {/*
+        ── La vitesse de défilement ────────────────────────────────────────
+        Elle était rangée dans le tiroir, sous le nom « Défilement », et se
+        réglait en secondes d'anticipation. Personne ne raisonne comme ça :
+        on pense « c'est trop lent, monte d'un cran ». Sur une carte à neuf
+        notes par seconde, c'est aussi le seul réglage qui aère la lecture —
+        il écarte les notes sans en retirer une seule — donc il n'avait rien
+        à faire derrière un repli.
+      */}
+      <div className="vitesse">
+        <span className="vitesse__nom">
+          <span lang="ja">速度</span> Vitesse
+        </span>
+        <button
+          type="button"
+          className="vitesse__cran"
+          onClick={() => onReglage({ anticipation: anticipationDe(vitesseVoisine(-1)) })}
+          disabled={rangVitesse === 0}
+          aria-label="Ralentir"
+        >
+          −
+        </button>
+        <output className="vitesse__valeur mono">
+          ×{vitesse.toFixed(2).replace(/0$/, '')}
+        </output>
+        <button
+          type="button"
+          className="vitesse__cran"
+          onClick={() => onReglage({ anticipation: anticipationDe(vitesseVoisine(1)) })}
+          disabled={rangVitesse === VITESSES.length - 1}
+          aria-label="Accélérer"
+        >
+          +
+        </button>
+      </div>
+
       <button type="button" className="depart" onClick={onJouer}>
         <span className="depart__kana" lang="ja" aria-hidden="true">開始</span>
         <span className="depart__mot">Lancer</span>
@@ -208,6 +264,28 @@ export function Accueil({
         </ul>
       </section>
 
+      {/*
+        ── Le troisième rayon : ce que le joueur apporte ────────────────────
+        Il est vide au départ et le reste pour la plupart des visites. Il n'est
+        pas caché pour autant : c'est la seule façon de jouer un morceau que le
+        catalogue n'a pas le droit d'héberger, et personne ne cherche une
+        fonction dont il ignore l'existence.
+      */}
+      <section className="rayon">
+        <h2 className="rayon__titre">
+          <span className="rayon__kana" lang="ja">持ち込み</span>
+          Vos morceaux
+          {importes.length > 0 && <span className="rayon__compte mono">{importes.length}</span>}
+          <span className="rayon__note">analysé sur l’appareil</span>
+        </h2>
+        {importes.length > 0 && (
+          <ul className="rayon__liste">
+            {importes.map((i) => vignette(epreuveEnregistree(i.etiquette)))}
+          </ul>
+        )}
+        <Apport rang={importes.length} onImporte={onImporte} />
+      </section>
+
       {/* ── Le tiroir : ce qu'on règle une fois, puis plus jamais ───────── */}
       <details className="tiroir">
         <summary className="tiroir__titre">
@@ -226,16 +304,6 @@ export function Accueil({
               {cale ? `${Math.round(reglages.calibration.decalage * 1000)} ms` : 'à mesurer'}
             </span>
           </button>
-
-          <label className="potard">
-            <span className="potard__nom">Défilement</span>
-            <input
-              type="range" min={0.7} max={3} step={0.1}
-              value={reglages.anticipation}
-              onChange={(e) => onReglage({ anticipation: Number(e.target.value) })}
-            />
-            <output className="mono">{reglages.anticipation.toFixed(1)} s</output>
-          </label>
 
           <label className="potard">
             <span className="potard__nom">Niveau</span>

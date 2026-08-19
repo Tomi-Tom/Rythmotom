@@ -130,8 +130,15 @@ const deplier = (n: NoteBrute): NoteCarte => ({
   force: n.force,
 });
 
-/** Une piste dont la carte n'est pas encore arrivée. */
-export type Etiquette = Omit<Piste, 'notes'>;
+/**
+ * Une piste dont la carte n'est pas encore arrivée.
+ *
+ * Sauf pour un morceau **apporté par le joueur** : celui-là est analysé dans le
+ * navigateur, sa carte n'existe sur aucun serveur, et elle voyage donc avec son
+ * étiquette. C'est la seule dérogation, et elle évite d'avoir deux chemins de
+ * chargement là où un `??` suffit.
+ */
+export type Etiquette = Omit<Piste, 'notes'> & { readonly carte?: Piste };
 
 function etiquette(
   id: string, titre: string, sousTitre: string, couleur: string,
@@ -178,6 +185,9 @@ export const etiquetteDe = (id: string): Etiquette | undefined =>
  * ligne de ces données dans le paquet du premier écran.
  */
 export async function chargerCarte(e: Etiquette): Promise<Piste> {
+  // Un morceau apporté porte sa carte : rien à aller chercher.
+  if (e.carte !== undefined) return e.carte;
+
   const reponse = await fetch(`/cartes/${e.id}.json`);
   if (!reponse.ok) throw new Error(`carte introuvable : ${e.id}`);
   const brut = (await reponse.json()) as CarteBrute;

@@ -89,6 +89,18 @@ export function Jeu({
     meneur: null as Meneur | null,
     notes: [] as readonly NoteDeVoie[],
     jugees: new Set<number>(),
+    /*
+     * Les notes manquées, distinctes de celles qu'on a frappées.
+     *
+     * Une note touchée disparaît, remplacée par son éclat : c'est le geste qui
+     * l'a fait partir, et le voir s'évaporer est la récompense. Une note
+     * **manquée** doit au contraire continuer sa course et sortir de l'écran par
+     * le bas. Les deux étaient confondues dans `jugees`, si bien que rater
+     * faisait littéralement disparaître la note sous les yeux du joueur — on ne
+     * voyait pas ce qu'on avait laissé passer, et une rafale ratée effaçait un
+     * bout de la piste.
+     */
+    ratees: new Set<number>(),
     curseur: 0,
     compte: COMPTE_NEUF,
     eclats: [] as Eclat[],
@@ -149,7 +161,19 @@ export function Jeu({
 
     const verdict = jugerQueue(tenue.fin, corriger(brut, calibration));
     e.compte = compter(e.compte, verdict);
-    if (verdict === VERDICT.LACHEE) e.meneur.rater();
+    if (verdict === VERDICT.LACHEE) {
+      e.meneur.rater();
+      /*
+       * Une tenue lâchée trop tôt reste à l'écran jusqu'à sa fin.
+       *
+       * Sans cela, le ruban s'évanouissait à l'instant où le doigt se levait :
+       * on lâchait une tenue de deux secondes et la moitié restante
+       * disparaissait d'un coup, ce qui ressemble à un bogue d'affichage bien
+       * plus qu'à une sanction. Elle finit maintenant sa course en rouge, et
+       * l'on voit exactement quelle longueur on n'a pas tenue.
+       */
+      e.ratees.add(tenue.indice);
+    }
     e.eclats.push({ voie, quand: brut, qualite: verdict === VERDICT.TENUE ? 0.9 : 0 });
     setCompte(e.compte);
     setAnnonce({ texte: LIBELLE[verdict] ?? '', cle: performance.now() });
@@ -172,6 +196,7 @@ export function Jeu({
     e.meneur = meneur;
     e.notes = [];
     e.jugees = new Set();
+    e.ratees = new Set();
     e.curseur = 0;
     e.compte = COMPTE_NEUF;
     e.eclats = [];
@@ -215,6 +240,7 @@ export function Jeu({
       if (perdues.length > 0) {
         for (const i of perdues) {
           e.jugees.add(i);
+          e.ratees.add(i);
           e.compte = compter(e.compte, VERDICT.MANQUEE);
           const note = e.notes[i];
           if (note !== undefined) e.eclats.push({ voie: note.voie, quand: position, qualite: 0 });
@@ -224,10 +250,19 @@ export function Jeu({
         setAnnonce({ texte: 'RATÉ', cle: performance.now() });
       }
 
-      // Le curseur avance sur la **fin** et non sur la tête : une tenue de deux
-      // secondes disparaîtrait de l'écran pendant qu'on la tient encore.
+      /*
+       * Le curseur avance sur la **fin** et non sur la tête : une tenue de deux
+       * secondes disparaîtrait de l'écran pendant qu'on la tient encore.
+       *
+       * Le délai est passé d'une demi-seconde à neuf dixièmes pour laisser aux
+       * notes manquées le temps de sortir par le bas. Avec un défilement réglé
+       * au maximum, une demi-seconde après la ligne de frappe ne suffit pas à
+       * franchir les dix-huit derniers pour cent de l'écran, et la note
+       * s'effaçait juste avant le bord — ce qui se voit, et ressemble à un bogue
+       * plutôt qu'à une sortie.
+       */
       while (e.curseur < e.notes.length
-        && (e.notes[e.curseur] as { fin: number }).fin < position - 0.5) {
+        && (e.notes[e.curseur] as { fin: number }).fin < position - 0.9) {
         e.curseur += 1;
       }
       e.eclats = e.eclats.filter((x) => position - x.quand < 0.4);
@@ -250,7 +285,8 @@ export function Jeu({
 
       dessiner(c2d, {
         largeur, hauteur, couleur: couleurDe(epreuve), position, anticipation,
-        notes: e.notes, curseur: e.curseur, jugees: e.jugees, tenues, onde: e.onde,
+        notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
+        tenues, onde: e.onde,
         eclats: e.eclats, enfoncees: e.enfoncees,
         pulsation: position > 0 ? ((position % parMesure) / parMesure) : 0,
       });

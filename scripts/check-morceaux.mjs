@@ -52,6 +52,7 @@ const dist = 'packages/client/dist';
 let premierEcran = 0;
 let audio = 0;
 let cartes = 0;
+let differe = 0;
 
 const parcourir = (dossier) => {
   for (const f of readdirSync(dossier, { withFileTypes: true })) {
@@ -60,6 +61,11 @@ const parcourir = (dossier) => {
     const poids = statSync(chemin).size;
     if (/\.(mp3|ogg|wav|m4a|flac)$/i.test(f.name)) audio += poids;
     else if (chemin.includes('/cartes/')) cartes += poids;
+    // Le fil d'analyse n'est construit que lorsqu'on apporte un fichier, ce que
+    // la plupart des visites ne feront jamais. Le compter reviendrait à faire
+    // payer à tout le monde une fonction que presque personne n'ouvre — et à
+    // décourager d'en écrire d'autres du même genre.
+    else if (/\.worker-[^/]*\.js$/.test(f.name)) differe += poids;
     // Les polices sont demandées par la feuille de style, donc après le premier
     // octet utile : elles ne comptent pas dans ce budget-là.
     else if (/\.(js|css)$/.test(f.name)) premierEcran += poids;
@@ -78,6 +84,7 @@ const ko = (o) => (o / 1024).toFixed(1);
 dire(premierEcran / 1024 < BUDGET_KO,
   `le premier écran tient dans ${BUDGET_KO} Ko — ${ko(premierEcran)} Ko`);
 dire(audio > 0, `les bandes sont bien livrées — ${(audio / 1024 / 1024).toFixed(1)} Mo`);
+dire(differe > 0, `le fil d'analyse reste hors du paquet — ${ko(differe)} Ko`);
 dire(cartes > 0, `les cartes de notes sont hors du paquet — ${ko(cartes)} Ko`);
 
 console.log(

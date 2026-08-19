@@ -485,6 +485,73 @@ kbd {
   }
 }
 
+/* ============================ LA VITESSE ================================ */
+
+/*
+ * Deux crans et un chiffre, à hauteur de pouce.
+ *
+ * C'est le réglage qu'on touche le plus souvent — à chaque morceau, parfois à
+ * chaque difficulté — et il était rangé derrière un repli. Il est maintenant
+ * juste au-dessus du bouton de départ, c'est-à-dire sur le chemin.
+ */
+.vitesse {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vitesse__nom {
+  flex: 1;
+  color: var(--encre-mid);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vitesse__nom [lang='ja'] {
+  font-family: var(--kana);
+  color: var(--neon-2);
+  letter-spacing: 0.14em;
+  text-transform: none;
+}
+
+.vitesse__cran {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: rgba(253, 247, 255, 0.05);
+  color: var(--encre);
+  font-family: var(--chiffres);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vitesse__cran:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.vitesse__cran:not(:disabled):active {
+  background: color-mix(in srgb, var(--teinte) 25%, transparent);
+}
+
+@media (hover: hover) {
+  .vitesse__cran:not(:disabled):hover {
+    border-color: var(--teinte);
+  }
+}
+
+.vitesse__valeur {
+  min-width: 3.4rem;
+  text-align: center;
+  color: var(--teinte);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
 /* ============================ LE DÉPART ================================= */
 
 .depart {
@@ -631,6 +698,71 @@ kbd {
   .vignette:hover .jaquette {
     opacity: 0.85;
   }
+}
+
+/* ============================ L'APPORT ================================== */
+
+/*
+ * En pointillés, et volontairement.
+ *
+ * C'est un emplacement vide qui attend quelque chose — la convention de tous
+ * les dépôts de fichiers, et elle se lit sans légende. Le bouton plein l'aurait
+ * mis au même rang que « Lancer », alors qu'il n'est pas sur le chemin normal.
+ */
+.apport {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.apport__bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  border: 1px dashed color-mix(in srgb, var(--neon-2) 45%, transparent);
+  border-radius: 8px;
+  color: var(--encre-mid);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.apport__kana {
+  font-family: var(--kana);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: var(--neon-2);
+}
+
+/* Pendant l'analyse, le contour respire : c'est la seule chose qui dise que le
+   fil séparé travaille encore, l'écran restant par ailleurs immobile. */
+.apport__bouton--occupe {
+  cursor: progress;
+  animation: attente 1.4s ease-in-out infinite;
+}
+
+@keyframes attente {
+  0%, 100% { border-color: color-mix(in srgb, var(--neon-2) 25%, transparent); }
+  50% { border-color: var(--neon-2); }
+}
+
+.apport__echec {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-left: 2px solid var(--signal);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  color: var(--encre-mid);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.apport__note {
+  margin: 0;
+  color: var(--encre-lo);
+  font-size: 0.64rem;
+  line-height: 1.4;
 }
 
 /* ============================ LE TIROIR ================================= */

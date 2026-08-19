@@ -178,10 +178,34 @@ export function chercherTempoLibre(
 ): Tempo {
   let meilleur: Tempo = { bpm: min, offset: 0, accord: 0, serrage: Infinity };
 
+  /*
+   * ─── LE PIÈGE DE LA MI-DISTANCE ───────────────────────────────────────────
+   *
+   * Le départage par la lenteur seule se fait avoir, et de façon spectaculaire.
+   * Sur un morceau à 128 dont les attaques tombent toutes les croches, une
+   * grille à **96** affiche elle aussi 100 % d'accord : les croches y tombent à
+   * une subdivision et demie, et un offset de 39 ms les place à mi-chemin entre
+   * deux pas — donc à 39 ms de part et d'autre, ce qui reste sous la tolérance
+   * d'un tiers de subdivision. Toutes les attaques sont « sur la grille », et
+   * aucune n'est sur un pas.
+   *
+   * L'accord ne peut pas voir cela : il compte, il ne mesure pas. Le serrage,
+   * lui, le crie — 0,0378 contre 0,0055, sept fois pire. On le regarde donc
+   * avant la lenteur, et l'on ne garde la préférence pour le tempo lent qu'entre
+   * candidats qui tombent aussi juste l'un que l'autre. C'est ce qui distingue
+   * un vrai multiple, où les deux grilles sont exactes, d'un faux ami où l'une
+   * des deux vise entre les cases.
+   */
   const essayer = (bpm: number) => {
     const calage = calerGrille(onsets, bpm, subdivision, 60);
+    const memeAccord = Math.abs(calage.accord - meilleur.accord) <= 0.01;
+    const bienMieuxCale = calage.serrage < meilleur.serrage * 0.75;
+    const aussiBienCale = calage.serrage <= meilleur.serrage * 1.35;
+
     const mieux = calage.accord > meilleur.accord + 0.01
-      || (Math.abs(calage.accord - meilleur.accord) <= 0.01 && bpm < meilleur.bpm);
+      || (memeAccord && bienMieuxCale)
+      || (memeAccord && aussiBienCale && bpm < meilleur.bpm);
+
     if (mieux) meilleur = { bpm, ...calage };
   };
 

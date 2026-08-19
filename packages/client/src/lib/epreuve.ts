@@ -57,10 +57,15 @@ export const tempoDe = (e: Epreuve): number =>
  * calculer là aussi ferait télécharger trois cents kilo-octets de cartes pour
  * ouvrir le menu, et l'on n'a besoin que de trente-six nombres.
  */
-export const niveauDeLEpreuve = (e: Epreuve, d: Difficulte): number | null =>
-  e.sorte === 'synthese'
-    ? niveauDe(repartir(e.morceau, d).aJouer, dureeMorceau(e.morceau))
-    : niveauDeBande(e.piste.id, d);
+export const niveauDeLEpreuve = (e: Epreuve, d: Difficulte): number | null => {
+  if (e.sorte === 'synthese') {
+    return niveauDe(repartir(e.morceau, d).aJouer, dureeMorceau(e.morceau));
+  }
+  // Un morceau apporté n'est dans aucune table : sa carte est là, on calcule.
+  const { carte } = e.piste;
+  if (carte !== undefined) return niveauDe(repartirPiste(carte, d), carte.duree);
+  return niveauDeBande(e.piste.id, d);
+};
 
 /**
  * Les notes que le joueur doit frapper.
