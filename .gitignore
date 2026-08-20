@@ -14,9 +14,19 @@ dist
 # ce soit en ligne.
 _AUDIO/
 
-# Le répertoire personnel : cartes et lien vers `_AUDIO/`.
+# `_local/` n'est plus ignoré, et la distinction mérite d'être posée nettement,
+# parce qu'elle n'est pas intuitive.
 #
-# Fabriqués par `scripts/cartes-locales.mjs` à partir de musique qu'on possède
-# sans avoir le droit de la republier. Le jeu ne les charge que s'ils existent —
-# un dépôt fraîchement cloné n'en sait rien, et c'est le but.
-_local/
+# Une carte n'est pas un enregistrement. `_local/*.json` ne contient que des
+# instants, des hauteurs et des forces — la sortie de `scripts/cartes-locales.mjs`,
+# du travail d'analyse fait ici. Quinze mégaoctets qui ne sonnent pas. Les
+# versionner, dans un dépôt privé, ne rediffuse rien et évite de reperdre des
+# heures d'analyse le jour où la machine lâche.
+#
+# Ce qui reste interdit est au-dessus : `_AUDIO/`, la musique elle-même.
+#
+# Et une carte de `_local/` ne va PAS dans le paquet livré. Le `fichier` qu'elle
+# nomme pointe vers `/musique-locale/…`, une route que `vite.config.ts` monte en
+# développement seulement. Le jour où l'on voudra les rendre jouables en ligne,
+# ce sera en appariant la carte au fichier que le joueur apporte lui-même — pas
+# en déplaçant ce dossier dans `public/`.
