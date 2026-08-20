@@ -64,6 +64,11 @@ export type { Licence, Piste } from './piste.js';
 export { NIVEAU_MAX, NIVEAU_MIN, niveauDe } from './niveau.js';
 
 export {
+  CarteIllisible, deplier, ecrireCarteJSON, lireCarteJSON, plier,
+} from './carte.js';
+export type { CarteJSON, CarteLue, NoteJSON } from './carte.js';
+
+export {
   ECART_RAFALE, FIGURES, FIGURES_PAR_MORCEAU, NOTES_AVANT_DEMI_MESURE, NOTES_MAX_PAR_FIGURE, RAFALE_MIN,
   graineDe, grammaireDe, hacher, poserFigures, rafalesDe,
 } from './figures.js';

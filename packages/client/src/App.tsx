@@ -6,7 +6,7 @@
  * c'est ce qui lui permet de tenir tout entier dans un onglet sans réseau.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 
 import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
 
@@ -21,7 +21,17 @@ import { lister, retirer } from './lib/bibliotheque.js';
 import { reprendre, type Importe } from './lib/import.js';
 import { ecrireReglages, garderRecord, lireReglages, type Reglages } from './lib/reglages.js';
 
-type Ecran = 'accueil' | 'calibration' | 'jeu' | 'resultat';
+type Ecran = 'accueil' | 'calibration' | 'jeu' | 'resultat' | 'editeur';
+
+/*
+ * L'éditeur n'arrive qu'à la demande.
+ *
+ * Il pèse une trentaine de kilo-octets — grille, transport, export — pour une
+ * fonction que la plupart des visites n'ouvriront jamais. La faire payer à
+ * l'ouverture de la page reviendrait à ralentir tout le monde pour quelques-uns,
+ * et le budget du premier écran est tenu de près.
+ */
+const Editeur = lazy(() => import('./ecrans/Editeur.js').then((m) => ({ default: m.Editeur })));
 
 const PREMIER = epreuveSynthese(REPERTOIRE[0] as Morceau);
 
@@ -112,6 +122,23 @@ export function App() {
     );
   }
 
+  if (ecran === 'editeur' && epreuve.sorte === 'enregistrement') {
+    return (
+      <main className="app">
+        <Suspense
+          fallback={<p className="editeur__attente mono">ouverture de l’éditeur…</p>}
+        >
+          <Editeur
+            piste={epreuve.piste}
+            difficulte={difficulte}
+            volume={reglages.volume}
+            onQuitter={() => setEcran('accueil')}
+          />
+        </Suspense>
+      </main>
+    );
+  }
+
   if (ecran === 'calibration') {
     return (
       <main className="app">
@@ -152,6 +179,7 @@ export function App() {
         epreuve={epreuve}
         difficulte={difficulte}
         onEpreuve={setEpreuve}
+        onEditer={epreuve.sorte === 'enregistrement' ? () => setEcran('editeur') : null}
         importes={importes}
         onImporte={accueillir}
         onRetire={ecarter}

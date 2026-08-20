@@ -12,7 +12,7 @@ import { dureeSubdivision, type NoteCarte } from './grille.js';
 import {
   DENSITE_MOYENNE, ECART_MIN_TENUES, ECART_MIN_VOIE, PART_DOUBLES, repartirPiste, type Piste,
 } from './piste.js';
-import { DIFFICULTE, NB_VOIES } from './voies.js';
+import { DIFFICULTE, NB_VOIES, type Difficulte } from './voies.js';
 
 const BPM = 120;
 const SUBDIVISION = 4;
@@ -250,6 +250,51 @@ describe('les tenues', () => {
       if (suivante === undefined) continue;
       expect(n.fin).toBeLessThanOrEqual(suivante.instant + 1e-9);
     }
+  });
+});
+
+describe('une carte écrite à la main', () => {
+  const ecrite = (notes: readonly NoteCarte[]) => ({ ...piste(notes, 32), ecrite: true });
+
+  it('est jouée telle quelle, sans rien retirer', () => {
+    /*
+     * Sans cela, l'éditeur ne servirait à rien : on poserait des notes, et la
+     * machine en garderait la moitié en les redistribuant sur d'autres voies.
+     */
+    const notes = regulier(64 * SUBDIVISION, 2);
+    const carte = repartirPiste(ecrite(notes), DIFFICULTE.FACILE);
+    expect(carte).toHaveLength(notes.length);
+    expect(carte.map((n) => n.voie)).toEqual(notes.map((n) => n.voie));
+    expect(carte.map((n) => n.instant)).toEqual(notes.map((n) => n.instant));
+  });
+
+  it('ne change pas avec la difficulté demandée', () => {
+    // La carte *est* sa difficulté : c'est le fichier qui la porte, pas le
+    // bouton de l'accueil.
+    const notes = regulier(64 * SUBDIVISION, 2);
+    const compte = (d: Difficulte) => repartirPiste(ecrite(notes), d).length;
+    expect(compte(DIFFICULTE.FACILE)).toBe(compte(DIFFICULTE.DIFFICILE));
+  });
+
+  it('garde les tenues et les doubles qu’on y a mises', () => {
+    const aLaMain: NoteCarte[] = [
+      { instant: 0, pas: 0, voie: 0, fin: 1, tenue: true, force: 1 },
+      { instant: 2, pas: 16, voie: 1, fin: 2, tenue: false, force: 1 },
+      { instant: 2, pas: 16, voie: 3, fin: 2, tenue: false, force: 1 },
+    ];
+    const carte = repartirPiste(ecrite(aLaMain), DIFFICULTE.NORMAL);
+    expect(carte.filter((n) => n.tenue)).toHaveLength(1);
+    expect(carte.filter((n) => n.instant === 2)).toHaveLength(2);
+  });
+
+  it('trie ce qu’on lui donne dans le désordre', () => {
+    const melange: NoteCarte[] = [
+      { instant: 2, pas: 16, voie: 1, fin: 2, tenue: false, force: 1 },
+      { instant: 0, pas: 0, voie: 0, fin: 0, tenue: false, force: 1 },
+      { instant: 1, pas: 8, voie: 2, fin: 1, tenue: false, force: 1 },
+    ];
+    expect(repartirPiste(ecrite(melange), DIFFICULTE.NORMAL).map((n) => n.instant))
+      .toEqual([0, 1, 2]);
   });
 });
 

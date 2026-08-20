@@ -53,6 +53,15 @@ export interface Piste {
   readonly couleur: string;
   readonly licence: Licence;
   readonly notes: readonly NoteCarte[];
+  /**
+   * Vrai si quelqu'un a posé ces notes à la main.
+   *
+   * La carte est alors jouée **telle quelle** : ni sculpture, ni figures, ni
+   * doubles ajoutées. C'est la seule façon qu'un éditeur ait un sens — passer
+   * une carte écrite dans `repartirPiste` reviendrait à jeter le travail de
+   * celui qui l'a faite pour le remplacer par une carte de machine.
+   */
+  readonly ecrite?: boolean;
 }
 
 /**
@@ -450,8 +459,30 @@ function doubler(
  * dernier — une jumelle ne doit pas participer au calcul de densité, puisqu'elle
  * ne coûte pas un geste de plus.
  */
+/** Convertit des notes de carte en notes jouables, sans rien décider. */
+function telQuel(notes: readonly NoteCarte[], pas: number): NoteDeVoie[] {
+  return [...notes]
+    .sort((a, b) => a.instant - b.instant)
+    .map((n) => ({
+      note: {
+        pas: n.pas,
+        duree: n.tenue ? Math.max(1, Math.round((n.fin - n.instant) / pas)) : 1,
+        midi: 0,
+      },
+      voie: n.voie,
+      instant: n.instant,
+      fin: n.fin,
+      tenue: n.tenue,
+    }));
+}
+
 export function repartirPiste(piste: Piste, difficulte: Difficulte): NoteDeVoie[] {
   const pas = dureeSubdivision(piste.tempoBpm, piste.subdivision);
+
+  // Une carte écrite est une décision, pas une réserve : on la joue telle
+  // quelle. La difficulté demandée est ignorée — la carte *est* sa difficulté.
+  if (piste.ecrite === true) return telQuel(piste.notes, pas);
+
   const intensite = profilDIntensite(piste.notes, piste.duree);
   const moyenne = DENSITE_MOYENNE[difficulte] * caractereDe(piste);
   const poids = POIDS_POSITION[difficulte];

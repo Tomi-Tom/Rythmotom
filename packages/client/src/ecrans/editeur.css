@@ -1,0 +1,172 @@
+/*
+ * L'écran d'édition, dans sa propre feuille.
+ *
+ * Elle n'arrive qu'avec l'éditeur, comme son code : c'est un écran que la
+ * plupart des visites n'ouvriront jamais, et ses cent cinquante règles n'ont
+ * pas à peser sur l'ouverture de la page. Le bouton qui y mène reste dans
+ * `styles.css`, puisqu'il s'affiche à l'accueil.
+ */
+
+/* L'écran d'édition occupe toute la place : la grille est l'outil, tout le
+   reste est une barre. */
+.editeur {
+  gap: 0.7rem;
+}
+
+.editeur__haut {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.editeur__quitter {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 44px;
+  color: var(--encre-mid);
+  font-family: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.editeur__titre {
+  font-family: var(--enseigne);
+  font-size: 0.95rem;
+}
+
+.editeur__info {
+  margin-left: auto;
+  color: var(--encre-lo);
+  font-size: 0.66rem;
+}
+
+/*
+ * `touch-action: none` : sans lui, le navigateur attend de savoir si le doigt
+ * va faire défiler la page avant de livrer l'évènement — et l'on pose alors ses
+ * notes une demi-seconde après les avoir visées.
+ */
+.editeur__piste {
+  display: block;
+  width: 100%;
+  height: min(56dvh, 520px);
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.editeur__attente {
+  padding: 2rem 0;
+  color: var(--encre-lo);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.editeur__pied {
+  margin: 0;
+  color: var(--encre-lo);
+  font-size: 0.6rem;
+  line-height: 1.5;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.transport__bouton {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: rgba(253, 247, 255, 0.05);
+  color: var(--encre);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.transport__bouton--gros {
+  min-width: 56px;
+  border-color: color-mix(in srgb, var(--teinte) 50%, transparent);
+  color: var(--teinte);
+}
+
+.transport__temps {
+  font-size: 0.72rem;
+  color: var(--encre-mid);
+}
+
+.transport__barre {
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+.outils {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.outils__groupe {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.outils__nom {
+  color: var(--encre-lo);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.outils__bascule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--encre-mid);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+/* Dans la barre d'outils, les paliers ne portent qu'un sigle : le niveau
+   chiffré n'a pas de sens tant que la carte n'est pas finie. */
+.outils .palier {
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+}
+
+.editeur__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: none;
+  color: var(--encre-mid);
+  font-family: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.editeur__action--fort {
+  border-color: color-mix(in srgb, var(--teinte) 55%, transparent);
+  color: var(--teinte);
+}
+
+@media (hover: hover) {
+  .editeur__action:hover,
+  .transport__bouton:hover {
+    border-color: var(--teinte);
+    color: var(--encre);
+  }
+}

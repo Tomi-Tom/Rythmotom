@@ -74,7 +74,7 @@
  * servi à l'ouverture de la page, pour des données dont on n'a besoin qu'une
  * fois le choix fait. */
 
-import type { Licence, NoteCarte, Piste } from '@rythmotom/engine';
+import { NB_VOIES, lireCarteJSON, type Licence, type Piste } from '@rythmotom/engine';
 
 const TRICKS: Licence = {
   nom: 'CC0',
@@ -124,34 +124,6 @@ const MILCH: Licence = {
   auteur: 'milch of source',
   source: 'ROMZ records',
 };
-
-/** La forme compacte du JSON : des clés d'une lettre, pour le poids. */
-interface NoteBrute {
-  readonly i: number;
-  readonly p: number;
-  readonly v: number;
-  readonly f?: number;
-  readonly force: number;
-}
-
-interface CarteBrute {
-  readonly id: string;
-  readonly tempoBpm: number;
-  readonly subdivision: number;
-  readonly offset: number;
-  readonly duree: number;
-  readonly accord: number;
-  readonly notes: readonly NoteBrute[];
-}
-
-const deplier = (n: NoteBrute): NoteCarte => ({
-  instant: n.i,
-  pas: n.p,
-  voie: n.v,
-  fin: n.f ?? n.i,
-  tenue: n.f !== undefined,
-  force: n.force,
-});
 
 /**
  * Une piste dont la carte n'est pas encore arrivée.
@@ -229,7 +201,7 @@ export async function chargerCarte(e: Etiquette): Promise<Piste> {
 
   const reponse = await fetch(`/cartes/${e.id}.json`);
   if (!reponse.ok) throw new Error(`carte introuvable : ${e.id}`);
-  const brut = (await reponse.json()) as CarteBrute;
+  const lue = lireCarteJSON(await reponse.json(), NB_VOIES);
 
   // Le fichier fait autorité sur le tempo, l'offset et la durée : ce sont les
   // valeurs que l'analyse a mesurées, tandis que celles de l'étiquette n'y sont
@@ -237,10 +209,11 @@ export async function chargerCarte(e: Etiquette): Promise<Piste> {
   // obliger à penser à corriger un second endroit.
   return {
     ...e,
-    tempoBpm: brut.tempoBpm,
-    subdivision: brut.subdivision,
-    offset: brut.offset,
-    duree: brut.duree,
-    notes: brut.notes.map(deplier),
+    tempoBpm: lue.tempoBpm,
+    subdivision: lue.subdivision,
+    offset: lue.offset,
+    duree: lue.duree,
+    ecrite: lue.ecrite,
+    notes: lue.notes,
   };
 }

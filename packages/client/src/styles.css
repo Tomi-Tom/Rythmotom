@@ -1019,6 +1019,47 @@ input[type='range']::-moz-range-thumb {
   font-weight: 600;
 }
 
+/* ============================ L'ÉDITEUR ================================ */
+
+/*
+ * Le bouton qui y mène : en creux, sous « Lancer ».
+ *
+ * Écrire une carte n'est pas sur le chemin de qui vient jouer, et un second
+ * bouton plein à côté du départ ferait hésiter à chaque visite. En contour, il
+ * se trouve quand on le cherche et ne dispute rien au reste.
+ */
+.editer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  border: 1px solid color-mix(in srgb, var(--teinte) 45%, transparent);
+  border-radius: 8px;
+  background: none;
+  color: var(--encre-mid);
+  font-family: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.editer__kana {
+  font-family: var(--kana);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: var(--teinte);
+}
+
+.editer:active { transform: translateY(1px); }
+
+@media (hover: hover) {
+  .editer:hover {
+    color: var(--encre);
+    border-color: var(--teinte);
+  }
+}
+
 /* ============================ CALIBRATION =============================== */
 
 .ecran__titre {

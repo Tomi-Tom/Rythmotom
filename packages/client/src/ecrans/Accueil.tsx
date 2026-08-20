@@ -75,6 +75,15 @@ interface Props {
   readonly importes: readonly Importe[];
   readonly onImporte: (i: Importe) => void;
   readonly onRetire: (id: string) => void;
+  /**
+   * Ouvre l'éditeur de carte, ou `null` quand il n'a rien à éditer.
+   *
+   * Les morceaux du générateur interne sont écrits en notation textuelle dans
+   * le dépôt : leur « carte » est la partition elle-même, et la modifier depuis
+   * un écran de jeu n'aurait pas de sens. Les bandes, elles, ont une carte de
+   * notes — analysée ou écrite — et c'est celle-là qu'on ouvre.
+   */
+  readonly onEditer: (() => void) | null;
 }
 
 /** La sorte d'un morceau, telle que la pochette et le rayon l'affichent. */
@@ -82,7 +91,7 @@ type Sorte = 'synthese' | 'voix' | 'bande';
 
 export function Accueil({
   reglages, epreuve, difficulte, onEpreuve, onDifficulte, onJouer, onCalibrer, onReglage,
-  importes, onImporte, onRetire,
+  importes, onImporte, onRetire, onEditer,
 }: Props) {
   const record = reglages.records[cleRecord(idDe(epreuve), difficulte)];
   const combien = epreuve.sorte === 'synthese'
@@ -249,6 +258,13 @@ export function Accueil({
         <span className="depart__kana" lang="ja" aria-hidden="true">開始</span>
         <span className="depart__mot">Lancer</span>
       </button>
+
+      {onEditer !== null && (
+        <button type="button" className="editer" onClick={onEditer}>
+          <span className="editer__kana" lang="ja" aria-hidden="true">譜面</span>
+          Écrire la carte
+        </button>
+      )}
 
       {/* ── Les deux rayons ─────────────────────────────────────────────── */}
       <section className="rayon">

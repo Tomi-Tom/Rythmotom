@@ -73,15 +73,27 @@ export class Lecteur {
     this.gain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
   }
 
-  demarrer(origine: number): void {
+  /**
+   * Lance la bande.
+   *
+   * `origine` est l'instant du contexte audio où elle doit partir ; `depuis` est
+   * l'endroit du **morceau** où l'on entre. Le second existe pour l'éditeur, qui
+   * passe son temps à réécouter les quatre mesures qu'on vient de corriger et
+   * n'a aucune raison de repartir du début à chaque fois.
+   *
+   * L'origine enregistrée tient compte du décalage, de sorte que `position()`
+   * continue de rendre l'endroit du morceau et non le temps écoulé depuis le
+   * bouton.
+   */
+  demarrer(origine: number, depuis = 0): void {
     if (this.tampon === null) return;
     this.arreter();
     const source = this.ctx.createBufferSource();
     source.buffer = this.tampon;
     source.connect(this.gain);
-    source.start(origine);
+    source.start(origine, Math.max(0, Math.min(depuis, this.tampon.duration)));
     this.source = source;
-    this.origine = origine;
+    this.origine = origine - depuis;
   }
 
   arreter(): void {

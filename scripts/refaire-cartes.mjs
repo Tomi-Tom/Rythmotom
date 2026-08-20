@@ -15,6 +15,17 @@
  * avait annoncé. On repart de lui, et la recherche fine le confirme ou le
  * corrige à nouveau.
  *
+ * ─── IL NE TOUCHE PAS AUX CARTES ÉCRITES ────────────────────────────────────
+ *
+ * Une carte portant `ecrite: true` a été posée à la main dans l'éditeur. La
+ * réanalyser reviendrait à jeter un travail de plusieurs heures pour le
+ * remplacer par une carte de machine — et le script, lancé sans argument sur
+ * tout le catalogue, le ferait sans que personne l'ait demandé. Il les saute,
+ * et le dit.
+ *
+ * On peut passer outre en nommant le morceau : demander explicitement à
+ * réanalyser `zen-devils` est une décision, pas un accident.
+ *
  * Usage :
  *   node scripts/refaire-cartes.mjs [id...]     (tout le catalogue par défaut)
  */
@@ -37,9 +48,16 @@ if (ids.length === 0) {
 }
 
 const echecs = [];
+const epargnes = [];
 
 for (const id of ids) {
   const carte = JSON.parse(readFileSync(`${CARTES}/${id}.json`, 'utf8'));
+
+  // Une carte écrite n'est réanalysée que si on la nomme.
+  if (carte.ecrite === true && demandes.length === 0) {
+    epargnes.push(id);
+    continue;
+  }
   const args = [
     'scripts/analyser.mjs',
     `${MUSIQUE}/${id}.m4a`,
@@ -58,8 +76,13 @@ for (const id of ids) {
   }
 }
 
+if (epargnes.length > 0) {
+  console.log(`\n  écrites à la main, laissées telles quelles : ${epargnes.join(', ')}`);
+  console.log('  (les nommer explicitement pour les réanalyser quand même)');
+}
+
 if (echecs.length > 0) {
   console.error(`\néchecs : ${echecs.join(', ')}\n`);
   process.exit(1);
 }
-console.log(`\n${ids.length} cartes refaites.\n`);
+console.log(`\n${ids.length - epargnes.length} cartes refaites.\n`);

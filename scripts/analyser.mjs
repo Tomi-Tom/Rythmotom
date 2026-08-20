@@ -26,7 +26,7 @@ import { writeFileSync } from 'node:fs';
 
 import {
   chercherTempo, chercherTempoLibre, construireCarte, detecterOnsets, dureeSubdivision,
-  fluxSpectral, NB_VOIES,
+  ecrireCarteJSON, fluxSpectral, NB_VOIES,
 } from '../packages/engine/dist/index.js';
 
 /**
@@ -204,18 +204,20 @@ console.log(`  voies      ${parVoie.join(' / ')}`);
 console.log(`  tenues     ${tenues}`);
 
 const sortie = `packages/client/public/cartes/${id}.json`;
-writeFileSync(sortie, `${JSON.stringify({
-  id, tempoBpm: tempo.bpm, subdivision, offset: calage.offset, duree,
+// L'écriture passe par le moteur : le format vivait auparavant en trois copies
+// — ici, dans le client, et dans le fil d'analyse du navigateur — dont aucune
+// ne se savait liée aux autres.
+writeFileSync(sortie, `${JSON.stringify(ecrireCarteJSON({
+  id,
+  titre: titre ?? null,
+  tempoBpm: tempo.bpm,
+  subdivision,
+  offset: calage.offset,
+  duree,
   accord: calage.accord,
-  notes: notes.map((n) => ({
-    // Arrondi à la milliseconde : la grille est régulière, donc les décimales
-    // au-delà ne portent aucune information et triplent le poids du fichier.
-    i: Math.round(n.instant * 1000) / 1000,
-    p: n.pas,
-    v: n.voie,
-    f: n.tenue ? Math.round(n.fin * 1000) / 1000 : undefined,
-    force: Math.round(n.force * 100) / 100,
-  })),
-}, null, 0)}\n`);
+  ecrite: false,
+  difficulte: null,
+  notes,
+}), null, 0)}\n`);
 
 console.log(`\n  → ${sortie}\n`);

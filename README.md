@@ -109,6 +109,18 @@ Cinq choses apprises en l'écrivant :
   tolérance des deux côtés. Toutes les attaques sont « sur la grille » et aucune
   n'est sur un pas. C'est l'écart moyen, et non le compte, qui le dit.
 
+## Écrire ses propres cartes
+
+L'analyse produit des cartes correctes et jamais des cartes *voulues* : une
+machine ne sait pas qu'un passage mérite d'être vide, ni qu'un accent doit
+tomber à contretemps parce que c'est la blague du morceau.
+
+L'**éditeur** s'ouvre depuis l'accueil, sur n'importe quelle bande — du
+catalogue ou apportée. Il part de la carte analysée, jamais d'une grille vide,
+et ce qu'il exporte porte `ecrite: true` : le jeu joue alors le fichier **tel
+quel**, sans rien retailler. Le format, les gestes et la marche à suivre pour
+intégrer une carte au dépôt sont dans [`docs/cartes.md`](docs/cartes.md).
+
 ## La voix
 
 « Poupée de données » est chantée. Une voyelle n'est pas une hauteur, c'est un
