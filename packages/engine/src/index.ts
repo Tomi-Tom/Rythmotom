@@ -64,6 +64,11 @@ export type { Licence, Piste } from './piste.js';
 export { NIVEAU_MAX, NIVEAU_MIN, niveauDe } from './niveau.js';
 
 export {
+  apparier, ECART_DUREE_MAX, empreinteDe, normaliserNom,
+} from './appariement.js';
+export type { EntreeAppariement } from './appariement.js';
+
+export {
   CarteIllisible, deplier, ecrireCarteJSON, lireCarteJSON, plier,
 } from './carte.js';
 export type { CarteJSON, CarteLue, NoteJSON } from './carte.js';

@@ -25,6 +25,7 @@
 import type { Piste } from '@rythmotom/engine';
 
 import type { DemandeAnalyse, ReponseAnalyse } from './analyse.worker.js';
+import { chercherCarte } from './appariement.js';
 import { ranger, type Range } from './bibliotheque.js';
 import type { Etiquette } from '../pistes/index.js';
 
@@ -153,30 +154,23 @@ export async function importer(
     );
   }
 
-  avancer('rééchantillonnage');
-  const signal = await pourAnalyse(buffer);
-
-  const carteBrute = await new Promise<Extract<ReponseAnalyse, { sorte: 'fait' }>>(
-    (resoudre, rejeter) => {
-      const ouvrier = new Worker(new URL('./analyse.worker.js', import.meta.url), {
-        type: 'module',
-      });
-      ouvrier.onmessage = (ev: MessageEvent<ReponseAnalyse>) => {
-        if (ev.data.sorte === 'avancement') { avancer(ev.data.etape); return; }
-        ouvrier.terminate();
-        if (ev.data.sorte === 'echec') rejeter(new Error(ev.data.raison));
-        else resoudre(ev.data);
-      };
-      ouvrier.onerror = () => {
-        ouvrier.terminate();
-        rejeter(new Error('l’analyse s’est interrompue'));
-      };
-      const demande: DemandeAnalyse = { signal, taux: TAUX_ANALYSE };
-      // Transféré : un morceau de dix minutes fait vingt-cinq millions de
-      // nombres, et les copier doublerait la mémoire pour rien.
-      ouvrier.postMessage(demande, [signal.buffer]);
-    },
-  );
+  /*
+   * Avant d'analyser, demander si la carte existe déjà.
+   *
+   * Elle existe pour les morceaux dont la carte a été calculée hors ligne et
+   * livrée avec le jeu — sans leur musique, qui est restée chez celui qui la
+   * possède. Quand les deux moitiés se retrouvent, on saute tout ce qui suit :
+   * le rééchantillonnage, le fil d'analyse, les huit secondes. Et la carte
+   * obtenue est celle qu'on a réglée, pas celle qu'une machine devine en
+   * passant.
+   *
+   * Le nom du fichier suffit à la reconnaître, avec la durée pour second
+   * verrou. Ni l'un ni l'autre ne sort de l'appareil.
+   */
+  const carteAppariee = await chercherCarte(fichier.name, buffer.duration);
+  const carteBrute = carteAppariee !== undefined
+    ? carteAppariee
+    : await analyser(buffer, avancer);
 
   const id = identifiantDe(fichier);
   const range: Range = {
@@ -204,4 +198,40 @@ export async function importer(
   // L'étiquette porte sa carte : `chargerCarte` la rendra telle quelle au lieu
   // d'aller chercher un fichier qui n'existe sur aucun serveur.
   return reprendre(range);
+}
+
+/**
+ * Analyse le morceau — le cas normal, et de loin.
+ *
+ * L'appariement ne reconnaît que ce dont la carte a été faite ici ; tout le
+ * reste passe par là, dans un fil séparé pour que l'accueil reste vivant
+ * pendant les huit secondes.
+ */
+async function analyser(
+  buffer: AudioBuffer, avancer: Progression,
+): Promise<Extract<ReponseAnalyse, { sorte: 'fait' }>> {
+  avancer('rééchantillonnage');
+  const signal = await pourAnalyse(buffer);
+
+  return new Promise<Extract<ReponseAnalyse, { sorte: 'fait' }>>(
+    (resoudre, rejeter) => {
+      const ouvrier = new Worker(new URL('./analyse.worker.js', import.meta.url), {
+        type: 'module',
+      });
+      ouvrier.onmessage = (ev: MessageEvent<ReponseAnalyse>) => {
+        if (ev.data.sorte === 'avancement') { avancer(ev.data.etape); return; }
+        ouvrier.terminate();
+        if (ev.data.sorte === 'echec') rejeter(new Error(ev.data.raison));
+        else resoudre(ev.data);
+      };
+      ouvrier.onerror = () => {
+        ouvrier.terminate();
+        rejeter(new Error('l’analyse s’est interrompue'));
+      };
+      const demande: DemandeAnalyse = { signal, taux: TAUX_ANALYSE };
+      // Transféré : un morceau de dix minutes fait vingt-cinq millions de
+      // nombres, et les copier doublerait la mémoire pour rien.
+      ouvrier.postMessage(demande, [signal.buffer]);
+    },
+  );
 }

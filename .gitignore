@@ -25,6 +25,11 @@ _AUDIO/
 #
 # Ce qui reste interdit est au-dessus : `_AUDIO/`, la musique elle-même.
 #
+# Les cartes appariables sont fabriquées par `scripts/cartes-appariees.mjs` au
+# moment du build, à partir de `_local/`. Les versionner dupliquerait quinze
+# mégaoctets déjà présents, et une copie se périme.
+packages/client/public/appariement/
+#
 # Et une carte de `_local/` ne va PAS dans le paquet livré. Le `fichier` qu'elle
 # nomme pointe vers `/musique-locale/…`, une route que `vite.config.ts` monte en
 # développement seulement. Le jour où l'on voudra les rendre jouables en ligne,

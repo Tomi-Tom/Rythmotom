@@ -3,9 +3,7 @@
 > L'accompagnement tourne tout seul. **La mélodie n'existe que si vous la jouez.**
 
 Un jeu de rythme en navigateur, solo, sans serveur. Deux répertoires qui ne se
-jouent pas pareil : **quatre morceaux sans un octet d'audio**, composés à la
-main dans une notation textuelle et joués par un synthétiseur écrit pour
-l'occasion, et **trente-sept bandes** enregistrées dont la carte est analysée
+jouent pas pareil : **trente-sept bandes** enregistrées dont la carte est analysée
 hors ligne.
 
 C'est cette contrainte qui donne au jeu sa mécanique. Quand c'est le code qui
@@ -81,6 +79,18 @@ démarre sans analyse, comme une bande du catalogue — on ne paie les huit
 secondes qu'une fois. C'est ce qui fait la différence entre essayer un morceau
 et se constituer un répertoire.
 
+Et pour les morceaux dont la carte a déjà été faite ici, on ne les paie **pas du
+tout** : le jeu livre 428 cartes analysées hors ligne, sans leur musique, et
+reconnaît le fichier que vous apportez à l'empreinte de son nom et à sa durée.
+Les deux moitiés se rejoignent sur votre appareil ; ni l'une ni l'autre ne
+suffit, et aucune ne voyage. L'index livré ne nomme rien — que des empreintes et
+des durées — parce que publier la table des matières de bandes-son commerciales
+n'apporterait rien au jeu. Le titre affiché vient de votre fichier.
+
+C'est dans `packages/engine/src/appariement.ts` (la reconnaissance, testée en
+Node) et `packages/client/src/lib/appariement.ts` (la recherche). Rien ne dépend
+de l'appariement : ce qu'il ne reconnaît pas est analysé comme avant.
+
 Leur carte de notes n'est pas écrite mais **analysée** : `scripts/analyser.mjs`
 cherche les attaques par flux spectral, cale une grille, et range la voie selon
 la brillance du son — grosse caisse à gauche, cymbale à droite.
@@ -90,7 +100,11 @@ node scripts/extraire.mjs <source> <bpm> <sortie.m4a>   # cent secondes, coupée
 node scripts/analyser.mjs <audio.m4a> <bpm> <id> "<titre>"
 node scripts/refaire-cartes.mjs                         # tout le catalogue, après un changement de réglage
 node scripts/niveaux.mjs                                # les chiffres affichés au menu
+node scripts/cartes-appariees.mjs                       # les cartes de _local/ pour le paquet livré
 ```
+
+Le dernier tourne tout seul dans `npm run build` : il n'y a rien à penser après
+avoir ajouté de la musique dans `_AUDIO/` et relancé `cartes-locales.mjs`.
 
 Cinq choses apprises en l'écrivant :
 

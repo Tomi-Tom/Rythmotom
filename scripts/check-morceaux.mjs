@@ -12,7 +12,7 @@
  *   plutôt qu'affirmé.
  */
 
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { REPERTOIRE, dureeDe } from '../packages/engine/dist/index.js';
@@ -107,6 +107,35 @@ dire(premierEcran / 1024 < BUDGET_KO,
 dire(audio > 0, `les bandes sont bien livrées — ${(audio / 1024 / 1024).toFixed(1)} Mo`);
 dire(differe > 0, `le fil d'analyse reste hors du paquet — ${ko(differe)} Ko`);
 dire(cartes > 0, `les cartes de notes sont hors du paquet — ${ko(cartes)} Ko`);
+
+// ─── L'appariement livre des cartes, pas un catalogue ────────────────────────
+//
+// Les cartes du répertoire personnel montent dans le paquet ; la musique dont
+// elles viennent, non, et leurs titres non plus. La règle est facile à briser
+// sans le vouloir — il suffirait qu'une version de `cartes-appariees.mjs`
+// recopie le champ `titre` « pour déboguer » — donc on la vérifie plutôt que de
+// la répéter.
+//
+// Deux choses regardées : aucun idéogramme ni kana nulle part (ces titres-là
+// sont japonais, c'est la trace la plus sûre), et l'index ne porte que les deux
+// clés qu'il doit porter.
+
+const APPARIEMENT = join(dist, 'appariement');
+if (existsSync(APPARIEMENT)) {
+  const CJK = /[぀-ヿ㐀-䶿一-鿿]/;
+  const fichiers = readdirSync(APPARIEMENT);
+  const bavards = fichiers.filter(
+    (f) => CJK.test(readFileSync(join(APPARIEMENT, f), 'utf8')),
+  );
+  dire(bavards.length === 0,
+    `l'appariement ne nomme aucun morceau — ${fichiers.length - 1} cartes muettes`
+    + (bavards.length > 0 ? ` (${bavards.slice(0, 3).join(', ')})` : ''));
+
+  const { entrees } = JSON.parse(readFileSync(join(APPARIEMENT, 'index.json'), 'utf8'));
+  const clefs = new Set(entrees.flatMap((e) => Object.keys(e)));
+  dire([...clefs].every((c) => c === 'e' || c === 'd'),
+    `l'index ne porte qu'empreinte et durée — ${[...clefs].sort().join(', ')}`);
+}
 
 console.log(
   `\n  ${secondes.toFixed(0)} secondes de musique synthétisée pour 0 octet d'audio,\n`
