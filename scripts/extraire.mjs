@@ -68,6 +68,12 @@ console.log(`  coupe      ${debut.toFixed(2)} s → ${(debut + duree).toFixed(2)
 execFileSync('ffmpeg', [
   '-v', 'error', '-y',
   '-ss', String(debut), '-t', String(duree), '-i', source,
+  // `-vn` : beaucoup de MP3 embarquent une pochette, que ffmpeg voit comme un
+  // flux vidéo et tente de recopier dans le conteneur m4a — où elle n'a pas sa
+  // place. L'extraction échouait alors sur « Could not write header », ce qui
+  // ne dit rien de la pochette et donne l'impression que le morceau est en
+  // cause.
+  '-vn',
   '-af', `afade=t=in:st=0:d=${FONDU},afade=t=out:st=${(duree - FONDU).toFixed(3)}:d=${FONDU}`,
   '-c:a', 'aac', '-b:a', DEBIT,
   sortie,

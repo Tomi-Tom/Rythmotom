@@ -5,7 +5,7 @@
 Un jeu de rythme en navigateur, solo, sans serveur. Deux répertoires qui ne se
 jouent pas pareil : **quatre morceaux sans un octet d'audio**, composés à la
 main dans une notation textuelle et joués par un synthétiseur écrit pour
-l'occasion, et **vingt-huit bandes** enregistrées dont la carte est analysée
+l'occasion, et **trente-sept bandes** enregistrées dont la carte est analysée
 hors ligne.
 
 C'est cette contrainte qui donne au jeu sa mécanique. Quand c'est le code qui
@@ -57,9 +57,9 @@ synthétiseur. La mélodie est à vous ; une note ratée ne sonne pas.
 
 193 secondes de musique, **0 octet** livré. Vérifié à chaque `npm run check`.
 
-**Bandes** — vingt-huit enregistrements, tous CC0 ou CC BY 4.0, le socle venant
-des deux recueils que [Tricks & Traps](https://opengameart.org) a publiés pour
-cet usage exact. On ne peut pas retirer une ligne d'un mixage, alors la règle
+**Bandes** — trente-sept enregistrements de 89 à 230 battements, tous CC0 ou
+CC BY 4.0, le socle venant des deux recueils que
+[Tricks & Traps](https://opengameart.org) a publiés pour cet usage exact. On ne peut pas retirer une ligne d'un mixage, alors la règle
 change : **rater assourdit la musique**. Un passe-bas se ferme, le son recule,
 tout revient en un tiers de seconde. Même idée, seul moyen disponible.
 

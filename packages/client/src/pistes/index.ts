@@ -151,6 +151,10 @@ function etiquette(
  * doit se lire dans la liste sans qu'on ait à comparer les chiffres.
  */
 export const ENREGISTREMENTS: readonly Etiquette[] = [
+  etiquette('space-jazz', 'Space Jazz', 'électro · 89', '#6f8fff', 89, 100, KEVIN),
+  etiquette('video-dungeon-crawl', 'Video Dungeon Crawl', 'électro · 90', '#8ee6c8', 90, 100, KEVIN),
+  etiquette('energizing', 'Energizing', 'électro · 90', '#ffc46b', 90, 100, KEVIN),
+  etiquette('townie-loop', 'Townie Loop', 'électro · 90', '#b6ff7a', 90, 100, KEVIN),
   etiquette('blippy-trance', 'Blippy Trance', 'électro · 100', '#7bf2c8', 100, 120, KEVIN),
   etiquette('synesthesia', 'Synesthesia', 'chiptune · 105', '#5ce1e6', 105, 91.4, ZANE),
   etiquette('extended', 'Extended', 'techno · 120', '#6ee7ff', 120, 100, TRICKS),
@@ -179,6 +183,11 @@ export const ENREGISTREMENTS: readonly Etiquette[] = [
   etiquette('whats-cooking', 'What’s Cooking?', 'speedcore · 190', '#ff5ea8', 190, 100, TRICKS),
   etiquette('jaycore', 'Jaycore Is Forever', 'j-core · 200', '#ff2e88', 200, 100, TEMMA),
   etiquette('zen-devils', 'Zen Devils', 'hardcore · 205', '#ff3b6b', 205, 93.7, TRICKS),
+  etiquette('summon-the-rawk', 'Summon the Rawk', 'rock · 209', '#ff7a5e', 209, 100, KEVIN),
+  etiquette('rollin-at-5', 'Rollin at 5', 'électro · 210', '#7ae0ff', 210, 100, KEVIN),
+  etiquette('mega-hyper-ultrastorm', 'Mega Hyper Ultrastorm', 'électro · 220', '#ff4de0', 220, 100, KEVIN),
+  etiquette('happy-game-show', 'Happy Happy Game Show', 'swing · 230', '#ffe98a', 230, 100, KEVIN),
+  etiquette('pixelland', 'Pixelland', 'chiptune · 230', '#5effc6', 230, 100, KEVIN),
 ];
 
 /** Les licences à créditer, sans doublon, dans l'ordre d'apparition. */
