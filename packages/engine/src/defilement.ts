@@ -27,15 +27,21 @@ export const ANTICIPATION_DEFAUT = 1.5;
 /**
  * Bornes du réglage offert au joueur.
  *
- * La borne basse est descendue de 0,7 à 0,4 seconde. À 0,7, la vitesse
- * maximale valait ×2,1 : c'est court pour une carte à neuf notes par seconde,
- * où les notes s'entassent verticalement au point qu'on ne distingue plus
- * l'ordre des colonnes. Les jeux du genre montent bien plus haut, et pour la
- * même raison — au-delà d'une certaine densité, **accélérer le défilement est
- * la seule façon d'aérer la lecture**, puisque cela écarte les notes sans en
- * retirer aucune.
+ * Descendue deux fois : de 0,7 à 0,4, puis à 0,25 seconde, soit ×6.
+ *
+ * **Accélérer le défilement est la seule façon d'aérer une carte dense**, et
+ * c'est aussi la seule qui ne retire aucune note. Deux notes séparées de Δt
+ * sont écartées à l'écran de `Δt / anticipation × hauteur` pixels : diviser
+ * l'anticipation par six multiplie l'écartement par six. Sur une carte à sept
+ * notes par seconde, ×1 donne un mur où les pastilles se recouvrent, et l'ordre
+ * des colonnes devient illisible.
+ *
+ * **Cela ne déplace aucune frappe.** L'instant de chaque note vient de la carte
+ * et de l'horloge audio ; l'anticipation ne décide que de la distance parcourue
+ * à l'écran avant d'y arriver. C'est vérifié par un test, parce que c'est la
+ * première inquiétude qu'on a en touchant ce réglage.
  */
-export const ANTICIPATION_MIN = 0.4;
+export const ANTICIPATION_MIN = 0.25;
 export const ANTICIPATION_MAX = 3;
 
 /**
@@ -53,7 +59,7 @@ export const anticipationDe = (vitesse: number): number =>
 
 /** Les crans proposés, en vitesse. Réguliers à l'œil, pas à la seconde. */
 export const VITESSES: readonly number[] = [
-  0.5, 0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4, 2.8, 3.25, 3.75,
+  0.5, 0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4, 2.8, 3.25, 3.75, 4.5, 5.2, 6,
 ];
 
 /**

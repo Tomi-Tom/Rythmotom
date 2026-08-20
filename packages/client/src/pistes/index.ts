@@ -133,7 +133,24 @@ const MILCH: Licence = {
  * étiquette. C'est la seule dérogation, et elle évite d'avoir deux chemins de
  * chargement là où un `??` suffit.
  */
-export type Etiquette = Omit<Piste, 'notes'> & { readonly carte?: Piste };
+export type Etiquette = Omit<Piste, 'notes'> & {
+  readonly carte?: Piste;
+  /**
+   * Où trouver la carte, quand ce n'est pas `/cartes`.
+   *
+   * Le répertoire personnel range les siennes dans un dossier ignoré par git :
+   * même chargement, même format, autre adresse.
+   */
+  readonly dossier?: string;
+  /**
+   * Les niveaux, quand ils ne sont pas dans la table du catalogue.
+   *
+   * Dans l'ordre de `DIFFICULTES`. Le répertoire personnel les apporte avec
+   * lui : sa table ne peut pas être compilée dans le paquet, puisqu'il n'existe
+   * que sur la machine qui l'a fabriqué.
+   */
+  readonly niveaux?: readonly number[];
+};
 
 function etiquette(
   id: string, titre: string, sousTitre: string, couleur: string,
@@ -208,7 +225,7 @@ export async function chargerCarte(e: Etiquette): Promise<Piste> {
   // Un morceau apporté porte sa carte : rien à aller chercher.
   if (e.carte !== undefined) return e.carte;
 
-  const reponse = await fetch(`/cartes/${e.id}.json`);
+  const reponse = await fetch(`${e.dossier ?? '/cartes'}/${e.id}.json`);
   if (!reponse.ok) throw new Error(`carte introuvable : ${e.id}`);
   const lue = lireCarteJSON(await reponse.json(), NB_VOIES);
 

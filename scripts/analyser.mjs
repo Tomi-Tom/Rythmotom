@@ -203,7 +203,12 @@ console.log(`  notes      ${notes.length}  (${(notes.length / duree).toFixed(1)}
 console.log(`  voies      ${parVoie.join(' / ')}`);
 console.log(`  tenues     ${tenues}`);
 
-const sortie = `packages/client/public/cartes/${id}.json`;
+// `--sortie` sert aux cartes locales, qui vivent dans un dossier ignoré par
+// git : le catalogue publié et le répertoire personnel ne se mélangent pas.
+const iSortie = reste.indexOf('--sortie');
+const sortie = iSortie >= 0
+  ? reste[iSortie + 1]
+  : `packages/client/public/cartes/${id}.json`;
 // L'écriture passe par le moteur : le format vivait auparavant en trois copies
 // — ici, dans le client, et dans le fil d'analyse du navigateur — dont aucune
 // ne se savait liée aux autres.

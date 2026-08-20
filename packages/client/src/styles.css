@@ -411,6 +411,46 @@ kbd {
   color: var(--ambre);
 }
 
+/* Le bouton d'écoute, sous le tempo.
+   En contour : il accompagne le choix, il ne le remplace pas. */
+.preecoute {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  margin-top: 0.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--teinte) 45%, transparent);
+  border-radius: 999px;
+  background: none;
+  color: var(--encre-mid);
+  font-family: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  position: relative;
+}
+
+/* La zone du doigt déborde le bouton : trente-six pixels de haut suffisent à
+   l'œil dans une fiche déjà dense, pas au pouce. */
+.preecoute::after {
+  content: '';
+  position: absolute;
+  inset: -5px -8px;
+}
+
+.preecoute--joue {
+  border-color: var(--teinte);
+  color: var(--teinte);
+}
+
+@media (hover: hover) {
+  .preecoute:hover {
+    color: var(--encre);
+    border-color: var(--teinte);
+  }
+}
+
 /* ============================ LES PALIERS =============================== */
 
 /*
@@ -817,6 +857,39 @@ kbd {
   line-height: 1.4;
 }
 
+/* Le champ de recherche du répertoire personnel.
+   Il n'apparaît que là : les quarante bandes du catalogue se parcourent à
+   l'œil, quatre cents non. */
+.rayon__recherche {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 0.55rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: rgba(253, 247, 255, 0.04);
+  color: var(--encre);
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
+.rayon__recherche::placeholder {
+  color: var(--encre-lo);
+}
+
+.rayon__recherche:focus {
+  outline: none;
+  border-color: var(--teinte);
+}
+
+.rayon__vide,
+.rayon__reste {
+  margin: 0.3rem 0 0;
+  color: var(--encre-lo);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+}
+
 /* ============================ LE TIROIR ================================= */
 
 /*
@@ -1058,6 +1131,54 @@ input[type='range']::-moz-range-thumb {
     color: var(--encre);
     border-color: var(--teinte);
   }
+}
+
+/* La vitesse, réglable sans quitter la partie.
+   Discrète : c'est un réglage qu'on cherche une fois par morceau, pas une
+   commande de jeu — elle ne doit pas disputer l'attention à la piste. */
+.jeu__vitesse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  color: var(--encre-mid);
+  font-size: 0.7rem;
+}
+
+.jeu__cran {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--trait);
+  border-radius: 6px;
+  background: none;
+  color: var(--encre-mid);
+  font-family: var(--chiffres);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  /* La zone de frappe déborde le bouton : trente pixels suffisent à l'œil, pas
+     au pouce, et l'agrandir pousserait le compteur de points hors du bandeau. */
+  position: relative;
+}
+
+.jeu__cran::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+
+.jeu__vitesse output {
+  min-width: 2.6rem;
+  text-align: center;
+  color: var(--encre);
+  /* Un bref éclat à chaque changement : on règle en regardant la piste, et le
+     chiffre doit se signaler sans qu'on ait à le fixer. */
+  animation: cran 0.35s ease-out;
+}
+
+@keyframes cran {
+  from { color: var(--phosphore); transform: scale(1.25); }
+  to { color: var(--encre); transform: none; }
 }
 
 /* ============================ CALIBRATION =============================== */

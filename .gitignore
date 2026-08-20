@@ -4,3 +4,19 @@ dist
 .DS_Store
 *.local
 .env.local
+
+# Audio déposé pour un usage local, jamais publié.
+#
+# `_AUDIO/` sert à écouter et analyser des fichiers qu'on possède, sur sa propre
+# machine. Rien de ce qui s'y trouve ne doit partir dans un dépôt ni dans un
+# déploiement — un `git add -A` distrait suffirait à publier plusieurs
+# gigaoctets de musique sous copyright, et personne ne le remarquerait avant que
+# ce soit en ligne.
+_AUDIO/
+
+# Le répertoire personnel : cartes et lien vers `_AUDIO/`.
+#
+# Fabriqués par `scripts/cartes-locales.mjs` à partir de musique qu'on possède
+# sans avoir le droit de la republier. Le jeu ne les charge que s'ils existent —
+# un dépôt fraîchement cloné n'en sait rien, et c'est le but.
+_local/

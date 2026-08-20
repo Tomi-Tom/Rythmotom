@@ -47,13 +47,37 @@ function fichiers(dossier) {
   for (const nom of readdirSync(dossier)) {
     const chemin = join(dossier, nom);
     if (statSync(chemin).isDirectory()) trouves.push(...fichiers(chemin));
-    else if (nom.endsWith('.ts')) trouves.push(chemin);
+    else if (/\.tsx?$/.test(nom)) trouves.push(chemin);
   }
   return trouves;
 }
 
 let fautes = 0;
 console.log('\ncheck:purete — le moteur ne connaît pas le navigateur\n');
+
+/*
+ * ─── ET LE CLIENT NE CONNAÎT PAS NODE ───────────────────────────────────────
+ *
+ * La réciproque, qui est devenue nécessaire le jour où `vite.config.ts` a eu
+ * besoin des types de Node : ils sont désormais visibles depuis tout le paquet
+ * client, et rien n'empêcherait plus un `import { readFileSync } from
+ * 'node:fs'` au milieu d'un composant. Cela compilerait, passerait les tests,
+ * et casserait dans le navigateur — au chargement, sans message utile.
+ *
+ * La configuration de Vite est le seul fichier qui a le droit d'en importer :
+ * elle tourne dans Node, pas dans la page.
+ */
+const CLIENT = 'packages/client/src';
+for (const chemin of fichiers(CLIENT)) {
+  const lignes = readFileSync(chemin, 'utf8').split('\n');
+  for (const [i, ligne] of lignes.entries()) {
+    const nue = ligne.replace(/^\s*(\*|\/\/).*$/, '');
+    if (/from 'node:|require\('node:/.test(nue)) {
+      console.log(`  ÉCHEC ${chemin}:${i + 1} — le client importe un module de Node`);
+      fautes += 1;
+    }
+  }
+}
 
 for (const chemin of fichiers(RACINE)) {
   const lignes = readFileSync(chemin, 'utf8').split('\n');
@@ -71,7 +95,7 @@ for (const chemin of fichiers(RACINE)) {
 }
 
 console.log(fautes === 0
-  ? '  ok    aucune dépendance au navigateur\n'
+  ? '  ok    aucune dépendance au navigateur, ni du client à Node\n'
   : `\n  ${fautes} entorse(s) à la pureté du moteur.\n`);
 
 process.exit(fautes === 0 ? 0 : 1);

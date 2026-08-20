@@ -36,7 +36,10 @@ import {
   type Difficulte,
 } from '@rythmotom/engine';
 
+import { useState } from 'react';
+
 import { Apport } from '../composants/Apport.js';
+import { Preecoute } from '../composants/Preecoute.js';
 import { Jaquette } from '../composants/Jaquette.js';
 import { ENREGISTREMENTS, LICENCES } from '../pistes/index.js';
 import {
@@ -44,6 +47,8 @@ import {
   sousTitreDe, tempoDe, titreDe, type Epreuve,
 } from '../lib/epreuve.js';
 import type { Importe } from '../lib/import.js';
+import { filtrer } from '../lib/locales.js';
+import type { Etiquette } from '../pistes/index.js';
 import { cleRecord, type Reglages } from '../lib/reglages.js';
 
 /** Le nom court de chaque difficulté, en trois lettres façon borne. */
@@ -84,15 +89,34 @@ interface Props {
    * notes — analysée ou écrite — et c'est celle-là qu'on ouvre.
    */
   readonly onEditer: (() => void) | null;
+  /**
+   * Le répertoire personnel, s'il y en a un.
+   *
+   * Il vit hors du dépôt, peut compter quatre cents morceaux, et n'existe que
+   * sur la machine qui l'a fabriqué.
+   */
+  readonly locales: readonly Etiquette[];
 }
+
+/**
+ * Combien de pochettes on montre avant d'attendre une recherche.
+ *
+ * À quatre cents morceaux, tout afficher fait une page de dix mille pixels dans
+ * laquelle on ne retrouve rien. On en montre assez pour parcourir, et le champ
+ * de recherche fait le reste — c'est ainsi qu'on cherche dans une
+ * discothèque, pas en faisant défiler.
+ */
+const LOCALES_MONTREES = 48;
 
 /** La sorte d'un morceau, telle que la pochette et le rayon l'affichent. */
 type Sorte = 'synthese' | 'voix' | 'bande';
 
 export function Accueil({
   reglages, epreuve, difficulte, onEpreuve, onDifficulte, onJouer, onCalibrer, onReglage,
-  importes, onImporte, onRetire, onEditer,
+  importes, onImporte, onRetire, onEditer, locales,
 }: Props) {
+  const [recherche, setRecherche] = useState('');
+  const trouvees = filtrer(locales, recherche);
   const record = reglages.records[cleRecord(idDe(epreuve), difficulte)];
   const combien = epreuve.sorte === 'synthese'
     ? repartir(epreuve.morceau, difficulte).aJouer.length
@@ -179,6 +203,19 @@ export function Accueil({
             <span className="scene__unite">BPM</span>
             <span className="scene__duree">{minutes(dureeDe(epreuve))}</span>
           </p>
+
+          {/*
+            L'écoute n'a de sens que pour une bande : un morceau du générateur
+            interne n'existe pas en fichier — il est joué par le synthétiseur au
+            moment où on le lance, et il n'y a rien à pré-écouter.
+          */}
+          {epreuve.sorte === 'enregistrement' && (
+            <Preecoute
+              fichier={epreuve.piste.fichier}
+              duree={dureeDe(epreuve)}
+              volume={reglages.volume}
+            />
+          )}
         </div>
 
         {/*
@@ -292,7 +329,48 @@ export function Accueil({
       </section>
 
       {/*
-        ── Le troisième rayon : ce que le joueur apporte ────────────────────
+        ── Le répertoire personnel ──────────────────────────────────────────
+        Absent d'un dépôt cloné : il n'apparaît que si quelqu'un a déposé des
+        fichiers et lancé `scripts/cartes-locales.mjs`.
+      */}
+      {locales.length > 0 && (
+        <section className="rayon">
+          <h2 className="rayon__titre">
+            <span className="rayon__kana" lang="ja">個人</span>
+            Votre répertoire
+            <span className="rayon__compte mono">{locales.length}</span>
+            <span className="rayon__note">hors catalogue</span>
+          </h2>
+
+          <input
+            type="search"
+            className="rayon__recherche"
+            placeholder="Chercher un titre ou un recueil…"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            aria-label="Chercher dans votre répertoire"
+          />
+
+          {trouvees.length === 0 ? (
+            <p className="rayon__vide mono">rien ne correspond</p>
+          ) : (
+            <>
+              <ul className="rayon__liste">
+                {trouvees.slice(0, LOCALES_MONTREES)
+                  .map((l) => vignette(epreuveEnregistree(l)))}
+              </ul>
+              {trouvees.length > LOCALES_MONTREES && (
+                <p className="rayon__reste mono">
+                  {LOCALES_MONTREES} sur {trouvees.length} — précisez la recherche
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/*
+        ── Le rayon suivant : ce que le joueur apporte au navigateur ────────
         Il est vide au départ et le reste pour la plupart des visites. Il n'est
         pas caché pour autant : c'est la seule façon de jouer un morceau que le
         catalogue n'a pas le droit d'héberger, et personne ne cherche une

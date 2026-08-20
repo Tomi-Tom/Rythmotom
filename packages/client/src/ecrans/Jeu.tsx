@@ -28,7 +28,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  COMPTE_NEUF, VERDICT, compter, corriger, echues, juger, jugerQueue,
+  COMPTE_NEUF, VERDICT, VITESSES, anticipationDe, compter, corriger, echues, juger, jugerQueue,
+  vitesseDe,
   precisionDe, rangDe, viser,
   type Calibration, type Compte, type Difficulte, type NoteDeVoie, type Rang,
   type Verdict,
@@ -74,18 +75,36 @@ interface Props {
   readonly volume: number;
   readonly onFini: (r: Resultat) => void;
   readonly onQuitter: () => void;
+  /** Remonte la vitesse réglée en cours de partie, pour la retenir. */
+  readonly onAnticipation: (a: number) => void;
 }
 
 export function Jeu({
-  epreuve, difficulte, calibration, anticipation, volume, onFini, onQuitter,
+  epreuve, difficulte, calibration, anticipation, volume, onFini, onQuitter, onAnticipation,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  /*
+   * La vitesse se règle **en jouant**.
+   *
+   * C'est le seul moment où l'on sait si elle convient : une carte paraît
+   * lisible à l'arrêt et devient un mur dès que ça défile. Il fallait jusqu'ici
+   * quitter la partie, changer au menu, relancer — donc réécouter l'intro à
+   * chaque essai, ce qui décourage de chercher le bon réglage.
+   *
+   * La valeur vit dans un état local *et* dans la référence lue par la boucle :
+   * l'état sert à l'affichage, la référence à ne pas relancer l'audio. Faire
+   * dépendre l'effet principal de l'anticipation redémarrait le morceau à
+   * chaque cran.
+   */
+  const [vue, setVue] = useState(anticipation);
+  const [montreVitesse, setMontreVitesse] = useState(0);
   const [compte, setCompte] = useState<Compte>(COMPTE_NEUF);
   const [annonce, setAnnonce] = useState<{ texte: string; cle: number } | null>(null);
   const [etape, setEtape] = useState<'chargement' | 'pret'>('chargement');
   const [panne, setPanne] = useState<string | null>(null);
 
   const etat = useRef({
+    anticipation,
     meneur: null as Meneur | null,
     notes: [] as readonly NoteDeVoie[],
     jugees: new Set<number>(),
@@ -109,6 +128,10 @@ export function Jeu({
     onde: null as Uint8Array<ArrayBuffer> | null,
     fini: false,
   });
+
+  // La boucle lit cette référence à chaque image ; l'état, lui, sert à
+  // l'affichage. Les deux doivent rester d'accord.
+  etat.current.anticipation = vue;
 
   const frapper = useCallback((voie: number) => {
     const e = etat.current;
@@ -284,7 +307,8 @@ export function Jeu({
       for (const t of e.tenues) if (t !== null) tenues.add(t.indice);
 
       dessiner(c2d, {
-        largeur, hauteur, couleur: couleurDe(epreuve), position, anticipation,
+        largeur, hauteur, couleur: couleurDe(epreuve), position,
+        anticipation: e.anticipation,
         notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
         tenues, onde: e.onde,
         eclats: e.eclats, enfoncees: e.enfoncees,
@@ -310,7 +334,26 @@ export function Jeu({
       void ctx.close();
       e.meneur = null;
     };
-  }, [epreuve, difficulte, anticipation, calibration, volume, onFini]);
+    // `anticipation` n'est **pas** une dépendance : elle est lue dans la
+    // référence à chaque image, et l'inscrire ici relancerait le morceau à
+    // chaque cran de vitesse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [epreuve, difficulte, calibration, volume, onFini]);
+
+  /** Change la vitesse d'un cran, sans interrompre quoi que ce soit. */
+  const changerVitesse = useCallback((pas: number) => {
+    const courante = vitesseDe(etat.current.anticipation);
+    const rang = VITESSES.reduce(
+      (m, v, i) => (Math.abs(v - courante) < Math.abs((VITESSES[m] as number) - courante) ? i : m),
+      0,
+    );
+    const suivant = Math.min(VITESSES.length - 1, Math.max(0, rang + pas));
+    const a = anticipationDe(VITESSES[suivant] as number);
+    etat.current.anticipation = a;
+    setVue(a);
+    setMontreVitesse((n) => n + 1);
+    onAnticipation(a);
+  }, [onAnticipation]);
 
   // ─── Le clavier ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -320,6 +363,10 @@ export function Jeu({
     };
     const bas = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') { onQuitter(); return; }
+      // La vitesse : les flèches servent déjà aux quatre voies, donc `-` et `+`.
+      if (ev.key === '-' || ev.key === '[') { changerVitesse(-1); return; }
+      if (ev.key === '+' || ev.key === '=' || ev.key === ']') { changerVitesse(1); return; }
+
       const voie = TOUCHES[ev.key];
       if (voie === undefined || ev.repeat) return;
       ev.preventDefault();
@@ -338,7 +385,7 @@ export function Jeu({
       window.removeEventListener('keydown', bas);
       window.removeEventListener('keyup', haut);
     };
-  }, [frapper, relacher, onQuitter]);
+  }, [frapper, relacher, onQuitter, changerVitesse]);
 
   return (
     <div className="jeu">
@@ -349,6 +396,24 @@ export function Jeu({
         <p className="jeu__titre">
           {titreDe(epreuve)} <span>{sousTitreDe(epreuve)}</span>
         </p>
+        <span className="jeu__vitesse">
+          <button
+            type="button" className="jeu__cran"
+            onClick={() => changerVitesse(-1)} aria-label="Ralentir le défilement"
+          >
+            −
+          </button>
+          <output className="mono" key={montreVitesse}>
+            ×{vitesseDe(vue).toFixed(2).replace(/0$/, '')}
+          </output>
+          <button
+            type="button" className="jeu__cran"
+            onClick={() => changerVitesse(1)} aria-label="Accélérer le défilement"
+          >
+            +
+          </button>
+        </span>
+
         <p className="jeu__points">
           {compte.points.toLocaleString('fr-FR')}
           {compte.serie >= 5 && <span className="jeu__serie">×{compte.serie}</span>}

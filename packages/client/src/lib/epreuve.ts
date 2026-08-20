@@ -12,7 +12,7 @@
  */
 
 import {
-  dureeDe as dureeMorceau, instantDe, lireVoyelles, niveauDe, repartir, repartirPiste,
+  DIFFICULTES, dureeDe as dureeMorceau, instantDe, lireVoyelles, niveauDe, repartir, repartirPiste,
   secondesParPas, TIMBRE, voyelleDe, VOYELLES_POUPEE,
   type Difficulte, type Morceau, type NoteDeVoie,
 } from '@rythmotom/engine';
@@ -62,8 +62,11 @@ export const niveauDeLEpreuve = (e: Epreuve, d: Difficulte): number | null => {
     return niveauDe(repartir(e.morceau, d).aJouer, dureeMorceau(e.morceau));
   }
   // Un morceau apporté n'est dans aucune table : sa carte est là, on calcule.
-  const { carte } = e.piste;
+  const { carte, niveaux } = e.piste;
   if (carte !== undefined) return niveauDe(repartirPiste(carte, d), carte.duree);
+  // Le répertoire personnel apporte les siens, calculés hors ligne.
+  const rang = DIFFICULTES.indexOf(d);
+  if (niveaux !== undefined && niveaux[rang] !== undefined) return niveaux[rang] as number;
   return niveauDeBande(e.piste.id, d);
 };
 

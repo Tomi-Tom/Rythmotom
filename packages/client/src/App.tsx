@@ -18,6 +18,8 @@ import { Jeu, type Resultat as ResultatJeu } from './ecrans/Jeu.js';
 import { Resultat } from './ecrans/Resultat.js';
 import { epreuveEnregistree, epreuveSynthese, idDe, type Epreuve } from './lib/epreuve.js';
 import { lister, retirer } from './lib/bibliotheque.js';
+import { chargerLocales } from './lib/locales.js';
+import type { Etiquette } from './pistes/index.js';
 import { reprendre, type Importe } from './lib/import.js';
 import { ecrireReglages, garderRecord, lireReglages, type Reglages } from './lib/reglages.js';
 
@@ -57,6 +59,21 @@ export function App() {
     void lister().then((ranges) => {
       if (vivant) setImportes(ranges.map(reprendre));
     });
+    return () => { vivant = false; };
+  }, []);
+
+  /*
+   * Le répertoire personnel, s'il existe.
+   *
+   * Fabriqué par `scripts/cartes-locales.mjs` dans un dossier ignoré par git :
+   * un dépôt cloné n'en a pas, la requête rend 404, et le rayon reste vide sans
+   * qu'aucune erreur ne s'affiche. Il n'y a rien à montrer, c'est tout.
+   */
+  const [locales, setLocales] = useState<readonly Etiquette[]>([]);
+
+  useEffect(() => {
+    let vivant = true;
+    void chargerLocales().then((l) => { if (vivant) setLocales(l); });
     return () => { vivant = false; };
   }, []);
 
@@ -117,6 +134,7 @@ export function App() {
           volume={reglages.volume}
           onFini={finDeJeu}
           onQuitter={() => setEcran('accueil')}
+          onAnticipation={(a) => enregistrer({ ...reglages, anticipation: a })}
         />
       </main>
     );
@@ -180,6 +198,7 @@ export function App() {
         difficulte={difficulte}
         onEpreuve={setEpreuve}
         onEditer={epreuve.sorte === 'enregistrement' ? () => setEcran('editeur') : null}
+        locales={locales}
         importes={importes}
         onImporte={accueillir}
         onRetire={ecarter}

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { ANTICIPATION_DEFAUT, avancementDe, avancerCurseur, visible } from './defilement.js';
+import {
+  ANTICIPATION_DEFAUT, ANTICIPATION_MAX, ANTICIPATION_MIN, VITESSES, anticipationDe,
+  avancementDe, avancerCurseur, visible, vitesseDe,
+} from './defilement.js';
 
 describe('l’avancement d’une note', () => {
   it('vaut 1 exactement quand la note tombe', () => {
@@ -31,6 +34,42 @@ describe('l’avancement d’une note', () => {
     // un téléphone et sur un moniteur.
     expect(avancementDe(10, 9.25, 1.5)).toBeCloseTo(0.5, 9);
     expect(avancementDe(10, 9.5, 1)).toBeCloseTo(0.5, 9);
+  });
+});
+
+describe('la vitesse de défilement', () => {
+  it('ne déplace jamais l’instant où la note doit être frappée', () => {
+    /*
+     * L'inquiétude qu'on a forcément en touchant ce réglage : est-ce que jouer
+     * plus vite décale les frappes ? Non — l'avancement vaut 1 à l'instant de
+     * la note, quelle que soit l'anticipation. Ce qui change est la distance
+     * parcourue avant d'y arriver, pas le moment d'y arriver.
+     */
+    for (const anticipation of [0.25, 0.5, 1, 1.5, 3]) {
+      expect(avancementDe(12.34, 12.34, anticipation)).toBe(1);
+    }
+  });
+
+  it('écarte les notes proportionnellement à la vitesse', () => {
+    // C'est tout l'intérêt du réglage : à densité égale, doubler la vitesse
+    // double l'écart à l'écran entre deux notes voisines.
+    const ecart = (anticipation: number) =>
+      avancementDe(10, 9.9, anticipation) - avancementDe(10.2, 9.9, anticipation);
+    expect(ecart(0.5)).toBeCloseTo(ecart(1) * 2, 6);
+    expect(ecart(0.25)).toBeCloseTo(ecart(1) * 4, 6);
+  });
+
+  it('propose des crans qui restent dans les bornes', () => {
+    for (const v of VITESSES) {
+      const a = anticipationDe(v);
+      expect(a).toBeGreaterThanOrEqual(ANTICIPATION_MIN - 1e-9);
+      expect(a).toBeLessThanOrEqual(ANTICIPATION_MAX + 1e-9);
+    }
+  });
+
+  it('fait de ×1 le réglage d’usine', () => {
+    expect(anticipationDe(1)).toBe(ANTICIPATION_DEFAUT);
+    expect(vitesseDe(ANTICIPATION_DEFAUT)).toBe(1);
   });
 });
 
