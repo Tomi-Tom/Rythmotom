@@ -28,6 +28,13 @@ Trois conséquences en découlent, et elles sont détaillées dans
 
 ## Jouer
 
+En ligne : **https://rythmotom.tombp.fr**. Ce qui est publié n'est que le
+catalogue libre — les trente-sept bandes en CC0 et CC-BY, et les quatre
+partitions synthétisées. La musique déposée dans `_AUDIO/` et les cartes
+fabriquées dans `_local/` ne quittent jamais la machine : les deux dossiers sont
+ignorés par git, et le rayon « 持ち込み » analyse un fichier sur l'appareil du
+joueur sans l'envoyer nulle part.
+
 Au clavier : <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>, ou les
 flèches. Au doigt : **toute la colonne répond** — il n'y a rien à viser, on
 frappe *quand*, pas *où*.
