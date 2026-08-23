@@ -1535,11 +1535,25 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* Trois éléments au lieu de deux depuis le renvoi vers ToMaiMai : sur un
+     téléphone étroit ils ne tiennent plus sur une ligne, et un pied qui déborde
+     pousse une cible hors de l'écran. Le repli sur deux lignes est le
+     comportement voulu, pas un accident. */
+  flex-wrap: wrap;
   gap: 1rem;
   width: min(560px, 100%);
   margin: 0 auto;
   padding: 0.8rem clamp(1rem, 4vw, 1.75rem);
   padding-bottom: max(0.8rem, env(safe-area-inset-bottom));
+}
+
+/* Les deux renvois — l'arcade et ToMaiMai — voyagent ensemble, pour que le pied
+   reste une balance entre « où aller » d'un côté et la signature de l'autre. */
+.pied__liens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .hub-lien {

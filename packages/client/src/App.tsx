@@ -12,6 +12,7 @@ import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau
 
 import { BackToHub } from './composants/BackToHub.js';
 import { Signature } from './composants/Signature.js';
+import { ToMaiMai } from './composants/ToMaiMai.js';
 import { Accueil } from './ecrans/Accueil.js';
 import { Calibration as EcranCalibration } from './ecrans/Calibration.js';
 import { Jeu, type Resultat as ResultatJeu } from './ecrans/Jeu.js';
@@ -183,7 +184,10 @@ export function App() {
           onAccueil={() => setEcran('accueil')}
         />
         <footer className="pied">
-          <BackToHub />
+          <div className="pied__liens">
+            <BackToHub />
+            <ToMaiMai />
+          </div>
           <Signature />
         </footer>
       </main>
@@ -208,7 +212,10 @@ export function App() {
         onReglage={(partiel) => enregistrer({ ...reglages, ...partiel })}
       />
       <footer className="pied">
-        <BackToHub />
+        <div className="pied__liens">
+          <BackToHub />
+          <ToMaiMai />
+        </div>
         <Signature />
       </footer>
     </main>
