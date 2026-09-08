@@ -94,4 +94,8 @@ function repertoirePersonnel(): Plugin {
 export default defineConfig({
   plugins: [react(), repertoirePersonnel()],
   server: { port: 5181 },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
 });

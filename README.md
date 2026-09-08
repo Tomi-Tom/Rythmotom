@@ -33,6 +33,11 @@ fabriquées dans `_local/` ne quittent jamais la machine : les deux dossiers son
 ignorés par git, et le rayon « 持ち込み » analyse un fichier sur l'appareil du
 joueur sans l'envoyer nulle part.
 
+Un script le vérifie plutôt que de l'affirmer :
+`node scripts/check-purete-depot.mjs`. L'affirmation a été fausse
+pendant trois commits sans que rien ne le dise — c'est exactement ce
+qu'une phrase de README ne peut pas garder toute seule.
+
 Au clavier : <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>, ou les
 flèches. Au doigt : **toute la colonne répond** — il n'y a rien à viser, on
 frappe *quand*, pas *où*.

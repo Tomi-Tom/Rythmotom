@@ -14,9 +14,10 @@
     "test": "npm run test -w @rythmotom/engine && npm run test -w @rythmotom/client",
     "typecheck": "npm run typecheck -w @rythmotom/engine && npm run typecheck -w @rythmotom/client",
     "check:purete": "node scripts/check-purete.mjs",
+    "check:purete-depot": "node scripts/check-purete-depot.mjs",
     "check:horloge": "node scripts/check-horloge.mjs",
     "check:morceaux": "node scripts/check-morceaux.mjs",
-    "check": "npm run typecheck && npm run check:purete && npm run check:horloge && npm run test && npm run build && npm run check:morceaux",
+    "check": "npm run typecheck && npm run check:purete && npm run check:purete-depot && npm run check:horloge && npm run test && npm run build && npm run check:morceaux",
     "cartes:appariees": "node scripts/cartes-appariees.mjs"
   },
   "devDependencies": {

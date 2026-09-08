@@ -14,22 +14,27 @@ dist
 # ce soit en ligne.
 _AUDIO/
 
-# `_local/` n'est plus ignoré, et la distinction mérite d'être posée nettement,
-# parce qu'elle n'est pas intuitive.
+# `_local/` non plus. La distinction méritait d'être posée, elle a été posée à
+# l'envers, et elle a coûté 429 fichiers et quinze mégaoctets dans l'historique.
 #
-# Une carte n'est pas un enregistrement. `_local/*.json` ne contient que des
-# instants, des hauteurs et des forces — la sortie de `scripts/cartes-locales.mjs`,
-# du travail d'analyse fait ici. Quinze mégaoctets qui ne sonnent pas. Les
-# versionner, dans un dépôt privé, ne rediffuse rien et évite de reperdre des
-# heures d'analyse le jour où la machine lâche.
+# L'argument d'alors : une carte n'est pas un enregistrement, `_local/*.json` ne
+# contient que des instants, des hauteurs et des forces, et le dépôt est privé.
+# Il est juste sur le fond et faux sur la forme : `_local/index.json` **nomme**
+# les morceaux, un par un, avec leur album et leur chemin de fichier. Ce n'est
+# pas de la musique, c'est un catalogue de musique — et un catalogue de bandes
+# commerciales dans un dépôt est exactement ce qu'on ne veut pas avoir à
+# expliquer le jour où le dépôt s'ouvre.
 #
-# Ce qui reste interdit est au-dessus : `_AUDIO/`, la musique elle-même.
-#
+# Les cartes se refabriquent : `node scripts/cartes-locales.mjs` les réécrit
+# depuis `_AUDIO/`. C'est du temps machine, pas du travail perdu.
+# `node scripts/check-purete-depot.mjs` le vérifie plutôt que de l'affirmer.
+_local/
+
 # Les cartes appariables sont fabriquées par `scripts/cartes-appariees.mjs` au
-# moment du build, à partir de `_local/`. Les versionner dupliquerait quinze
-# mégaoctets déjà présents, et une copie se périme.
+# moment du build, à partir de `_local/`. Les versionner dupliquerait ce que le
+# build sait refaire, et une copie se périme.
 packages/client/public/appariement/
-#
+
 # Et une carte de `_local/` ne va PAS dans le paquet livré. Le `fichier` qu'elle
 # nomme pointe vers `/musique-locale/…`, une route que `vite.config.ts` monte en
 # développement seulement. Le jour où l'on voudra les rendre jouables en ligne,
