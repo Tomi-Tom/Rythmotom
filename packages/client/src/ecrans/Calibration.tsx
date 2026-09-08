@@ -96,6 +96,19 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
     navigator.vibrate?.(8);
   };
 
+  useEffect(() => {
+    const TOUCHES = new Set(['d', 'f', 'j', 'k', 'D', 'F', 'J', 'K']);
+    const surTouche = (ev: KeyboardEvent) => {
+      if (ev.repeat || !TOUCHES.has(ev.key)) return;
+      taper();
+    };
+    window.addEventListener('keydown', surTouche);
+    return () => window.removeEventListener('keydown', surTouche);
+    // `taper` ferme sur `etat.current`, jamais sur une valeur périmée : pas de
+    // dépendance à lister.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const reste = Math.max(0, MESURES - frappes);
 
   return (
@@ -104,8 +117,9 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
 
       <h2 className="ecran__titre">Se mettre à l’heure</h2>
       <p className="ecran__texte">
-        Tapez l’écran <strong>sur chaque clic</strong>. Les quatre premiers ne comptent
-        pas : ils sont là pour trouver le tempo.
+        Tapez l’écran, ou <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> —
+        <strong> sur chaque clic</strong>. Les quatre premiers ne comptent pas :
+        ils sont là pour trouver le tempo.
       </p>
 
       <button type="button" className="calibration__cible" onPointerDown={taper}>
