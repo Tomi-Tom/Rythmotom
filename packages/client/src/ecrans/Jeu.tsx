@@ -35,6 +35,7 @@ import {
   type Verdict,
 } from '@rythmotom/engine';
 
+import { Bandeau } from '../composants/Bandeau.js';
 import { Voies } from '../composants/Voies.js';
 import {
   couleurDe, dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
@@ -98,7 +99,6 @@ export function Jeu({
    * chaque cran.
    */
   const [vue, setVue] = useState(anticipation);
-  const [montreVitesse, setMontreVitesse] = useState(0);
   const [compte, setCompte] = useState<Compte>(COMPTE_NEUF);
   const [annonce, setAnnonce] = useState<{ texte: string; cle: number } | null>(null);
   const [etape, setEtape] = useState<'chargement' | 'pret'>('chargement');
@@ -362,7 +362,6 @@ export function Jeu({
     const a = anticipationDe(VITESSES[suivant] as number);
     etat.current.anticipation = a;
     setVue(a);
-    setMontreVitesse((n) => n + 1);
     onAnticipation(a);
   }, [onAnticipation]);
 
@@ -400,36 +399,11 @@ export function Jeu({
 
   return (
     <div className="jeu">
-      <header className="jeu__bandeau">
-        <button type="button" className="jeu__sortie" onClick={onQuitter}>
-          ← Quitter
-        </button>
-        <p className="jeu__titre">
-          {titreDe(epreuve)} <span>{sousTitreDe(epreuve)}</span>
-        </p>
-        <span className="jeu__vitesse">
-          <button
-            type="button" className="jeu__cran"
-            onClick={() => changerVitesse(-1)} aria-label="Ralentir le défilement"
-          >
-            −
-          </button>
-          <output className="mono" key={montreVitesse}>
-            ×{vitesseDe(vue).toFixed(2).replace(/0$/, '')}
-          </output>
-          <button
-            type="button" className="jeu__cran"
-            onClick={() => changerVitesse(1)} aria-label="Accélérer le défilement"
-          >
-            +
-          </button>
-        </span>
-
-        <p className="jeu__points">
-          {compte.points.toLocaleString('fr-FR')}
-          {compte.serie >= 5 && <span className="jeu__serie">×{compte.serie}</span>}
-        </p>
-      </header>
+      <Bandeau
+        titre={titreDe(epreuve)} sousTitre={sousTitreDe(epreuve)}
+        compte={compte} vitesse={vitesseDe(vue)}
+        onQuitter={onQuitter} onChangerVitesse={changerVitesse}
+      />
 
       <div className="jeu__scene">
         <canvas ref={canvasRef} className="jeu__toile" />
