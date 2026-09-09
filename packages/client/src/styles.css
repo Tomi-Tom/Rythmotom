@@ -959,6 +959,7 @@ kbd {
   grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 0.6rem;
+  min-height: 44px;
   color: var(--encre-lo);
   font-size: 0.68rem;
 }
@@ -976,20 +977,16 @@ kbd {
   opacity: 0.75;
 }
 
+/* Le crédit ne grossit pas — c'est une mention légale, elle ne doit pas peser
+   autant qu'un titre — mais il se touche, donc il a droit à ses 44 px de haut,
+   dans le document et non dans un ::after invisible qui débordait la ligne. */
 .credit__lien {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--encre-mid);
   text-decoration-color: var(--trait);
   text-underline-offset: 2px;
-}
-
-/* La zone du doigt, étendue sans que le crédit grossisse : c'est une mention
-   légale, elle ne doit pas peser autant qu'un titre — mais elle se touche, donc
-   elle a droit à son carré de 44 px comme le reste. */
-.credit__lien::after {
-  content: '';
-  position: absolute;
-  inset: -0.95rem -0.6rem;
 }
 
 /* ============================ LES RÉGLAGES ============================== */
@@ -1155,26 +1152,21 @@ input[type='range']::-moz-range-thumb {
   font-size: 0.7rem;
 }
 
+/* Quarante-quatre pixels dans le document, pas seulement sous le pouce : la
+   zone débordante que ce bouton avait avant (30 px de bouton, 44 de zone
+   sensible) satisfaisait le doigt et personne d'autre — ni l'œil qui cherche
+   la cible, ni l'audit qui mesure les rectangles. */
 .jeu__cran {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--trait);
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
   color: var(--encre-mid);
   font-family: var(--chiffres);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   line-height: 1;
   cursor: pointer;
-  /* La zone de frappe déborde le bouton : trente pixels suffisent à l'œil, pas
-     au pouce, et l'agrandir pousserait le compteur de points hors du bandeau. */
-  position: relative;
-}
-
-.jeu__cran::after {
-  content: '';
-  position: absolute;
-  inset: -7px;
 }
 
 .jeu__vitesse output {
