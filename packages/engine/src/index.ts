@@ -14,7 +14,7 @@ export type { Calibration } from './calibration.js';
 
 export {
   ANTICIPATION_DEFAUT, ANTICIPATION_MAX, ANTICIPATION_MIN,
-  avancementDe, avancerCurseur, visible,
+  avancementDe, visible,
 } from './defilement.js';
 
 export { frequenceDe, midiDe, nomDe, NoteIllisible, LA_DIAPASON_HZ } from './gamme.js';

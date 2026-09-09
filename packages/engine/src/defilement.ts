@@ -78,25 +78,3 @@ export const avancementDe = (
 /** La note est-elle à dessiner ? Un peu au-delà de la ligne, le temps de la voir sortir. */
 export const visible = (avancement: number, marge = 0.08): boolean =>
   avancement >= 0 && avancement <= 1 + marge;
-
-/**
- * L'index de la première note encore visible.
- *
- * Les notes étant triées, tout ce qui précède est sorti de l'écran pour de bon.
- * Le client garde ce curseur d'une image à l'autre : sans lui, chaque image
- * repart du début du morceau et le coût de dessin croît avec la durée jouée —
- * ce qui se voit exactement là où il ne faut pas, c'est-à-dire à la fin.
- */
-export function avancerCurseur(
-  instants: readonly number[],
-  curseur: number,
-  maintenant: number,
-  anticipation: number = ANTICIPATION_DEFAUT,
-): number {
-  let i = curseur;
-  while (i < instants.length && !visible(avancementDe(instants[i] as number, maintenant, anticipation))
-    && (instants[i] as number) < maintenant) {
-    i += 1;
-  }
-  return i;
-}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ANTICIPATION_DEFAUT, ANTICIPATION_MAX, ANTICIPATION_MIN, VITESSES, anticipationDe,
-  avancementDe, avancerCurseur, visible, vitesseDe,
+  avancementDe, visible, vitesseDe,
 } from './defilement.js';
 
 describe('l’avancement d’une note', () => {
@@ -70,32 +70,5 @@ describe('la vitesse de défilement', () => {
   it('fait de ×1 le réglage d’usine', () => {
     expect(anticipationDe(1)).toBe(ANTICIPATION_DEFAUT);
     expect(vitesseDe(ANTICIPATION_DEFAUT)).toBe(1);
-  });
-});
-
-describe('le curseur des notes visibles', () => {
-  const instants = [1, 2, 3, 4, 5];
-
-  it('ne bouge pas tant que rien n’est sorti', () => {
-    expect(avancerCurseur(instants, 0, 0)).toBe(0);
-    expect(avancerCurseur(instants, 0, 1)).toBe(0);
-  });
-
-  it('laisse la note un instant à l’écran après la ligne', () => {
-    // Elle doit avoir le temps d'être vue sortir, sinon elle disparaît sous le
-    // doigt au moment précis où l'on frappe.
-    expect(avancerCurseur(instants, 0, 1.05)).toBe(0);
-  });
-
-  it('avance quand les notes sont franchement passées', () => {
-    expect(avancerCurseur(instants, 0, 3.5)).toBe(3);
-  });
-
-  it('ne recule jamais', () => {
-    expect(avancerCurseur(instants, 3, 0)).toBe(3);
-  });
-
-  it('atteint la fin sans déborder', () => {
-    expect(avancerCurseur(instants, 0, 100)).toBe(instants.length);
   });
 });
