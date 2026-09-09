@@ -18,7 +18,8 @@
     "check:purete-depot": "node scripts/check-purete-depot.mjs",
     "check:horloge": "node scripts/check-horloge.mjs",
     "check:morceaux": "node scripts/check-morceaux.mjs",
-    "check": "npm run check:workspaces && npm run typecheck && npm run check:purete && npm run check:purete-depot && npm run check:horloge && npm run test && npm run build && npm run check:morceaux",
+    "check:duree": "node scripts/mesurer-duree.mjs",
+    "check": "npm run check:workspaces && npm run typecheck && npm run check:purete && npm run check:purete-depot && npm run check:horloge && npm run test && npm run build && npm run check:morceaux && npm run check:duree",
     "cartes:appariees": "node scripts/cartes-appariees.mjs"
   },
   "devDependencies": {
