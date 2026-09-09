@@ -122,6 +122,21 @@ export function Accueil({
     ? repartir(epreuve.morceau, difficulte).aJouer.length
     : null;
   const cale = reglages.calibration.retenues > 0;
+
+  /**
+   * NORMAL et DIFFICILE donnent-elles exactement la même carte ?
+   *
+   * Sur Veilleuse et Poupée de données, `surDemiTemps` capture déjà toute la
+   * mélodie : EXP ne rajoute pas une note. Le menu affichait alors deux
+   * pastilles au même chiffre sans le dire, et la promesse « en difficile, la
+   * machine se tait » était déjà tenue en normal. On le dit maintenant.
+   */
+  const memeQueNormal = (d: Difficulte): boolean => {
+    if (epreuve.sorte !== 'synthese' || d !== DIFFICULTE.DIFFICILE) return false;
+    const normal = repartir(epreuve.morceau, DIFFICULTE.NORMAL).aJouer.length;
+    const difficile = repartir(epreuve.morceau, DIFFICULTE.DIFFICILE).aJouer.length;
+    return normal === difficile;
+  };
   const teinte = couleurDe(epreuve);
 
   // Le cran le plus proche de la valeur enregistrée : elle peut venir d'une
@@ -228,6 +243,7 @@ export function Accueil({
         <div className="paliers" role="group" aria-label="Difficulté">
           {DIFFICULTES.map((d) => {
             const niveau = niveauDeLEpreuve(epreuve, d);
+            const identique = memeQueNormal(d);
             return (
               <button
                 key={d}
@@ -235,10 +251,11 @@ export function Accueil({
                 className={`palier palier--${d} ${d === difficulte ? 'palier--actif' : ''}`}
                 onClick={() => onDifficulte(d)}
                 aria-pressed={d === difficulte}
-                aria-label={`${d}, niveau ${niveau ?? 'inconnu'}`}
+                aria-label={`${d}, niveau ${niveau ?? 'inconnu'}${identique ? ', identique à normal' : ''}`}
               >
                 <span className="palier__sigle">{SIGLE[d]}</span>
                 <span className="palier__niveau">{niveau ?? '—'}</span>
+                {identique && <span className="palier__meme">= ADV</span>}
               </button>
             );
           })}

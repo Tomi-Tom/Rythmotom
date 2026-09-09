@@ -473,6 +473,7 @@ kbd {
 }
 
 .palier {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -507,6 +508,15 @@ kbd {
 .palier--facile { --palier: #3ddc84; }
 .palier--normal { --palier: var(--ambre); }
 .palier--difficile { --palier: var(--neon); }
+
+/* Le badge qui avoue qu'EXP ne rajoute rien à ADV sur ce morceau. */
+.palier__meme {
+  position: absolute;
+  bottom: 2px;
+  font-size: 0.5rem;
+  letter-spacing: 0.04em;
+  color: var(--encre-lo);
+}
 
 .palier--actif {
   background: color-mix(in srgb, var(--palier) 22%, transparent);
