@@ -32,7 +32,6 @@ import {
   vitesseDe,
   precisionDe, rangDe, viser,
   type Calibration, type Compte, type Difficulte, type NoteDeVoie, type Rang,
-  type Verdict,
 } from '@rythmotom/engine';
 
 import { Bandeau } from '../composants/Bandeau.js';
@@ -41,17 +40,9 @@ import {
   couleurDe, dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
   type Epreuve, type Meneur,
 } from '../lib/epreuve.js';
+import { libelleDe } from '../lib/presentation.js';
 import { dessiner, LIGNE, type Eclat } from '../rendu/piste.js';
 import { clorreLesTenues } from './Jeu.logique.js';
-
-const LIBELLE: Partial<Record<Verdict, string>> = {
-  [VERDICT.PARFAIT]: 'PARFAIT',
-  [VERDICT.BIEN]: 'BIEN',
-  [VERDICT.PASSABLE]: 'PASSABLE',
-  [VERDICT.MANQUEE]: 'RATÉ',
-  [VERDICT.TENUE]: 'TENU',
-  [VERDICT.LACHEE]: 'LÂCHÉ',
-};
 
 /** Combien de temps on laisse tourner après la dernière note. */
 const QUEUE = 1.6;
@@ -166,7 +157,7 @@ export function Jeu({
       qualite: verdict === VERDICT.PARFAIT ? 1 : verdict === VERDICT.BIEN ? 0.7 : 0.4,
     });
     setCompte(e.compte);
-    setAnnonce({ texte: LIBELLE[verdict] ?? '', cle: performance.now() });
+    setAnnonce({ texte: libelleDe(verdict), cle: performance.now() });
 
     // Le même retour haptique que Bataillotom : huit millisecondes, assez pour
     // sentir que le geste a été pris, trop court pour être un buzz.
@@ -200,7 +191,7 @@ export function Jeu({
     }
     e.eclats.push({ voie, quand: brut, qualite: verdict === VERDICT.TENUE ? 0.9 : 0 });
     setCompte(e.compte);
-    setAnnonce({ texte: LIBELLE[verdict] ?? '', cle: performance.now() });
+    setAnnonce({ texte: libelleDe(verdict), cle: performance.now() });
   }, [calibration]);
 
   // ─── Montage : le son, puis la boucle de dessin ────────────────────────────
