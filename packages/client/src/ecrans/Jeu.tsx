@@ -41,6 +41,7 @@ import {
   type Epreuve, type Meneur,
 } from '../lib/epreuve.js';
 import { dessiner, LIGNE, type Eclat } from '../rendu/piste.js';
+import { clorreLesTenues } from './Jeu.logique.js';
 
 const LIBELLE: Partial<Record<Verdict, string>> = {
   [VERDICT.PARFAIT]: 'PARFAIT',
@@ -318,6 +319,16 @@ export function Jeu({
       if (!e.fini && position > duree + QUEUE) {
         e.fini = true;
         meneur.arreter();
+
+        // Les doigts encore posés au générique : sans cette boucle, une tenue
+        // jamais relâchée n'entrait pas dans `jugees`, et le compte affiché
+        // par l'écran de résultat était faux d'une unité par voie tenue.
+        for (const { indice, verdict } of clorreLesTenues(e.tenues, position, jugerQueue)) {
+          e.jugees.add(indice);
+          e.compte = compter(e.compte, verdict);
+        }
+        e.tenues = [null, null, null, null];
+
         onFini({
           compte: e.compte,
           precision: precisionDe(e.compte),
