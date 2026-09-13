@@ -38,6 +38,7 @@ import { serieCassee } from '../audio/bruitages.js';
 import { Bandeau } from '../composants/Bandeau.js';
 import { Annonce } from '../composants/Annonce.js';
 import { Decompte } from '../composants/Decompte.js';
+import { Points } from '../composants/Points.js';
 import { Serie } from '../composants/Serie.js';
 import { Voies } from '../composants/Voies.js';
 import {
@@ -513,7 +514,7 @@ export function Jeu({
         {/* Le score en bas à gauche, la vitesse en bas à droite : ils étaient
             sur la même ligne que la sortie et le titre, et à 390 px tout se
             touchait. Aux coins, ils ne croisent ni le pouce ni la piste. */}
-        <p className="jeu__points">{compte.points.toLocaleString('fr-FR')}</p>
+        <Points compte={compte} />
 
         <Serie compte={compte} />
 

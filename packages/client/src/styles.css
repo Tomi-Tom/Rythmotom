@@ -99,6 +99,18 @@
   box-sizing: border-box;
 }
 
+/*
+ * L'anneau de focus, une fois pour toute la feuille.
+ *
+ * Il y avait une seule règle de focus dans dix-sept cents lignes de CSS : le
+ * jeu se joue au clavier, et l'on ne voyait pas où l'on était. `:focus-visible`
+ * et non `:focus` — un bouton cliqué à la souris n'a pas à porter un anneau.
+ */
+:focus-visible {
+  outline: 2px solid var(--phosphore);
+  outline-offset: 2px;
+}
+
 html,
 body,
 #root {
