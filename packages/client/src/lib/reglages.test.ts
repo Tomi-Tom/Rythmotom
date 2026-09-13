@@ -43,19 +43,17 @@ describe('la lecture', () => {
 
   it('relit ce qu’on a écrit', () => {
     poser(null);
-    const voulu = { ...REGLAGES_DEFAUT, volume: 0.5, anticipation: 2 };
+    const voulu = { ...REGLAGES_DEFAUT, anticipation: 2 };
     ecrireReglages(voulu);
-    expect(lireReglages().volume).toBe(0.5);
     expect(lireReglages().anticipation).toBe(2);
   });
 
   it('remplace une valeur hors bornes plutôt que de la propager', () => {
     // Une anticipation de 40 s laisse les notes immobiles en haut de l'écran ;
     // une de 0 les fait apparaître déjà tombées.
-    poser(JSON.stringify({ anticipation: 40, volume: 12 }));
+    poser(JSON.stringify({ anticipation: 40 }));
     const r = lireReglages();
     expect(r.anticipation).toBe(ANTICIPATION_DEFAUT);
-    expect(r.volume).toBe(0.8);
   });
 
   it('survit à un JSON illisible', () => {
@@ -71,8 +69,17 @@ describe('la lecture', () => {
   it('refuse un NaN, qui passerait toutes les comparaisons', () => {
     // `NaN < min` est faux, `NaN > max` aussi : sans contrôle explicite de
     // finitude, une telle valeur traverse le garde-fou sans le déclencher.
-    poser(JSON.stringify({ anticipation: null, volume: 'fort' }));
+    poser(JSON.stringify({ anticipation: null }));
     expect(lireReglages().anticipation).toBe(ANTICIPATION_DEFAUT);
+  });
+
+  it('ne range plus le volume : il vient de useVolume()', () => {
+    // Le son est réglé une fois pour toute la collection, sous
+    // `tombp.volume` : un second réglage ici le démentirait dès que le joueur
+    // toucherait le bouton du cadre commun.
+    poser(null);
+    const r = lireReglages();
+    expect(r).not.toHaveProperty('volume');
   });
 
   it('borne le décalage de calibration comme le moteur le fait', () => {

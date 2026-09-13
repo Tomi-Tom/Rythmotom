@@ -26,10 +26,17 @@ export interface Trace {
   readonly rang: Rang;
 }
 
+/*
+ * Le volume n'est pas là, et c'est délibéré.
+ *
+ * Il est réglé une fois pour toute la collection, par `useVolume()` du cadre
+ * commun, sous la clé `tombp.volume`. Le garder aussi ici donnerait deux
+ * réponses à la même question — et celle du tiroir des réglages démentirait
+ * celle du bouton de son dès qu'on toucherait l'un des deux.
+ */
 export interface Reglages {
   readonly calibration: Calibration;
   readonly anticipation: number;
-  readonly volume: number;
   /** Meilleur passage par morceau et difficulté, sous la clé `id/difficulte`. */
   readonly records: Readonly<Record<string, Trace>>;
 }
@@ -37,7 +44,6 @@ export interface Reglages {
 export const REGLAGES_DEFAUT: Reglages = {
   calibration: SANS_CALIBRATION,
   anticipation: ANTICIPATION_DEFAUT,
-  volume: 0.8,
   records: {},
 };
 
@@ -58,7 +64,6 @@ export function lireReglages(): Reglages {
         dispersion: nombre(c.dispersion, 0, 0, 10),
       },
       anticipation: nombre(r.anticipation, ANTICIPATION_DEFAUT, ANTICIPATION_MIN, ANTICIPATION_MAX),
-      volume: nombre(r.volume, 0.8, 0, 1),
       records: typeof r.records === 'object' && r.records !== null ? r.records : {},
     };
   } catch {

@@ -76,6 +76,9 @@ interface Props {
   readonly onJouer: () => void;
   readonly onCalibrer: () => void;
   readonly onReglage: (r: Partial<Reglages>) => void;
+  /** Le volume partagé de la collection, rendu par `useVolume()`. */
+  readonly volume: number;
+  readonly onVolume: (v: number) => void;
   /** Les morceaux que le joueur a apportés, gardés d'une visite à l'autre. */
   readonly importes: readonly Importe[];
   readonly onImporte: (i: Importe) => void;
@@ -113,7 +116,7 @@ type Sorte = 'synthese' | 'voix' | 'bande';
 
 export function Accueil({
   reglages, epreuve, difficulte, onEpreuve, onDifficulte, onJouer, onCalibrer, onReglage,
-  importes, onImporte, onRetire, onEditer, locales,
+  volume, onVolume, importes, onImporte, onRetire, onEditer, locales,
 }: Props) {
   const [recherche, setRecherche] = useState('');
   const trouvees = filtrer(locales, recherche);
@@ -228,7 +231,7 @@ export function Accueil({
             <Preecoute
               fichier={epreuve.piste.fichier}
               duree={dureeDe(epreuve)}
-              volume={reglages.volume}
+              volume={volume}
             />
           )}
         </div>
@@ -433,10 +436,10 @@ export function Accueil({
             <span className="potard__nom">Niveau</span>
             <input
               type="range" min={0} max={1} step={0.05}
-              value={reglages.volume}
-              onChange={(e) => onReglage({ volume: Number(e.target.value) })}
+              value={volume}
+              onChange={(e) => onVolume(Number(e.target.value))}
             />
-            <output className="mono">{Math.round(reglages.volume * 100)}</output>
+            <output className="mono">{Math.round(volume * 100)}</output>
           </label>
         </div>
 

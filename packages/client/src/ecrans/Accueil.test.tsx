@@ -16,6 +16,7 @@ describe('les pastilles de difficulté', () => {
         difficulte={DIFFICULTE.FACILE}
         onEpreuve={vi.fn()} onDifficulte={vi.fn()} onJouer={vi.fn()}
         onCalibrer={vi.fn()} onReglage={vi.fn()}
+        volume={0.8} onVolume={vi.fn()}
         importes={[]} onImporte={vi.fn()} onRetire={vi.fn()}
         onEditer={null} locales={[]}
       />,
@@ -33,6 +34,7 @@ describe('les pastilles de difficulté', () => {
         difficulte={DIFFICULTE.FACILE}
         onEpreuve={vi.fn()} onDifficulte={vi.fn()} onJouer={vi.fn()}
         onCalibrer={vi.fn()} onReglage={vi.fn()}
+        volume={0.8} onVolume={vi.fn()}
         importes={[]} onImporte={vi.fn()} onRetire={vi.fn()}
         onEditer={null} locales={[]}
       />,

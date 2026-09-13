@@ -9,7 +9,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 
 import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
-import { LienArcade } from '@tombp/arcade';
+import { LienArcade, useVolume } from '@tombp/arcade';
 
 import { Signature } from './composants/Signature.js';
 import { ToMaiMai } from './composants/ToMaiMai.js';
@@ -40,6 +40,14 @@ const PREMIER = epreuveSynthese(REPERTOIRE[0] as Morceau);
 
 export function App() {
   const [ecran, setEcran] = useState<Ecran>('accueil');
+  /*
+   * Le son vient du cadre commun, pas des réglages du jeu.
+   *
+   * Une seule clé (`tombp.volume`) pour les onze jeux et le hub : le bouton de
+   * son du bandeau et le potard du tiroir règlent la même chose, et le réglage
+   * suit le joueur d'une cartouche à l'autre.
+   */
+  const { volume, regler: reglerVolume } = useVolume();
   const [reglages, setReglages] = useState<Reglages>(lireReglages);
   const [epreuve, setEpreuve] = useState<Epreuve>(PREMIER);
   const [difficulte, setDifficulte] = useState<Difficulte>(DIFFICULTE.FACILE);
@@ -132,7 +140,7 @@ export function App() {
           difficulte={difficulte}
           calibration={reglages.calibration}
           anticipation={reglages.anticipation}
-          volume={reglages.volume}
+          volume={volume}
           onFini={finDeJeu}
           onQuitter={() => setEcran('accueil')}
           onAnticipation={(a) => enregistrer({ ...reglages, anticipation: a })}
@@ -150,7 +158,7 @@ export function App() {
           <Editeur
             piste={epreuve.piste}
             difficulte={difficulte}
-            volume={reglages.volume}
+            volume={volume}
             onQuitter={() => setEcran('accueil')}
           />
         </Suspense>
@@ -162,7 +170,7 @@ export function App() {
     return (
       <main className="app">
         <EcranCalibration
-          volume={reglages.volume}
+          volume={volume}
           onFini={finDeCalibration}
           onQuitter={() => setEcran('accueil')}
         />
@@ -206,6 +214,8 @@ export function App() {
         importes={importes}
         onImporte={accueillir}
         onRetire={ecarter}
+        volume={volume}
+        onVolume={reglerVolume}
         onDifficulte={setDifficulte}
         onJouer={() => setEcran('jeu')}
         onCalibrer={() => setEcran('calibration')}
