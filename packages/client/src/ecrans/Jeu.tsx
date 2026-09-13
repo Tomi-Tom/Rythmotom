@@ -35,6 +35,7 @@ import {
 } from '@rythmotom/engine';
 
 import { Bandeau } from '../composants/Bandeau.js';
+import { Annonce } from '../composants/Annonce.js';
 import { Decompte } from '../composants/Decompte.js';
 import { Voies } from '../composants/Voies.js';
 import {
@@ -42,7 +43,7 @@ import {
   type Epreuve, type Meneur,
 } from '../lib/epreuve.js';
 import { libelleDe } from '../lib/presentation.js';
-import { dessiner, LIGNE, type Eclat } from '../rendu/piste.js';
+import { dessiner, type Eclat } from '../rendu/piste.js';
 import { clorreLesTenues } from './Jeu.logique.js';
 
 /** Combien de temps on laisse tourner après la dernière note. */
@@ -105,7 +106,9 @@ export function Jeu({
    */
   const [vue, setVue] = useState(anticipation);
   const [compte, setCompte] = useState<Compte>(COMPTE_NEUF);
-  const [annonce, setAnnonce] = useState<{ texte: string; cle: number } | null>(null);
+  const [annonce, setAnnonce] = useState<
+    { texte: string; voie: number; cle: number } | null
+  >(null);
   const [etape, setEtape] = useState<'chargement' | 'pret'>('chargement');
   /*
    * La part du morceau déjà jouée, et le battement du décompte.
@@ -181,7 +184,7 @@ export function Jeu({
       qualite: verdict === VERDICT.PARFAIT ? 1 : verdict === VERDICT.BIEN ? 0.7 : 0.4,
     });
     setCompte(e.compte);
-    setAnnonce({ texte: libelleDe(verdict), cle: performance.now() });
+    setAnnonce({ texte: libelleDe(verdict), voie, cle: performance.now() });
 
     // Le même retour haptique que Bataillotom : huit millisecondes, assez pour
     // sentir que le geste a été pris, trop court pour être un buzz.
@@ -215,7 +218,7 @@ export function Jeu({
     }
     e.eclats.push({ voie, quand: brut, qualite: verdict === VERDICT.TENUE ? 0.9 : 0 });
     setCompte(e.compte);
-    setAnnonce({ texte: libelleDe(verdict), cle: performance.now() });
+    setAnnonce({ texte: libelleDe(verdict), voie, cle: performance.now() });
   }, [calibration]);
 
   // ─── Montage : le son, puis la boucle de dessin ────────────────────────────
@@ -277,16 +280,23 @@ export function Jeu({
       const instantJuge = corriger(position, calibration);
       const perdues = echues(e.notes, e.jugees, instantJuge);
       if (perdues.length > 0) {
+        // La dernière perdue donne la colonne : plusieurs notes peuvent échoir
+        // dans la même image, et une seule annonce sort — celle qu'on vient de
+        // manquer en dernier est celle que l'œil cherchera.
+        let derniere = 0;
         for (const i of perdues) {
           e.jugees.add(i);
           e.ratees.add(i);
           e.compte = compter(e.compte, VERDICT.MANQUEE);
           const note = e.notes[i];
-          if (note !== undefined) e.eclats.push({ voie: note.voie, quand: position, qualite: 0 });
+          if (note !== undefined) {
+            derniere = note.voie;
+            e.eclats.push({ voie: note.voie, quand: position, qualite: 0 });
+          }
         }
         meneur.rater();
         setCompte(e.compte);
-        setAnnonce({ texte: 'RATÉ', cle: performance.now() });
+        setAnnonce({ texte: 'RATÉ', voie: derniere, cle: performance.now() });
       }
 
       /*
@@ -476,9 +486,7 @@ export function Jeu({
           </button>
         </span>
         {annonce !== null && (
-          <p key={annonce.cle} className="jeu__annonce" style={{ top: `${LIGNE * 100 - 14}%` }}>
-            {annonce.texte}
-          </p>
+          <Annonce texte={annonce.texte} voie={annonce.voie} cle={annonce.cle} />
         )}
         {panne === null && etape === 'pret' && (
           <Decompte battement={battement} total={BATTEMENTS} />

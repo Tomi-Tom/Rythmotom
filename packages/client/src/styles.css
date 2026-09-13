@@ -1571,29 +1571,36 @@ input[type='range']::-moz-range-thumb {
   to { opacity: 0.92; transform: scale(1); }
 }
 
-.jeu__annonce {
+/*
+ * Le verdict, posé sur la colonne frappée.
+ *
+ * `left` et `top` viennent du composant : la colonne dépend de la voie, la
+ * hauteur de `LIGNE` (`rendu/piste.ts`). Les écrire ici en dur les ferait
+ * mentir le jour où la ligne de frappe bouge.
+ */
+.annonce {
   position: absolute;
-  left: 0;
-  right: 0;
+  transform: translateX(-50%);
   margin: 0;
-  text-align: center;
-  font-family: var(--chiffres);
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.32em;
+  font-family: var(--cri);
+  font-size: clamp(0.85rem, 3.2vw, 1.3rem);
+  letter-spacing: 0.06em;
+  color: var(--phosphore);
+  text-shadow: 0 0 12px var(--phosphore);
+  white-space: nowrap;
   pointer-events: none;
-  animation: annonce 0.5s ease-out forwards;
+  animation: frappe 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-@keyframes annonce {
-  from {
-    opacity: 0.95;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
+.annonce--ratee {
+  color: var(--ambre);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--ambre) 40%, transparent);
+}
+
+@keyframes frappe {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(1.35); }
+  20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -14px) scale(1); }
 }
 
 .jeu__attente {
@@ -1827,7 +1834,7 @@ input[type='range']::-moz-range-thumb {
   .menu__gauche > *,
   .menu__droite > *,
   .calibration__pastille.bat,
-  .jeu__annonce,
+  .annonce,
   .decompte,
   .del--ambre {
     animation-duration: 0.01ms;
