@@ -44,7 +44,7 @@ import {
   type Epreuve, type Meneur,
 } from '../lib/epreuve.js';
 import { libelleDe } from '../lib/presentation.js';
-import { dessiner, type Eclat } from '../rendu/piste.js';
+import { dessiner, type Cicatrice, type Eclat } from '../rendu/piste.js';
 import { clorreLesTenues } from './Jeu.logique.js';
 
 /** Combien de temps on laisse tourner après la dernière note. */
@@ -143,6 +143,8 @@ export function Jeu({
     curseur: 0,
     compte: COMPTE_NEUF,
     eclats: [] as Eclat[],
+    /** Les marques ambrées que les notes manquées laissent sur la ligne. */
+    cicatrices: [] as Cicatrice[],
     enfoncees: [false, false, false, false],
     tenues: [null, null, null, null] as (EnCours | null)[],
     onde: null as Uint8Array<ArrayBuffer> | null,
@@ -243,6 +245,7 @@ export function Jeu({
     e.curseur = 0;
     e.compte = COMPTE_NEUF;
     e.eclats = [];
+    e.cicatrices = [];
     e.tenues = [null, null, null, null];
     e.fini = false;
     e.onde = new Uint8Array(meneur.analyseur().frequencyBinCount);
@@ -293,6 +296,7 @@ export function Jeu({
           if (note !== undefined) {
             derniere = note.voie;
             e.eclats.push({ voie: note.voie, quand: position, qualite: 0 });
+            e.cicatrices.push({ voie: note.voie, quand: position });
           }
         }
         meneur.rater();
@@ -316,6 +320,7 @@ export function Jeu({
         e.curseur += 1;
       }
       e.eclats = e.eclats.filter((x) => position - x.quand < 0.4);
+      e.cicatrices = e.cicatrices.filter((x) => position - x.quand < 2);
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const largeur = canvas.clientWidth;
@@ -362,7 +367,7 @@ export function Jeu({
         anticipation: e.anticipation,
         notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
         tenues, onde: e.onde,
-        eclats: e.eclats, enfoncees: e.enfoncees,
+        eclats: e.eclats, cicatrices: e.cicatrices, enfoncees: e.enfoncees,
         pulsation: position > 0 ? ((position % parMesure) / parMesure) : 0,
       });
 

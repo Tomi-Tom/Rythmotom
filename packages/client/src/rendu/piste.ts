@@ -48,9 +48,18 @@ export interface Vue {
   readonly tenues: ReadonlySet<number>;
   readonly onde: Uint8Array<ArrayBuffer> | null;
   readonly eclats: readonly Eclat[];
+  /** Les marques laissées par les notes manquées, sur la ligne de frappe. */
+  readonly cicatrices?: readonly Cicatrice[];
   readonly enfoncees: readonly boolean[];
   /** Position dans la mesure, de 0 à 1 : fait respirer la ligne de frappe. */
   readonly pulsation: number;
+}
+
+/** Ce qu'une note manquée laisse derrière elle. */
+export interface Cicatrice {
+  readonly voie: number;
+  /** Instant audio de la manque. */
+  readonly quand: number;
 }
 
 /** Décompose un `#rrggbb` en trois octets. */
@@ -139,6 +148,7 @@ export function dessiner(c: CanvasRenderingContext2D, vue: Vue): void {
   liaisons(c, vue, largeurVoie, yLigne);
   notes(c, vue, largeurVoie, H, yLigne);
   eclats(c, vue, largeurVoie, yLigne);
+  cicatrices(c, vue, largeurVoie, yLigne);
 }
 
 /** Deux notes sont-elles le même instant ? */
@@ -222,6 +232,39 @@ function fondEtOnde(c: CanvasRenderingContext2D, vue: Vue, yLigne: number): void
   c.strokeStyle = couleurVoie(vue.couleur, 2, 0.3);
   c.lineWidth = 2;
   c.stroke();
+}
+
+/** Combien de temps une cicatrice reste lisible, en secondes. */
+const DUREE_CICATRICE = 2;
+
+/** L'opacité d'une cicatrice, de 1 juste après la manque à 0 après deux secondes. */
+export const cicatriseA = (depuis: number, maintenant: number): number => {
+  const age = maintenant - depuis;
+  if (age < 0 || age > DUREE_CICATRICE) return 0;
+  return 1 - age / DUREE_CICATRICE;
+};
+
+/**
+ * Les cicatrices : une note manquée brûle la ligne de frappe deux secondes.
+ *
+ * Ambre, comme le verdict RATÉ, et sur la colonne exacte : la trace dit où
+ * l'on a manqué, pas seulement qu'on a manqué. Deux secondes, c'est assez pour
+ * qu'une rafale ratée laisse trois marques côte à côte — ce qui se lit d'un
+ * coup d'œil, alors que trois « RATÉ » successifs ne laissent rien.
+ */
+function cicatrices(
+  c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, yLigne: number,
+): void {
+  for (const cic of vue.cicatrices ?? []) {
+    const alpha = cicatriseA(cic.quand, vue.position);
+    if (alpha <= 0) continue;
+    const x = (cic.voie + 0.5) * largeurVoie;
+    c.beginPath();
+    c.arc(x, yLigne, largeurVoie * 0.32, 0, Math.PI * 2);
+    c.strokeStyle = `rgba(245, 185, 66, ${alpha * 0.55})`;
+    c.lineWidth = 2;
+    c.stroke();
+  }
 }
 
 function colonnes(c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, H: number): void {

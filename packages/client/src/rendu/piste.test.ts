@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NB_VOIES } from '@rythmotom/engine';
 
-import { couleurVoie, LIGNE } from './piste.js';
+import { cicatriseA, couleurVoie, LIGNE } from './piste.js';
 
 /** Les trois canaux d'un `rgba(...)`. */
 const canaux = (css: string): number[] => {
@@ -105,5 +105,18 @@ describe('la ligne de frappe', () => {
     // bas de l'écran, et rien d'autre.
     expect(LIGNE).toBeGreaterThan(0.66);
     expect(LIGNE).toBeLessThan(0.9);
+  });
+});
+
+describe('la cicatrice d’une note manquée', () => {
+  it('est visible juste après la manque, effacée après deux secondes', () => {
+    expect(cicatriseA(0, 0)).toBeGreaterThan(0);
+    expect(cicatriseA(0, 2.1)).toBe(0);
+  });
+
+  it('s’efface régulièrement, sans revenir', () => {
+    expect(cicatriseA(0, 1)).toBeLessThan(cicatriseA(0, 0.5));
+    // Une cicatrice qui n'a pas encore eu lieu ne se dessine pas.
+    expect(cicatriseA(5, 1)).toBe(0);
   });
 });
