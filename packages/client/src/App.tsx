@@ -188,16 +188,11 @@ export function App() {
           precision={resultat.precision}
           rang={resultat.rang}
           record={record}
+          ratees={resultat.ratees}
+          duree={resultat.duree}
           onRejouer={() => setEcran('jeu')}
           onAccueil={() => setEcran('accueil')}
         />
-        <footer className="pied">
-          <div className="pied__liens">
-            <LienArcade id="TBP-010" />
-            <ToMaiMai />
-          </div>
-          <Signature />
-        </footer>
       </main>
     );
   }

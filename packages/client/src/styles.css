@@ -1463,55 +1463,69 @@ input[type='range']::-moz-range-thumb {
 
 /* ============================ RÉSULTAT ================================== */
 
-.resultat {
-  align-items: center;
-  text-align: center;
-}
-
-.resultat__morceau {
-  margin: 0;
-  color: var(--encre-lo);
-  font-size: 0.74rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-
-.resultat__rang {
-  margin: 0;
-  font-size: clamp(4.5rem, 24vw, 7.5rem);
-  font-weight: 700;
-  line-height: 0.9;
+/*
+ * L'écran de fin vient du cadre commun : sa mise en page n'est pas ici. Ce
+ * qui reste au jeu, c'est sa couleur — le rang porte la teinte du morceau, et
+ * le S la garde du tube plutôt que celle de la pochette, parce qu'un S doit se
+ * distinguer d'un A sans qu'on ait à lire la lettre.
+ */
+.resultat .arcade-fin-verdict {
   color: var(--teinte);
+  font-weight: 700;
   text-shadow: 0 0 40px color-mix(in srgb, var(--teinte) 40%, transparent);
 }
 
-.resultat__rang--S {
+.resultat--S .arcade-fin-verdict {
   color: var(--phosphore);
+  text-shadow: 0 0 40px color-mix(in srgb, var(--phosphore) 40%, transparent);
 }
 
-.resultat__mention,
-.resultat__record {
-  margin: 0;
-  color: var(--ambre);
-  font-family: var(--chiffres);
-  font-size: 0.76rem;
+/*
+ * La frise des ratés.
+ *
+ * Une bande, et un trait par note perdue à l'endroit du morceau où elle est
+ * tombée. Quatre traits groupés disent « ce passage-là » ; quatre traits
+ * répartis disent « de l'inattention ». Le tableau de comptes ne pouvait
+ * dire ni l'un ni l'autre.
+ */
+.frise {
+  margin: 0 0 1.2rem;
+}
+
+.frise__titre {
+  margin-bottom: 0.45rem;
+  color: var(--encre-lo);
+  font-size: 0.7rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.resultat__points {
-  margin: 0;
-  font-family: var(--chiffres);
-  font-size: 2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.frise__bande {
+  position: relative;
+  height: 34px;
+  border: 1px solid var(--trait);
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 11px,
+      var(--trait) 11px,
+      var(--trait) 12px
+    ),
+    var(--chassis-creux);
 }
 
-.resultat__precision {
-  margin: 0;
-  color: var(--encre-mid);
-  font-family: var(--chiffres);
-  font-size: 0.9rem;
+/* La cicatrice est ambre, comme le trou qui brûle sur la piste : c'est la
+   même faute, vue après coup. */
+.frise__trou {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ambre);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ambre) 70%, transparent);
 }
 
 .resultat__detail {
@@ -1519,10 +1533,10 @@ input[type='range']::-moz-range-thumb {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.4rem 1.4rem;
   width: 100%;
-  margin: 0.5rem 0 0;
-  padding: 1rem 0;
+  margin: 0;
+  padding: 1rem 0 0;
   border-top: 1px solid var(--trait);
-  border-bottom: 1px solid var(--trait);
+  text-align: left;
 }
 
 .resultat__detail > div {
@@ -1541,14 +1555,6 @@ input[type='range']::-moz-range-thumb {
   margin: 0;
   font-family: var(--chiffres);
   font-variant-numeric: tabular-nums;
-}
-
-.resultat__boutons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 320px;
 }
 
 /* ============================ PIED ====================================== */

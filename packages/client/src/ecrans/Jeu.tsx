@@ -58,6 +58,16 @@ export interface Resultat {
   readonly compte: Compte;
   readonly precision: number;
   readonly rang: Rang;
+  /**
+   * Les instants, en secondes, des notes manquées ou lâchées.
+   *
+   * Le compte dit combien ; ceci dit **où**, et c'est ce que l'écran de
+   * résultat met en frise. L'information existait déjà — `ratees` sert au
+   * dessin de la piste — elle n'était simplement pas rendue à la fin.
+   */
+  readonly ratees: readonly number[];
+  /** La durée du morceau, pour situer les ratés dessus. */
+  readonly duree: number;
 }
 
 interface Props {
@@ -324,6 +334,11 @@ export function Jeu({
           compte: e.compte,
           precision: precisionDe(e.compte),
           rang: rangDe(precisionDe(e.compte)),
+          ratees: [...e.ratees]
+            .map((i) => e.notes[i]?.instant)
+            .filter((t): t is number => t !== undefined)
+            .sort((a, b) => a - b),
+          duree,
         });
       }
     };
