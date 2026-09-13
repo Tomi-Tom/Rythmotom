@@ -37,6 +37,7 @@ import {
 import { Bandeau } from '../composants/Bandeau.js';
 import { Annonce } from '../composants/Annonce.js';
 import { Decompte } from '../composants/Decompte.js';
+import { Serie } from '../composants/Serie.js';
 import { Voies } from '../composants/Voies.js';
 import {
   couleurDe, dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
@@ -465,10 +466,9 @@ export function Jeu({
         {/* Le score en bas à gauche, la vitesse en bas à droite : ils étaient
             sur la même ligne que la sortie et le titre, et à 390 px tout se
             touchait. Aux coins, ils ne croisent ni le pouce ni la piste. */}
-        <p className="jeu__points">
-          {compte.points.toLocaleString('fr-FR')}
-          {compte.serie >= 5 && <span className="jeu__serie">×{compte.serie}</span>}
-        </p>
+        <p className="jeu__points">{compte.points.toLocaleString('fr-FR')}</p>
+
+        <Serie compte={compte} />
 
         <span className="jeu__vitesse jeu__vitesse--flottante">
           <button

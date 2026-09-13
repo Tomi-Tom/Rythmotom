@@ -1524,11 +1524,46 @@ input[type='range']::-moz-range-thumb {
   flex: none;
 }
 
-.jeu__serie {
-  margin-left: 0.4rem;
+/*
+ * La série, en haut au centre de la scène.
+ *
+ * Le seul chiffre du jeu qui raconte quelque chose s'affichait en gris de
+ * douze pixels, collé au score. Il prend maintenant la place et la graisse de
+ * ce qu'il dit, et un cran de couleur tous les dix — comme le multiplicateur
+ * de points qu'il commande.
+ */
+.serie {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--cri);
+  font-size: 1.4rem;
   color: var(--phosphore);
-  font-size: 0.8rem;
-  font-weight: 400;
+  pointer-events: none;
+  animation: monte-serie 0.18s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.serie--cran-1 { font-size: 1.7rem; color: var(--neon-2); }
+.serie--cran-2 { font-size: 2rem; color: var(--ambre); }
+.serie--cran-3,
+.serie--cran-4 { font-size: 2.4rem; color: var(--neon); }
+
+@keyframes monte-serie {
+  from { transform: translateX(-50%) scale(1.3); }
+  to { transform: translateX(-50%) scale(1); }
+}
+
+/* La cassure : le chiffre tombe et s'efface. Moins cher qu'un message, et
+   compris sans lire. */
+.serie--casse {
+  animation: casse 0.2s ease-in forwards;
+}
+
+@keyframes casse {
+  to { transform: translateX(-50%) translateY(24px) rotate(8deg); opacity: 0; }
 }
 
 .jeu__scene {
@@ -1836,6 +1871,7 @@ input[type='range']::-moz-range-thumb {
   .calibration__pastille.bat,
   .annonce,
   .decompte,
+  .serie,
   .del--ambre {
     animation-duration: 0.01ms;
     animation-delay: 0s;
