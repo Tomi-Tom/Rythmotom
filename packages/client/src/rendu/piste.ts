@@ -47,6 +47,16 @@ export interface Vue {
   /** Les tenues qu'un doigt maintient en ce moment. */
   readonly tenues: ReadonlySet<number>;
   readonly onde: Uint8Array<ArrayBuffer> | null;
+  /*
+   * Les deux images précédentes de l'onde.
+   *
+   * Un phosphore ne s'éteint pas d'une image à l'autre : sans elles, le tracé
+   * saute, et l'on voit un graphique au lieu d'un tube.
+   */
+  readonly ondePrecedente?: Uint8Array<ArrayBuffer> | null;
+  readonly ondeAvantPrecedente?: Uint8Array<ArrayBuffer> | null;
+  /** L'instant de la dernière note manquée, pour coucher l'onde. */
+  readonly derniereManque?: number | null;
   readonly eclats: readonly Eclat[];
   /** Les marques laissées par les notes manquées, sur la ligne de frappe. */
   readonly cicatrices?: readonly Cicatrice[];
@@ -221,17 +231,31 @@ function fondEtOnde(c: CanvasRenderingContext2D, vue: Vue, yLigne: number): void
   // L'onde vit au-dessus de la ligne de frappe et sous les notes : elle
   // accompagne le regard sans jamais lui disputer la cible.
   const milieu = yLigne * 0.55;
-  const amplitude = Math.min(H * 0.16, 120);
-  c.beginPath();
-  for (let i = 0; i < onde.length; i += 1) {
-    const x = (i / (onde.length - 1)) * L;
-    const y = milieu + (((onde[i] as number) - 128) / 128) * amplitude;
-    if (i === 0) c.moveTo(x, y);
-    else c.lineTo(x, y);
-  }
-  c.strokeStyle = couleurVoie(vue.couleur, 2, 0.3);
-  c.lineWidth = 2;
-  c.stroke();
+  const amplitude = Math.min(H * 0.16, 120)
+    * affaissementDe(vue.derniereManque ?? null, vue.position);
+
+  /*
+   * La rémanence : le tampon courant plein, les deux précédents en alpha
+   * décroissante. C'est ce qui sépare un tube d'un graphique — le tracé garde
+   * une trace de là où il était, et l'œil lit un mouvement au lieu d'une
+   * succession d'états.
+   */
+  const tampons = [onde, vue.ondePrecedente, vue.ondeAvantPrecedente]
+    .filter((t): t is Uint8Array<ArrayBuffer> => t !== null && t !== undefined);
+
+  tampons.forEach((tampon, rang) => {
+    if (tampon.length === 0) return;
+    c.beginPath();
+    for (let i = 0; i < tampon.length; i += 1) {
+      const x = (i / (tampon.length - 1)) * L;
+      const y = milieu + (((tampon[i] as number) - 128) / 128) * amplitude;
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.strokeStyle = couleurVoie(vue.couleur, 2, 0.3 * (1 - rang * 0.35));
+    c.lineWidth = 2;
+    c.stroke();
+  });
 }
 
 /** Combien de temps une cicatrice reste lisible, en secondes. */
@@ -242,6 +266,26 @@ export const cicatriseA = (depuis: number, maintenant: number): number => {
   const age = maintenant - depuis;
   if (age < 0 || age > DUREE_CICATRICE) return 0;
   return 1 - age / DUREE_CICATRICE;
+};
+
+/** Le temps que l'onde met à se relever après une note manquée. */
+const DUREE_AFFAISSEMENT = 0.33;
+
+/**
+ * L'amplitude de l'onde : pleine, ou couchée un tiers de seconde après une
+ * manque.
+ *
+ * C'est le même argument que le silence d'une note ratée, porté à l'œil : on
+ * n'a pas besoin d'un compteur pour savoir qu'on vient de manquer, la ligne
+ * s'est aplatie.
+ */
+export const affaissementDe = (
+  derniereManque: number | null, position = 0,
+): number => {
+  if (derniereManque === null) return 1;
+  const age = position - derniereManque;
+  if (age < 0 || age > DUREE_AFFAISSEMENT) return 1;
+  return 0.15 + 0.85 * (age / DUREE_AFFAISSEMENT);
 };
 
 /**

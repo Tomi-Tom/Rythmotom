@@ -145,9 +145,14 @@ export function Jeu({
     eclats: [] as Eclat[],
     /** Les marques ambrées que les notes manquées laissent sur la ligne. */
     cicatrices: [] as Cicatrice[],
+    /** L'instant de la dernière manque : il couche l'onde un tiers de seconde. */
+    derniereManque: null as number | null,
     enfoncees: [false, false, false, false],
     tenues: [null, null, null, null] as (EnCours | null)[],
     onde: null as Uint8Array<ArrayBuffer> | null,
+    /* Les deux images précédentes du tracé, pour la rémanence du phosphore. */
+    ondePrecedente: null as Uint8Array<ArrayBuffer> | null,
+    ondeAvantPrecedente: null as Uint8Array<ArrayBuffer> | null,
     fini: false,
   });
 
@@ -246,6 +251,9 @@ export function Jeu({
     e.compte = COMPTE_NEUF;
     e.eclats = [];
     e.cicatrices = [];
+    e.derniereManque = null;
+    e.ondePrecedente = null;
+    e.ondeAvantPrecedente = null;
     e.tenues = [null, null, null, null];
     e.fini = false;
     e.onde = new Uint8Array(meneur.analyseur().frequencyBinCount);
@@ -299,6 +307,7 @@ export function Jeu({
             e.cicatrices.push({ voie: note.voie, quand: position });
           }
         }
+        e.derniereManque = position;
         meneur.rater();
         setCompte(e.compte);
         setAnnonce({ texte: 'RATÉ', voie: derniere, cle: performance.now() });
@@ -333,7 +342,19 @@ export function Jeu({
       if (c2d === null) return;
       c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (e.onde !== null) meneur.analyseur().getByteTimeDomainData(e.onde);
+      /*
+       * Les tampons glissent avant la relecture : le tracé courant devient le
+       * précédent, et l'avant-précédent est réutilisé pour recevoir la nouvelle
+       * image. Trois tampons tournent en rond — aucune allocation par image,
+       * ce qui compte à soixante images par seconde.
+       */
+      if (e.onde !== null) {
+        const recyclé = e.ondeAvantPrecedente;
+        e.ondeAvantPrecedente = e.ondePrecedente;
+        e.ondePrecedente = e.onde;
+        e.onde = recyclé ?? new Uint8Array(meneur.analyseur().frequencyBinCount);
+        meneur.analyseur().getByteTimeDomainData(e.onde);
+      }
 
       const tenues = new Set<number>();
       for (const t of e.tenues) if (t !== null) tenues.add(t.indice);
@@ -366,7 +387,11 @@ export function Jeu({
         largeur, hauteur, couleur: couleurDe(epreuve), position,
         anticipation: e.anticipation,
         notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
-        tenues, onde: e.onde,
+        tenues,
+        onde: e.onde,
+        ondePrecedente: e.ondePrecedente,
+        ondeAvantPrecedente: e.ondeAvantPrecedente,
+        derniereManque: e.derniereManque,
         eclats: e.eclats, cicatrices: e.cicatrices, enfoncees: e.enfoncees,
         pulsation: position > 0 ? ((position % parMesure) / parMesure) : 0,
       });
