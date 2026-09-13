@@ -34,6 +34,7 @@ import {
   type Calibration, type Compte, type Difficulte, type NoteDeVoie, type Rang,
 } from '@rythmotom/engine';
 
+import { serieCassee } from '../audio/bruitages.js';
 import { Bandeau } from '../composants/Bandeau.js';
 import { Annonce } from '../composants/Annonce.js';
 import { Decompte } from '../composants/Decompte.js';
@@ -52,6 +53,14 @@ const QUEUE = 1.6;
 
 /** Les temps du décompte d'entrée. Quatre : une mesure, celle du morceau. */
 const BATTEMENTS = 4;
+
+/** En dessous, il n'y avait pas de série à casser : le même seuil que `Serie`. */
+const SERIE_AUDIBLE = 5;
+
+/** Sonne la chute si une série digne de ce nom vient de tomber. */
+function sonnerLaCassure(avant: number, apres: number): void {
+  if (avant >= SERIE_AUDIBLE && apres === 0) serieCassee();
+}
 
 /** Une tenue en cours : la note, la voix qui sonne, et jusqu'où il faut tenir. */
 interface EnCours {
@@ -182,7 +191,9 @@ export function Jeu({
 
     const verdict = juger(note.instant - instant);
     e.jugees.add(cible);
+    const serieAvant = e.compte.serie;
     e.compte = compter(e.compte, verdict);
+    sonnerLaCassure(serieAvant, e.compte.serie);
 
     const voix = meneur.frapper(note);
     if (note.tenue) e.tenues[voie] = { indice: cible, fin: note.fin, voix };
@@ -210,7 +221,9 @@ export function Jeu({
     tenue.voix?.relacher(e.meneur.maintenant());
 
     const verdict = jugerQueue(tenue.fin, corriger(brut, calibration));
+    const serieAvant = e.compte.serie;
     e.compte = compter(e.compte, verdict);
+    sonnerLaCassure(serieAvant, e.compte.serie);
     if (verdict === VERDICT.LACHEE) {
       e.meneur.rater();
       /*
@@ -292,6 +305,7 @@ export function Jeu({
       const instantJuge = corriger(position, calibration);
       const perdues = echues(e.notes, e.jugees, instantJuge);
       if (perdues.length > 0) {
+        const serieAvant = e.compte.serie;
         // La dernière perdue donne la colonne : plusieurs notes peuvent échoir
         // dans la même image, et une seule annonce sort — celle qu'on vient de
         // manquer en dernier est celle que l'œil cherchera.
@@ -308,6 +322,7 @@ export function Jeu({
           }
         }
         e.derniereManque = position;
+        sonnerLaCassure(serieAvant, e.compte.serie);
         meneur.rater();
         setCompte(e.compte);
         setAnnonce({ texte: 'RATÉ', voie: derniere, cle: performance.now() });
@@ -405,6 +420,8 @@ export function Jeu({
         // par l'écran de résultat était faux d'une unité par voie tenue.
         for (const { indice, verdict } of clorreLesTenues(e.tenues, position, jugerQueue)) {
           e.jugees.add(indice);
+          // Pas de son ici : le morceau est fini, l'écran de résultat arrive,
+          // et une chute qui sonne par-dessus le verdict serait du bruit.
           e.compte = compter(e.compte, verdict);
         }
         e.tenues = [null, null, null, null];

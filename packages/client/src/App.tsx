@@ -11,6 +11,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
 import { LienArcade, useVolume } from '@tombp/arcade';
 
+import { misSousTension } from './audio/bruitages.js';
 import { Signature } from './composants/Signature.js';
 import { ToMaiMai } from './composants/ToMaiMai.js';
 import { Accueil } from './ecrans/Accueil.js';
@@ -132,6 +133,9 @@ export function App() {
 
   /** Laisse le menu coulisser avant de céder la place à la piste. */
   const lancer = useCallback(() => {
+    // Le son d'abord, et sans rien d'asynchrone avant : c'est ce clic qui
+    // débloque le contexte audio pour le reste de la partie.
+    misSousTension();
     setTransition(true);
     window.setTimeout(() => {
       setEcran('jeu');

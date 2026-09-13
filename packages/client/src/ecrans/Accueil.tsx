@@ -38,6 +38,7 @@ import {
 
 import { useState } from 'react';
 
+import { clicMenu } from '../audio/bruitages.js';
 import { Apport } from '../composants/Apport.js';
 import { Preecoute } from '../composants/Preecoute.js';
 import { Jaquette } from '../composants/Jaquette.js';
@@ -168,7 +169,7 @@ export function Accueil({
           type="button"
           className={`vignette ${choisie ? 'vignette--choisie' : ''}`}
           style={{ ['--teinte' as string]: couleurDe(e) }}
-          onClick={() => onEpreuve(e)}
+          onClick={() => { clicMenu(); onEpreuve(e); }}
           aria-pressed={choisie}
         >
           <Jaquette id={idDe(e)} titre={titreDe(e)} couleur={couleurDe(e)} sorte={sorteDe(e)} />
@@ -277,7 +278,7 @@ export function Accueil({
                   key={d}
                   type="button"
                   className={`palier palier--${d} ${d === difficulte ? 'palier--actif' : ''}`}
-                  onClick={() => onDifficulte(d)}
+                  onClick={() => { clicMenu(); onDifficulte(d); }}
                   aria-pressed={d === difficulte}
                   aria-label={`${d}, niveau ${niveau ?? 'inconnu'}${identique ? ', identique à normal' : ''}`}
                 >
