@@ -1543,6 +1543,34 @@ input[type='range']::-moz-range-thumb {
   height: 100%;
 }
 
+/*
+ * Le décompte d'entrée.
+ *
+ * En phosphore et en Bungee : c'est la première fois que le tube parle, et
+ * c'est la graisse qui crie. Il se pose par-dessus la piste et ne prend aucun
+ * clic — les voies sont dessous, et la première frappe tombe souvent sur le
+ * « 1 ».
+ */
+.decompte {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-family: var(--cri);
+  font-size: clamp(3rem, 18vw, 6rem);
+  color: var(--phosphore);
+  text-shadow: 0 0 24px var(--phosphore);
+  pointer-events: none;
+  animation: compte 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes compte {
+  from { opacity: 0; transform: scale(1.6); }
+  to { opacity: 0.92; transform: scale(1); }
+}
+
 .jeu__annonce {
   position: absolute;
   left: 0;
@@ -1800,6 +1828,7 @@ input[type='range']::-moz-range-thumb {
   .menu__droite > *,
   .calibration__pastille.bat,
   .jeu__annonce,
+  .decompte,
   .del--ambre {
     animation-duration: 0.01ms;
     animation-delay: 0s;

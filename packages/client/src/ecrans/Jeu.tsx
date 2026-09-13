@@ -35,6 +35,7 @@ import {
 } from '@rythmotom/engine';
 
 import { Bandeau } from '../composants/Bandeau.js';
+import { Decompte } from '../composants/Decompte.js';
 import { Voies } from '../composants/Voies.js';
 import {
   couleurDe, dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
@@ -46,6 +47,9 @@ import { clorreLesTenues } from './Jeu.logique.js';
 
 /** Combien de temps on laisse tourner après la dernière note. */
 const QUEUE = 1.6;
+
+/** Les temps du décompte d'entrée. Quatre : une mesure, celle du morceau. */
+const BATTEMENTS = 4;
 
 /** Une tenue en cours : la note, la voix qui sonne, et jusqu'où il faut tenir. */
 interface EnCours {
@@ -111,6 +115,8 @@ export function Jeu({
    * la lire autrement.
    */
   const [progression, setProgression] = useState(0);
+  /** Le battement du décompte : 0 à 3 pendant l'entrée, 4 dès qu'on joue. */
+  const [battement, setBattement] = useState(BATTEMENTS);
   const [panne, setPanne] = useState<string | null>(null);
 
   const etat = useRef({
@@ -318,6 +324,28 @@ export function Jeu({
 
       setProgression(duree > 0 ? position / duree : 0);
 
+      /*
+       * Le décompte, calé sur la mesure du morceau.
+       *
+       * Il ne compte pas depuis le début du fichier mais depuis la **première
+       * note jouable** : Veilleuse laisse huit secondes et demie d'écriture
+       * avant elle, pendant lesquelles l'accompagnement joue déjà. Quatre
+       * temps avant qu'on ait à poser les doigts, pas avant que le son
+       * commence.
+       */
+      const premiere = e.notes[0]?.instant;
+      if (premiere === undefined) {
+        setBattement(BATTEMENTS);
+      } else {
+        const parTemps = parMesure / 4;
+        const restant = premiere - position;
+        setBattement(
+          restant > 0 && restant <= BATTEMENTS * parTemps
+            ? BATTEMENTS - Math.ceil(restant / parTemps)
+            : BATTEMENTS,
+        );
+      }
+
       dessiner(c2d, {
         largeur, hauteur, couleur: couleurDe(epreuve), position,
         anticipation: e.anticipation,
@@ -451,6 +479,9 @@ export function Jeu({
           <p key={annonce.cle} className="jeu__annonce" style={{ top: `${LIGNE * 100 - 14}%` }}>
             {annonce.texte}
           </p>
+        )}
+        {panne === null && etape === 'pret' && (
+          <Decompte battement={battement} total={BATTEMENTS} />
         )}
         {panne !== null && <p className="jeu__attente jeu__attente--panne">{panne}</p>}
         {panne === null && etape === 'chargement' && (
