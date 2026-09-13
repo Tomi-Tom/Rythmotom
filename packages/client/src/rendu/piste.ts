@@ -339,10 +339,37 @@ function colonnes(c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, H:
  * L'anneau pulse au tempo. C'est le métronome visible, et il permet de se
  * remettre en place après un trou sans attendre la note suivante.
  */
+/** Combien de temps dans une mesure. Quatre, comme partout dans ce jeu. */
+const TEMPS_PAR_MESURE = 4;
+
+/**
+ * Le souffle de la ligne de frappe : un gonflement par temps, doublé sur le
+ * premier temps de la mesure.
+ *
+ * `pulsation` vient de `position % parMesure / parMesure` : 0 au premier
+ * temps, remonte vers 1 juste avant la mesure suivante. Le cube fait culminer
+ * l'effet exactement sur le temps et l'éteint vite après — on sent la mesure
+ * sans que rien ne clignote en continu.
+ *
+ * L'effet précédent n'avait qu'un creux de 0,55 et ne battait qu'une fois par
+ * mesure : le rapport le disait « quasiment invisible », et il avait raison.
+ * Le repos descend à 0,3, et le premier temps prend un quart de plus que les
+ * autres — c'est ce qui donne l'appui de mesure.
+ */
+export const intensiteRespirationDe = (
+  pulsation: number, temps = TEMPS_PAR_MESURE,
+): number => {
+  const dansLeTemps = (pulsation * temps) % 1;
+  const battement = (1 - dansLeTemps) ** 3;
+  // Le renfort ne vit que sur le premier temps, et s'éteint avec lui.
+  const appui = pulsation < 1 / temps ? (1 - pulsation * temps) ** 3 : 0;
+  return 0.3 + 0.45 * battement + 0.25 * appui;
+};
+
 function ligneDeFrappe(
   c: CanvasRenderingContext2D, vue: Vue, L: number, y: number, largeurVoie: number,
 ): void {
-  const souffle = 0.55 + 0.45 * (1 - vue.pulsation) ** 3;
+  const souffle = intensiteRespirationDe(vue.pulsation);
 
   const lueur = c.createLinearGradient(0, y - 40, 0, y + 20);
   lueur.addColorStop(0, couleurVoie(vue.couleur, 2, 0));
@@ -353,6 +380,22 @@ function ligneDeFrappe(
 
   c.fillStyle = `rgba(255, 255, 255, ${0.1 + souffle * 0.1})`;
   c.fillRect(0, y - 1, L, 2);
+
+  /*
+   * La graticule : trois traits fins entre les colonnes, qui s'allument au
+   * même rythme. C'est le quadrillage d'un oscilloscope — il ne sert à rien
+   * de plus qu'à dire que l'écran est un tube, et à donner à la respiration
+   * quelque chose à éclairer qui ne soit pas la cible elle-même.
+   */
+  for (let voie = 1; voie < NB_VOIES; voie += 1) {
+    const x = voie * largeurVoie;
+    c.beginPath();
+    c.moveTo(x, y - 30);
+    c.lineTo(x, y + 10);
+    c.strokeStyle = `rgba(124, 249, 208, ${0.06 + souffle * 0.1})`;
+    c.lineWidth = 1;
+    c.stroke();
+  }
 
   const rayon = Math.min(largeurVoie * 0.34, 30);
   for (let voie = 0; voie < NB_VOIES; voie += 1) {

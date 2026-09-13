@@ -12,7 +12,9 @@ import { describe, expect, it } from 'vitest';
 
 import { NB_VOIES } from '@rythmotom/engine';
 
-import { affaissementDe, cicatriseA, couleurVoie, LIGNE } from './piste.js';
+import {
+  affaissementDe, cicatriseA, couleurVoie, intensiteRespirationDe, LIGNE,
+} from './piste.js';
 
 /** Les trois canaux d'un `rgba(...)`. */
 const canaux = (css: string): number[] => {
@@ -129,5 +131,16 @@ describe('l’affaissement de l’onde après une manque', () => {
   it('vaut proche de 0 juste après une manque, remonte après un tiers de seconde', () => {
     expect(affaissementDe(0, 0)).toBeLessThan(0.3);
     expect(affaissementDe(0, 0.4)).toBe(1);
+  });
+});
+
+describe('la respiration de la ligne de frappe', () => {
+  it('est plus forte sur le premier temps de la mesure', () => {
+    // `pulsation` à 0 : début de mesure. À 0.5 : milieu.
+    expect(intensiteRespirationDe(0)).toBeGreaterThan(intensiteRespirationDe(0.5));
+  });
+
+  it('retombe au repos juste avant le temps suivant', () => {
+    expect(intensiteRespirationDe(0.99)).toBeLessThan(intensiteRespirationDe(0.5));
   });
 });
