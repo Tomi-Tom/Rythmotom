@@ -1420,10 +1420,44 @@ input[type='range']::-moz-range-thumb {
 
 /* ============================ JEU ======================================= */
 
+/*
+ * Le passage du meuble à l'écran.
+ *
+ * Le menu coulisse vers le haut, la piste monte du bas, et le tube fait son
+ * flash de mise sous tension : une ligne qui s'ouvre en plein écran, comme un
+ * téléviseur cathodique qu'on allume. C'est le même geste que le rideau du
+ * cadre commun, à l'échelle du jeu.
+ */
+.app--transition .menu {
+  animation: coulisse-menu 0.26s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes coulisse-menu {
+  to { transform: translateY(-6%); opacity: 0; }
+}
+
 .jeu {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
+}
+
+/* Le flash de mise sous tension, au montage de l'écran de jeu. */
+.jeu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--phosphore);
+  pointer-events: none;
+  animation: sous-tension 0.26s ease-out forwards;
+}
+
+@keyframes sous-tension {
+  0% { opacity: 0.9; transform: scaleY(0.02); }
+  40% { opacity: 0.5; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
 }
 
 .jeu__bandeau {
@@ -1872,6 +1906,8 @@ input[type='range']::-moz-range-thumb {
   .annonce,
   .decompte,
   .serie,
+  .app--transition .menu,
+  .jeu::before,
   .del--ambre {
     animation-duration: 0.01ms;
     animation-delay: 0s;

@@ -38,6 +38,15 @@ const Editeur = lazy(() => import('./ecrans/Editeur.js').then((m) => ({ default:
 
 const PREMIER = epreuveSynthese(REPERTOIRE[0] as Morceau);
 
+/**
+ * La durée du coulissement, en millisecondes.
+ *
+ * La même valeur ici et dans `@keyframes coulisse-menu` : plus courte, le
+ * menu serait coupé en plein mouvement ; plus longue, on attendrait un écran
+ * vide avant que la piste arrive.
+ */
+const DUREE_TRANSITION = 260;
+
 export function App() {
   const [ecran, setEcran] = useState<Ecran>('accueil');
   /*
@@ -48,6 +57,16 @@ export function App() {
    * suit le joueur d'une cartouche à l'autre.
    */
   const { volume, regler: reglerVolume } = useVolume();
+  /*
+   * Le passage du meuble à l'écran.
+   *
+   * Le menu coulisse vers le haut pendant que le tube se met sous tension.
+   * C'est une transition **interne** au jeu : elle n'a rien à voir avec le
+   * rideau du cadre commun, qui encadre l'entrée et la sortie du hub, et les
+   * deux ne se croisent jamais — celle-ci ne joue qu'entre deux écrans d'une
+   * `<App>` déjà montée.
+   */
+  const [transition, setTransition] = useState(false);
   const [reglages, setReglages] = useState<Reglages>(lireReglages);
   const [epreuve, setEpreuve] = useState<Epreuve>(PREMIER);
   const [difficulte, setDifficulte] = useState<Difficulte>(DIFFICULTE.FACILE);
@@ -109,6 +128,15 @@ export function App() {
   const enregistrer = useCallback((suite: Reglages) => {
     setReglages(suite);
     ecrireReglages(suite);
+  }, []);
+
+  /** Laisse le menu coulisser avant de céder la place à la piste. */
+  const lancer = useCallback(() => {
+    setTransition(true);
+    window.setTimeout(() => {
+      setEcran('jeu');
+      setTransition(false);
+    }, DUREE_TRANSITION);
   }, []);
 
   const finDeCalibration = useCallback((calibration: Calibration) => {
@@ -198,7 +226,7 @@ export function App() {
   }
 
   return (
-    <main className="app">
+    <main className={`app ${transition ? 'app--transition' : ''}`.trim()}>
       <Accueil
         reglages={reglages}
         epreuve={epreuve}
@@ -212,7 +240,7 @@ export function App() {
         volume={volume}
         onVolume={reglerVolume}
         onDifficulte={setDifficulte}
-        onJouer={() => setEcran('jeu')}
+        onJouer={lancer}
         onCalibrer={() => setEcran('calibration')}
         onReglage={(partiel) => enregistrer({ ...reglages, ...partiel })}
       />
