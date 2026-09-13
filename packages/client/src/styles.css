@@ -1429,7 +1429,7 @@ input[type='range']::-moz-range-thumb {
 .jeu__bandeau {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.6rem;
   padding: 0.4rem clamp(0.6rem, 3vw, 1.2rem);
   padding-top: max(0.4rem, env(safe-area-inset-top));
   min-width: 0;
@@ -1466,12 +1466,56 @@ input[type='range']::-moz-range-thumb {
   font-size: 0.72rem;
 }
 
+/*
+ * La barre de progression.
+ *
+ * Trois pixels de haut, et c'est assez : un morceau de trois minutes ne disait
+ * jamais s'il était à son tiers ou à sa fin, et l'on jouait sans savoir
+ * combien il en restait.
+ */
+.jeu__progression {
+  flex: 1;
+  min-width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--trait);
+  overflow: hidden;
+}
+
+.jeu__progression-barre {
+  height: 100%;
+  background: var(--phosphore);
+  transition: width 0.15s linear;
+}
+
+/* Le score, au coin bas gauche de la scène. `pointer-events: none` : il est
+   posé sur les voies, et il leur volerait chaque frappe. */
 .jeu__points {
+  position: absolute;
+  left: max(0.8rem, env(safe-area-inset-left));
+  bottom: max(0.8rem, env(safe-area-inset-bottom));
+  z-index: 2;
   margin: 0;
   font-family: var(--chiffres);
   font-size: 1.02rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Les crans de vitesse, au coin bas droit. Ils gardent leurs 44 px (tâche
+   1.7) ; ce qui change est qu'ils ne partagent plus une ligne avec la sortie,
+   le titre et le score. */
+.jeu__vitesse--flottante {
+  position: absolute;
+  right: max(0.6rem, env(safe-area-inset-right));
+  bottom: max(0.6rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  margin-left: 0;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border-radius: 10px;
+  background: var(--creux);
 }
 
 /* Le bouton de son du cadre commun tient déjà ses 44 px ; ce qu'il lui faut

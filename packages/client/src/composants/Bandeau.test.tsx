@@ -1,41 +1,32 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { COMPTE_NEUF, compter, VERDICT } from '@rythmotom/engine';
-
 import { Bandeau } from './Bandeau.js';
 
 describe('le bandeau de jeu', () => {
-  it('affiche les points du compte, formatés en français', () => {
-    let compte = COMPTE_NEUF;
-    for (let i = 0; i < 3; i += 1) compte = compter(compte, VERDICT.PARFAIT);
+  it('ne porte plus que la sortie, le titre et la progression', () => {
     render(
       <Bandeau
-        titre="Veilleuse" sousTitre="la mineur · 96" compte={compte}
-        vitesse={1} onQuitter={vi.fn()} onChangerVitesse={vi.fn()}
+        titre="Veilleuse" sousTitre="" progression={0.4}
+        onQuitter={vi.fn()}
       />,
     );
-    expect(screen.getByText(compte.points.toLocaleString('fr-FR'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ralentir|accélérer/i })).toBeNull();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
   });
 
-  it('ne montre pas la série avant cinq notes', () => {
-    let compte = COMPTE_NEUF;
-    for (let i = 0; i < 3; i += 1) compte = compter(compte, VERDICT.PARFAIT);
-    render(
-      <Bandeau
-        titre="Veilleuse" sousTitre="" compte={compte}
-        vitesse={1} onQuitter={vi.fn()} onChangerVitesse={vi.fn()}
-      />,
+  it('borne la progression, qu’on la lui donne négative ou au-delà de un', () => {
+    const { rerender } = render(
+      <Bandeau titre="V" sousTitre="" progression={-0.3} onQuitter={vi.fn()} />,
     );
-    expect(screen.queryByText(/×3/)).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    rerender(<Bandeau titre="V" sousTitre="" progression={1.4} onQuitter={vi.fn()} />);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 
   it('porte le bouton de son commun', () => {
     render(
-      <Bandeau
-        titre="Veilleuse" sousTitre="" compte={COMPTE_NEUF} vitesse={1}
-        onQuitter={vi.fn()} onChangerVitesse={vi.fn()}
-      />,
+      <Bandeau titre="Veilleuse" sousTitre="" progression={0} onQuitter={vi.fn()} />,
     );
     expect(screen.getByRole('button', { name: /son|volume/i })).toBeInTheDocument();
   });
@@ -43,10 +34,7 @@ describe('le bandeau de jeu', () => {
   it('appelle onQuitter au clic sur Quitter', () => {
     const onQuitter = vi.fn();
     const { getByRole } = render(
-      <Bandeau
-        titre="Veilleuse" sousTitre="" compte={COMPTE_NEUF}
-        vitesse={1} onQuitter={onQuitter} onChangerVitesse={vi.fn()}
-      />,
+      <Bandeau titre="Veilleuse" sousTitre="" progression={0} onQuitter={onQuitter} />,
     );
     getByRole('button', { name: /quitter/i }).click();
     expect(onQuitter).toHaveBeenCalled();

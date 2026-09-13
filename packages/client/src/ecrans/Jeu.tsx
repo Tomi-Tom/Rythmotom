@@ -103,6 +103,14 @@ export function Jeu({
   const [compte, setCompte] = useState<Compte>(COMPTE_NEUF);
   const [annonce, setAnnonce] = useState<{ texte: string; cle: number } | null>(null);
   const [etape, setEtape] = useState<'chargement' | 'pret'>('chargement');
+  /*
+   * La part du morceau déjà jouée, et le battement du décompte.
+   *
+   * Tenues à l'image comme le compte et l'annonce : la boucle de dessin est la
+   * seule à connaître la position de l'horloge audio, et React ne saurait pas
+   * la lire autrement.
+   */
+  const [progression, setProgression] = useState(0);
   const [panne, setPanne] = useState<string | null>(null);
 
   const etat = useRef({
@@ -308,6 +316,8 @@ export function Jeu({
       const tenues = new Set<number>();
       for (const t of e.tenues) if (t !== null) tenues.add(t.indice);
 
+      setProgression(duree > 0 ? position / duree : 0);
+
       dessiner(c2d, {
         largeur, hauteur, couleur: couleurDe(epreuve), position,
         anticipation: e.anticipation,
@@ -407,12 +417,36 @@ export function Jeu({
     <div className="jeu">
       <Bandeau
         titre={titreDe(epreuve)} sousTitre={sousTitreDe(epreuve)}
-        compte={compte} vitesse={vitesseDe(vue)}
-        onQuitter={onQuitter} onChangerVitesse={changerVitesse}
+        progression={progression}
+        onQuitter={onQuitter}
       />
 
       <div className="jeu__scene">
         <canvas ref={canvasRef} className="jeu__toile" />
+
+        {/* Le score en bas à gauche, la vitesse en bas à droite : ils étaient
+            sur la même ligne que la sortie et le titre, et à 390 px tout se
+            touchait. Aux coins, ils ne croisent ni le pouce ni la piste. */}
+        <p className="jeu__points">
+          {compte.points.toLocaleString('fr-FR')}
+          {compte.serie >= 5 && <span className="jeu__serie">×{compte.serie}</span>}
+        </p>
+
+        <span className="jeu__vitesse jeu__vitesse--flottante">
+          <button
+            type="button" className="jeu__cran"
+            onClick={() => changerVitesse(-1)} aria-label="Ralentir le défilement"
+          >
+            −
+          </button>
+          <output className="mono">×{vitesseDe(vue).toFixed(2).replace(/0$/, '')}</output>
+          <button
+            type="button" className="jeu__cran"
+            onClick={() => changerVitesse(1)} aria-label="Accélérer le défilement"
+          >
+            +
+          </button>
+        </span>
         {annonce !== null && (
           <p key={annonce.cle} className="jeu__annonce" style={{ top: `${LIGNE * 100 - 14}%` }}>
             {annonce.texte}
