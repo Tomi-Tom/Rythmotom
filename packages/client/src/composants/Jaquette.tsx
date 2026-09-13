@@ -77,8 +77,8 @@ export function Jaquette({ id, titre, couleur, sorte }: Props) {
       <defs>
         <linearGradient id={`${cle}f`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={couleur} stopOpacity="0.55" />
-          <stop offset="55%" stopColor="#0b0714" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#0b0714" />
+          <stop offset="55%" stopColor="#04060f" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#04060f" />
         </linearGradient>
         <clipPath id={`${cle}c`}>
           <rect x="0" y="0" width="100" height="100" rx="4" />

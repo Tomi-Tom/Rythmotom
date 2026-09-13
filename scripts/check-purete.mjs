@@ -66,9 +66,17 @@ console.log('\ncheck:purete — le moteur ne connaît pas le navigateur\n');
  *
  * La configuration de Vite est le seul fichier qui a le droit d'en importer :
  * elle tourne dans Node, pas dans la page.
+ *
+ * Et les tests, depuis la tâche 5.1 : `styles.palette.test.ts` lit la feuille
+ * de style en texte pour vérifier ses cinq couleurs, ce que ni jsdom ni le
+ * `?raw` de Vite ne savent faire. L'exception est sûre parce qu'elle est
+ * structurelle : un `*.test.ts` n'est importé par aucun module de la page, il
+ * n'entre donc dans aucun paquet livré au navigateur. C'est le bundle qu'on
+ * protège ici, pas le répertoire.
  */
 const CLIENT = 'packages/client/src';
-for (const chemin of fichiers(CLIENT)) {
+const TEST = /\.test\.tsx?$/;
+for (const chemin of fichiers(CLIENT).filter((c) => !TEST.test(c))) {
   const lignes = readFileSync(chemin, 'utf8').split('\n');
   for (const [i, ligne] of lignes.entries()) {
     const nue = ligne.replace(/^\s*(\*|\/\/).*$/, '');

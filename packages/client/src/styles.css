@@ -25,22 +25,27 @@
 @import '@fontsource/jetbrains-mono/700.css';
 
 :root {
-  /* L'encre : noir bleuté, jamais du noir pur — un écran allumé a un fond. */
-  --chassis: #0b0714;
-  --chassis-creux: #070410;
-  --chassis-relief: #17102a;
+  /* L'encre du meuble : un noir bleuté, jamais pur — un tube allumé a un fond. */
+  --chassis: #04060f;
+  --chassis-creux: #030209;
+  --chassis-relief: #10091f;
 
-  /* Les deux néons du genre. Le magenta décide, le cyan accompagne. */
-  --neon: #ff2e88;
-  --neon-2: #22e8ff;
-  --phosphore: var(--neon-2);
-  --phosphore-bas: rgba(34, 232, 255, 0.14);
+  /* Le magenta décide, le cyan accompagne — inchangé dans son rôle, affiné
+     dans sa valeur pour la borne d'écoute de minuit. */
+  --neon: #ff3d78;
+  --neon-2: #5ad9ff;
+  /* Le phosphore n'est plus un alias du néon cyan : c'est la troisième
+     couleur du tube, celle du tracé et de la rémanence, et elle doit rester
+     visuellement distincte de l'enseigne. */
+  --phosphore: #7cf9d0;
+  --phosphore-bas: rgba(124, 249, 208, 0.14);
 
   --encre: #fdf7ff;
   --encre-mid: #a89bc4;
   --encre-lo: #6b5f88;
 
-  --ambre: #ffd23f;
+  /* La cicatrice d'une note manquée, et le record. */
+  --ambre: #f5b942;
   --signal: #ff4e7a;
 
   --trait: rgba(253, 247, 255, 0.14);
@@ -118,8 +123,8 @@ body::before {
   z-index: 9;
   pointer-events: none;
   background:
-    radial-gradient(90% 55% at 10% -5%, rgba(255, 46, 136, 0.16), transparent 62%),
-    radial-gradient(80% 50% at 95% 10%, rgba(34, 232, 255, 0.12), transparent 60%),
+    radial-gradient(90% 55% at 10% -5%, color-mix(in srgb, var(--neon) 16%, transparent), transparent 62%),
+    radial-gradient(80% 50% at 95% 10%, color-mix(in srgb, var(--neon-2) 12%, transparent), transparent 60%),
     radial-gradient(90% 60% at 50% 115%, rgba(0, 0, 0, 0.55), transparent 65%);
 }
 
