@@ -48,6 +48,20 @@
 
   --teinte: var(--neon);
 
+  /*
+   * Les quatre variables du cadre commun (`@tombp/arcade`).
+   *
+   * Le paquet n'écrit aucune couleur en dur : le lien de retour, le bouton de
+   * son et l'écran de fin prennent celles-ci. C'est ce qui fait qu'on
+   * reconnaît le meuble d'une cartouche à l'autre sans que les onze jeux se
+   * ressemblent.
+   */
+  --arcade-encre: var(--encre-mid);
+  --arcade-fond: rgba(253, 247, 255, 0.05);
+  --arcade-trait: var(--trait);
+  --arcade-accent: var(--phosphore);
+  --arcade-fond-sur-accent: var(--chassis);
+
   --enseigne: 'Zen Dots', 'Chakra Petch', sans-serif;
   --plaque: 'Chakra Petch', 'Segoe UI', sans-serif;
   /*

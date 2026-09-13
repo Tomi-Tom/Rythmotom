@@ -97,5 +97,16 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    /*
+     * `@tombp/arcade` passe par Vite au lieu du résolveur de Node.
+     *
+     * Le `dist/` publié du paquet écrit ses imports relatifs sans extension
+     * (`from './fiches'`), ce que l'ESM de Node refuse — et Vitest laisse par
+     * défaut les dépendances à Node. Les faire transformer par Vite, qui sait
+     * compléter l'extension, coûte une ligne et évite de forker le paquet
+     * pour un défaut de sa configuration TypeScript. À retirer le jour où le
+     * paquet publie des imports complets.
+     */
+    server: { deps: { inline: ['@tombp/arcade'] } },
   },
 });

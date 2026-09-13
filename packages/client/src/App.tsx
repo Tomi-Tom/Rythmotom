@@ -9,8 +9,8 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 
 import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
+import { LienArcade } from '@tombp/arcade';
 
-import { BackToHub } from './composants/BackToHub.js';
 import { Signature } from './composants/Signature.js';
 import { ToMaiMai } from './composants/ToMaiMai.js';
 import { Accueil } from './ecrans/Accueil.js';
@@ -185,7 +185,7 @@ export function App() {
         />
         <footer className="pied">
           <div className="pied__liens">
-            <BackToHub />
+            <LienArcade id="TBP-010" />
             <ToMaiMai />
           </div>
           <Signature />
@@ -213,7 +213,7 @@ export function App() {
       />
       <footer className="pied">
         <div className="pied__liens">
-          <BackToHub />
+          <LienArcade id="TBP-010" />
           <ToMaiMai />
         </div>
         <Signature />
