@@ -17,12 +17,21 @@
    double-tap coupé à la racine.
    ========================================================================= */
 
-@import '@fontsource/zen-dots/400.css';
-@import '@fontsource/chakra-petch/400.css';
-@import '@fontsource/chakra-petch/600.css';
-@import '@fontsource/chakra-petch/700.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/700.css';
+/*
+ * Le sous-ensemble latin, nommé — pas le fichier générique.
+ *
+ * `@fontsource/chakra-petch/400.css` embarque **tous** les sous-ensembles
+ * disponibles, thai compris, en `.woff` et en `.woff2` : quarante et un
+ * fichiers de police pour trois familles, dont on n'affiche jamais que du
+ * latin.
+ */
+@import '@fontsource/zen-dots/latin-400.css';
+@import '@fontsource/chakra-petch/latin-400.css';
+@import '@fontsource/chakra-petch/latin-600.css';
+@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+@import '@fontsource/bungee/latin-400.css';
 
 :root {
   /* L'encre du meuble : un noir bleuté, jamais pur — un tube allumé a un fond. */
@@ -69,6 +78,9 @@
 
   --enseigne: 'Zen Dots', 'Chakra Petch', sans-serif;
   --plaque: 'Chakra Petch', 'Segoe UI', sans-serif;
+  /* La graisse qui crie : verdicts, série, rang — rien d'autre. Bungee est
+     dense et large ; l'employer pour du texte courant serait illisible. */
+  --cri: 'Bungee', 'Zen Dots', sans-serif;
   /*
    * Les kana passent par les polices du système, et c'est délibéré.
    *
