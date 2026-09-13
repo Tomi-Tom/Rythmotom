@@ -43,3 +43,22 @@ describe('les pastilles de difficulté', () => {
     expect(exp).not.toHaveTextContent('= ADV');
   });
 });
+
+describe('la mise en page', () => {
+  it('regroupe la scène et les rayons dans deux conteneurs distincts', () => {
+    const { container } = render(
+      <Accueil
+        reglages={REGLAGES_DEFAUT}
+        epreuve={{ sorte: 'synthese', morceau: REPERTOIRE[0]! }}
+        difficulte={DIFFICULTE.FACILE}
+        onEpreuve={vi.fn()} onDifficulte={vi.fn()} onJouer={vi.fn()}
+        onCalibrer={vi.fn()} onReglage={vi.fn()}
+        volume={0.8} onVolume={vi.fn()}
+        importes={[]} onImporte={vi.fn()} onRetire={vi.fn()}
+        onEditer={null} locales={[]}
+      />,
+    );
+    expect(container.querySelector('.menu__gauche')).not.toBeNull();
+    expect(container.querySelector('.menu__droite')).not.toBeNull();
+  });
+});
