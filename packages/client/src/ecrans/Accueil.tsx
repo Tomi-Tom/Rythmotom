@@ -208,6 +208,24 @@ export function Accueil({
         </header>
 
         {/*
+          ── L'état du calage, hors du tiroir ─────────────────────────────────
+          Une DEL de dix pixels au coin de l'enseigne et une mention au fond
+          d'un `<details>` replié : c'était dire la chose sans la montrer. Non
+          calé, le jeu est faux d'un bout à l'autre, et l'on croit que c'est
+          soi — cela mérite une ligne qu'on ne peut pas ne pas voir, avec le
+          geste qui la fait disparaître à portée du pouce.
+        */}
+        {!cale && (
+          <p className="alerte-calage">
+            <span className="del del--ambre" aria-hidden="true" />
+            Latence non réglée — le jugement sera faux.
+            <button type="button" className="alerte-calage__lien" onClick={onCalibrer}>
+              régler maintenant
+            </button>
+          </p>
+        )}
+
+        {/*
           ── La scène ────────────────────────────────────────────────────────
           Le morceau choisi, en grand, avec ce qu'on veut savoir avant d'appuyer :
           son tempo, sa durée, et ce qu'il coûte à chaque difficulté.

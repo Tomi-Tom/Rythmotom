@@ -36,6 +36,23 @@ interface Props {
 export function Calibration({ volume, onFini, onQuitter }: Props) {
   const [frappes, setFrappes] = useState(0);
   const [battement, setBattement] = useState(-ECHAUFFEMENT);
+  /*
+   * Ce que le métronome n'a pas pu mesurer.
+   *
+   * `null` tant que tout va bien. Sans cet état, `calibrer([])` rendait une
+   * calibration à zéro retenue, l'écran repartait vers l'accueil sans un mot,
+   * et le joueur héritait d'un jeu faux dont il croyait que c'était lui.
+   */
+  const [echec, setEchec] = useState<string | null>(null);
+  /*
+   * Le tour de métronome en cours.
+   *
+   * Il est dans les dépendances de l'effet : l'incrémenter rouvre un contexte,
+   * reprogramme les douze clics et relance l'intervalle. Remettre les
+   * compteurs à zéro n'aurait rien relancé — l'intervalle est fermé à la fin
+   * du tour précédent.
+   */
+  const [tour, setTour] = useState(0);
   const etat = useRef({
     synthe: null as Synthe | null,
     origine: 0,
@@ -46,7 +63,11 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
   useEffect(() => {
     const AudioCtor = window.AudioContext
       ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtor === undefined) return undefined;
+    if (AudioCtor === undefined) {
+      setEchec('Ce navigateur ne sait pas produire de son : rien à mesurer.');
+      return undefined;
+    }
+    setEchec(null);
 
     const ctx = new AudioCtor();
     const synthe = new Synthe(ctx);
@@ -73,7 +94,12 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
 
       if (ctx.currentTime > origine + (total + 1) * PERIODE) {
         window.clearInterval(reveil);
-        onFini(calibrer(e.ecarts));
+        const resultat = calibrer(e.ecarts);
+        if (resultat.retenues === 0) {
+          setEchec('Trop peu de frappes retenues — on n’a rien pu mesurer.');
+          return;
+        }
+        onFini(resultat);
       }
     }, 25);
 
@@ -82,7 +108,7 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
       void ctx.close();
       etat.current.synthe = null;
     };
-  }, [volume, onFini]);
+  }, [volume, onFini, tour]);
 
   const taper = () => {
     const e = etat.current;
@@ -109,6 +135,12 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const recommencer = () => {
+    setFrappes(0);
+    setBattement(-ECHAUFFEMENT);
+    setTour((t) => t + 1);
+  };
+
   const reste = Math.max(0, MESURES - frappes);
 
   return (
@@ -122,12 +154,19 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
         ils sont là pour trouver le tempo.
       </p>
 
-      <button type="button" className="calibration__cible" onPointerDown={taper}>
-        <span className={`calibration__pastille ${battement >= 0 ? 'bat' : ''}`} key={battement} />
-        <span className="calibration__compte">
-          {battement < 0 ? 'on écoute…' : reste > 0 ? `encore ${reste}` : 'on y est'}
-        </span>
-      </button>
+      {echec !== null ? (
+        <div className="calibration__echec" role="alert">
+          <p>{echec} On recommence ?</p>
+          <button type="button" className="calibrer" onClick={recommencer}>Recommencer</button>
+        </div>
+      ) : (
+        <button type="button" className="calibration__cible" onPointerDown={taper}>
+          <span className={`calibration__pastille ${battement >= 0 ? 'bat' : ''}`} key={battement} />
+          <span className="calibration__compte">
+            {battement < 0 ? 'on écoute…' : reste > 0 ? `encore ${reste}` : 'on y est'}
+          </span>
+        </button>
+      )}
 
       <p className="ecran__note">
         Entre votre doigt et le haut-parleur, il y a le navigateur, le système et parfois

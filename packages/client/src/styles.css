@@ -1272,6 +1272,57 @@ input[type='range']::-moz-range-thumb {
   to { color: var(--encre); transform: none; }
 }
 
+/*
+ * Le bandeau de calage.
+ *
+ * Ambre et non magenta : ce n'est pas une erreur, c'est un réglage qui manque.
+ * Le lien fait ses 44 px comme tout ce qui se touche.
+ */
+.alerte-calage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--ambre) 35%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ambre) 12%, transparent);
+  color: var(--encre-mid);
+  font-size: 0.76rem;
+}
+
+.alerte-calage__lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ambre);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* La zone de reprise, quand le métronome n'a rien pu mesurer. */
+.calibration__echec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.4rem;
+  border: 1px solid color-mix(in srgb, var(--ambre) 35%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ambre) 10%, transparent);
+  text-align: center;
+}
+
+.calibration__echec p {
+  margin: 0;
+  color: var(--encre);
+}
+
 /* ============================ CALIBRATION =============================== */
 
 .ecran__titre {
