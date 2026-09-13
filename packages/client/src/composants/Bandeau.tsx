@@ -5,6 +5,8 @@
  * seulement ce qu'on lui donne. C'est ce qui le rend testable par rendu sans
  * monter un `AudioContext`.
  */
+import { BoutonSon } from '@tombp/arcade';
+
 import type { Compte } from '@rythmotom/engine';
 
 interface Props {
@@ -40,6 +42,10 @@ export function Bandeau({ titre, sousTitre, compte, vitesse, onQuitter, onChange
           +
         </button>
       </span>
+
+      {/* Le son en haut à droite, jamais en bas : la règle du cadre commun,
+          et le bouton pose lui-même l'amorce audio au premier geste. */}
+      <BoutonSon className="jeu__son" />
 
       <p className="jeu__points">
         {compte.points.toLocaleString('fr-FR')}

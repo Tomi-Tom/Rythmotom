@@ -30,6 +30,16 @@ describe('le bandeau de jeu', () => {
     expect(screen.queryByText(/×3/)).not.toBeInTheDocument();
   });
 
+  it('porte le bouton de son commun', () => {
+    render(
+      <Bandeau
+        titre="Veilleuse" sousTitre="" compte={COMPTE_NEUF} vitesse={1}
+        onQuitter={vi.fn()} onChangerVitesse={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /son|volume/i })).toBeInTheDocument();
+  });
+
   it('appelle onQuitter au clic sur Quitter', () => {
     const onQuitter = vi.fn();
     const { getByRole } = render(

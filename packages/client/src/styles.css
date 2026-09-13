@@ -1348,6 +1348,12 @@ input[type='range']::-moz-range-thumb {
   font-variant-numeric: tabular-nums;
 }
 
+/* Le bouton de son du cadre commun tient déjà ses 44 px ; ce qu'il lui faut
+   ici, c'est de ne pas se laisser écraser par le titre sur un écran étroit. */
+.jeu__son {
+  flex: none;
+}
+
 .jeu__serie {
   margin-left: 0.4rem;
   color: var(--phosphore);
