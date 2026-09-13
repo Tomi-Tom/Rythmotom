@@ -1749,6 +1749,26 @@ input[type='range']::-moz-range-thumb {
   text-shadow: 0 0 40px color-mix(in srgb, var(--teinte) 40%, transparent);
 }
 
+/*
+ * Le « tout parfait » : le rang s'écrit dans un blanc qui sature le tube, puis
+ * redescend sur sa couleur.
+ *
+ * Le rapport le voulait lettre à lettre. `<EcranFin>` prend son verdict en
+ * chaîne de caractères et non en nœud : le jeu ne peut pas en découper les
+ * lettres sans réécrire l'écran de fin du cadre commun, ce qui coûterait plus
+ * que l'effet ne rapporte. La saturation porte donc sur le mot entier — c'est
+ * la même idée, à une lettre près.
+ */
+.resultat--parfait .arcade-fin-verdict {
+  animation: saturer 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes saturer {
+  0% { color: #fff; text-shadow: 0 0 48px #fff, 0 0 90px #fff; }
+  55% { color: #fff; text-shadow: 0 0 36px #fff; }
+  100% { text-shadow: 0 0 40px color-mix(in srgb, var(--phosphore) 40%, transparent); }
+}
+
 .resultat--S .arcade-fin-verdict {
   color: var(--phosphore);
   text-shadow: 0 0 40px color-mix(in srgb, var(--phosphore) 40%, transparent);
@@ -1908,6 +1928,7 @@ input[type='range']::-moz-range-thumb {
   .serie,
   .app--transition .menu,
   .jeu::before,
+  .resultat--parfait .arcade-fin-verdict,
   .del--ambre {
     animation-duration: 0.01ms;
     animation-delay: 0s;

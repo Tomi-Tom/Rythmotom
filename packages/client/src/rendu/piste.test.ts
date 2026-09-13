@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { NB_VOIES } from '@rythmotom/engine';
 
 import {
-  affaissementDe, cicatriseA, couleurVoie, intensiteRespirationDe, LIGNE,
+  affaissementDe, cicatriseA, couleurVoie, intensiteRespirationDe, LIGNE, secousseDe,
 } from './piste.js';
 
 /** Les trois canaux d'un `rgba(...)`. */
@@ -142,5 +142,19 @@ describe('la respiration de la ligne de frappe', () => {
 
   it('retombe au repos juste avant le temps suivant', () => {
     expect(intensiteRespirationDe(0.99)).toBeLessThan(intensiteRespirationDe(0.5));
+  });
+});
+
+describe('la secousse d’une rafale', () => {
+  it('ne dépasse jamais deux pixels', () => {
+    for (let t = 0; t < 1; t += 0.05) {
+      const [dx, dy] = secousseDe(t);
+      expect(Math.abs(dx)).toBeLessThanOrEqual(2);
+      expect(Math.abs(dy)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('bouge : deux instants voisins ne donnent pas le même décalage', () => {
+    expect(secousseDe(0.4)).not.toEqual(secousseDe(0.41));
   });
 });

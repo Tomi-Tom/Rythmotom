@@ -60,3 +60,31 @@ describe('le résultat', () => {
     expect(screen.getByRole('img', { name: /2 notes? ratées? sur/i })).toBeInTheDocument();
   });
 });
+
+describe('le tout parfait', () => {
+  it('sature le tube, et lui seul', () => {
+    const parfaite = compter(COMPTE_NEUF, VERDICT.PARFAIT);
+    const { container, rerender } = render(
+      <Resultat
+        epreuve={{ sorte: 'synthese', morceau: REPERTOIRE[0]! }}
+        difficulte="facile" compte={parfaite}
+        precision={1} rang="S" record={false}
+        ratees={[]} duree={30}
+        onRejouer={vi.fn()} onAccueil={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.resultat--parfait')).not.toBeNull();
+
+    const manquee = compter(parfaite, VERDICT.MANQUEE);
+    rerender(
+      <Resultat
+        epreuve={{ sorte: 'synthese', morceau: REPERTOIRE[0]! }}
+        difficulte="facile" compte={manquee}
+        precision={0.5} rang="B" record={false}
+        ratees={[2]} duree={30}
+        onRejouer={vi.fn()} onAccueil={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.resultat--parfait')).toBeNull();
+  });
+});

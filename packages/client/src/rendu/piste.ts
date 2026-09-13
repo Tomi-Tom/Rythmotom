@@ -18,7 +18,9 @@
  * qu'on ne comprenne plus pourquoi les notes tombent à côté.
  */
 
-import { NB_VOIES, avancementDe, visible, type NoteDeVoie } from '@rythmotom/engine';
+import {
+  ECART_RAFALE, NB_VOIES, avancementDe, visible, type NoteDeVoie,
+} from '@rythmotom/engine';
 
 /** Où la note doit être frappée, en fraction de la hauteur. */
 export const LIGNE = 0.82;
@@ -441,6 +443,20 @@ function ligneDeFrappe(
  * saturé de couleurs, c'est le contour clair qui rend la note lisible du coin de
  * l'œil, pas sa teinte.
  */
+/**
+ * Le tremblement de la dernière note d'une rafale — deux pixels au plus, et
+ * seulement là.
+ *
+ * « Une secousse qui sert partout ne sert nulle part » : c'est la réserve du
+ * jeu, gardée pour le seul instant où elle veut dire quelque chose — la note
+ * qui referme une suite rapide. Déterministe, dérivée de l'horloge audio :
+ * deux exécutions du même morceau tremblent pareil.
+ */
+export const secousseDe = (graine: number): [number, number] => [
+  (Math.sin(graine * 91.7) % 1) * 2,
+  (Math.sin(graine * 47.3) % 1) * 2,
+];
+
 function notes(
   c: CanvasRenderingContext2D, vue: Vue, largeurVoie: number, H: number, yLigne: number,
 ): void {
@@ -534,6 +550,26 @@ function notes(
       continue;
     }
 
+    /*
+     * La dernière note d'une rafale tremble.
+     *
+     * Une note qui suit la précédente de moins de `ECART_RAFALE` et que rien
+     * ne suit d'aussi près ferme une suite rapide. C'est le seul endroit du
+     * jeu où l'image bouge sans qu'on l'ait demandé, et c'est ce qui lui donne
+     * son poids.
+     */
+    const precedente = vue.notes[i - 1];
+    const suivante = vue.notes[i + 1];
+    const finDeRafale = precedente !== undefined
+      && n.instant - precedente.instant <= ECART_RAFALE
+      && (suivante === undefined || suivante.instant - n.instant > ECART_RAFALE);
+
+    c.save();
+    if (finDeRafale) {
+      const [dx, dy] = secousseDe(vue.position);
+      c.translate(dx, dy);
+    }
+
     // Le disque, son halo et son cerclage blanc.
     const halo = c.createRadialGradient(x, y, rayon * 0.2, x, y, rayon * 1.35);
     halo.addColorStop(0, couleurVoie(vue.couleur, n.voie, 0.5 * opacite));
@@ -561,6 +597,8 @@ function notes(
     c.arc(x - rayon * 0.28, y - rayon * 0.32, rayon * 0.3, 0, Math.PI * 2);
     c.fillStyle = `rgba(255, 255, 255, ${0.32 * opacite})`;
     c.fill();
+
+    c.restore();
   }
 }
 

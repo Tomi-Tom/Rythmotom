@@ -39,7 +39,8 @@ interface Props {
 export function Resultat({
   epreuve, difficulte, compte, precision, rang, record, ratees, duree, onRejouer, onAccueil,
 }: Props) {
-  const mention = toutParfait(compte)
+  const parfait = toutParfait(compte);
+  const mention = parfait
     ? 'Tout parfait'
     : sansFaute(compte)
       ? 'Sans faute'
@@ -49,7 +50,9 @@ export function Resultat({
 
   return (
     <div
-      className={`resultat resultat--${rang}`}
+      /* Le « tout parfait » sature le tube : c'est la seule fois de la partie
+         où le blanc l'emporte sur la couleur du morceau. */
+      className={`resultat resultat--${rang} ${parfait ? 'resultat--parfait' : ''}`.trim()}
       style={{ ['--teinte' as string]: couleurDe(epreuve) }}
     >
       <EcranFin
