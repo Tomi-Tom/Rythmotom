@@ -5,7 +5,7 @@
  * Trois instants par format — l'accueil, la partie en cours, le résultat — et
  * une partie qui va vraiment jusqu'à l'écran de fin : c'est la seule
  * vérification de ce dépôt qui fasse tourner le jeu dans un vrai navigateur,
- * avec sa boucle audio, son rendu canvas et ses animations. Les 254 tests
+ * avec sa boucle audio, son rendu canvas et ses animations. Les tests
  * unitaires montent des composants dans jsdom, où il n'y a ni `AudioContext`
  * qui avance ni `requestAnimationFrame` qui dessine : une partie peut y passer
  * verte et lever une exception dès la première frame réelle.
