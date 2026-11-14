@@ -28,6 +28,9 @@ const HORLOGERS = [
   // traitement, retranché de la position audio. L'heure reste celle du son ;
   // l'horloge de l'écran ne sert qu'à dater l'évènement, qui vit sur elle.
   'ecrans/Jeu.logique.ts',
+  // L'heure du **dessin** : l'heure audio prolongée entre deux paquets par
+  // l'horloge de l'écran. Elle ne sert jamais au jugement.
+  'lib/horloge.ts',
 ];
 
 function fichiers(dossier) {
