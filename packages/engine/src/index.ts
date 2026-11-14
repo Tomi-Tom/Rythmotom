@@ -9,8 +9,11 @@
  * Le client, lui, fait sonner et fait voir. Il ne décide de rien.
  */
 
-export { calibrer, corriger, median, SANS_CALIBRATION, ECART_ABERRANT, FRAPPES_MINIMUM } from './calibration.js';
-export type { Calibration } from './calibration.js';
+export {
+  calibrer, corriger, median, suivreLaSortie, SANS_CALIBRATION, ECART_ABERRANT, ECART_SORTIE,
+  FRAPPES_MINIMUM, DECALAGE_MIN, DECALAGE_MAX, REFUS,
+} from './calibration.js';
+export type { Calibration, Mesure, Refus, Suivi } from './calibration.js';
 
 export {
   ANTICIPATION_DEFAUT, ANTICIPATION_MAX, ANTICIPATION_MIN,
