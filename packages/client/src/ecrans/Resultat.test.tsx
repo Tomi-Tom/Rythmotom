@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { COMPTE_NEUF, REPERTOIRE, VERDICT, compter } from '@rythmotom/engine';
 
+import { ENREGISTREMENTS } from '../pistes/index.js';
 import { Resultat } from './Resultat.js';
 
 const compte = compter(COMPTE_NEUF, VERDICT.PARFAIT);
@@ -86,5 +87,21 @@ describe('le tout parfait', () => {
       />,
     );
     expect(container.querySelector('.resultat--parfait')).toBeNull();
+  });
+
+  it('crédite la bande jouée : auteur, source, licence, extrait', () => {
+    const piste = ENREGISTREMENTS.find((p) => p.id === 'space-jazz')!;
+    render(
+      <Resultat
+        epreuve={{ sorte: 'enregistrement', piste }}
+        difficulte="facile" compte={compte}
+        precision={1} rang="S" record={false}
+        ratees={[]} duree={100}
+        onRejouer={vi.fn()} onAccueil={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Kevin MacLeod' })).toHaveAttribute('href', expect.stringContaining('incompetech.com'));
+    expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toBeInTheDocument();
+    expect(screen.getByText(/extrait de 100 s, réencodé/)).toBeInTheDocument();
   });
 });

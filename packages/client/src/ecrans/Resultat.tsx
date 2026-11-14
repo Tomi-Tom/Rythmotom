@@ -31,6 +31,7 @@ import { Cloches, Decor, Scene, useGeometrie } from '../clocher/Scene.js';
 import { sansUneFausseNote } from '../clocher/retour.js';
 import { Volee } from '../clocher/Volee.js';
 import { titreDe, type Epreuve } from '../lib/epreuve.js';
+import { creditDe } from '../pistes/credits.js';
 
 interface Props {
   readonly epreuve: Epreuve;
@@ -52,6 +53,8 @@ export function Resultat({
   const g = useGeometrie();
   const registre = useRef<HTMLDivElement>(null);
   const parfait = sansUneFausseNote(compte);
+  // La bande jouée est créditée ici aussi : c'est l'écran qu'on partage.
+  const credit = epreuve.sorte === 'enregistrement' ? creditDe(epreuve.piste.id) : undefined;
 
   // Entrée rejoue : le premier bouton du cadre commun prend le focus.
   useEffect(() => {
@@ -103,6 +106,13 @@ export function Resultat({
           )}
           {compte.vide > 0 && <div><dt>Dans le vide</dt><dd>{compte.vide}</dd></div>}
         </dl>
+        {credit !== undefined && (
+          <p className="resultat__credit">
+            Bande&nbsp;: «&nbsp;{credit.titre}&nbsp;», <a href={credit.source} target="_blank" rel="noopener noreferrer">{credit.auteur}</a>
+            {' '}({credit.ou}) · <a href={credit.licence.url} target="_blank" rel="noopener noreferrer">{credit.licence.nom}</a>
+            {' · '}{credit.modification}
+          </p>
+        )}
       </EcranFin>
       </div>
     </div>

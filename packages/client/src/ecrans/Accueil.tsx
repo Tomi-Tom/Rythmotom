@@ -51,6 +51,7 @@ import type { Importe } from '../lib/import.js';
 import { filtrer } from '../lib/locales.js';
 import { NOMS, PALIERS, qualite, useQualite, type Choix } from '../lib/qualite/index.js';
 import type { Etiquette } from '../pistes/index.js';
+import type { Credit } from '../pistes/credits.js';
 import { IMAGE_MAX, IMAGE_MIN, IMAGE_PAS, cleRecord, type Reglages } from '../lib/reglages.js';
 
 /** Le partage avec la machine, en mots de carillonneur. */
@@ -103,6 +104,18 @@ export function Accueil({
   const g = useGeometrie();
   const [ouverte, setOuverte] = useState<Ouverte>(null);
   const [recherche, setRecherche] = useState('');
+  /*
+   * Les crédits morceau par morceau n'entrent pas dans le premier écran : ils
+   * arrivent quand on ouvre le registre, le seul endroit de l'accueil qui les
+   * montre.
+   */
+  const [credits, setCredits] = useState<Readonly<Record<string, Credit>> | null>(null);
+  useEffect(() => {
+    if (ouverte !== 'registre' || credits !== null) return undefined;
+    let vivant = true;
+    void import('../pistes/credits.js').then((m) => { if (vivant) setCredits(m.CREDITS); });
+    return () => { vivant = false; };
+  }, [ouverte, credits]);
   const clochesRef = useRef<(HTMLButtonElement | null)[]>([]);
   const trouvees = filtrer(locales, recherche);
   const record = reglages.records[cleRecord(idDe(epreuve), difficulte)];
@@ -179,6 +192,7 @@ export function Accueil({
   /** Une entrée du registre : une petite cloche et un titre. */
   const ligne = (e: Epreuve, retirer?: () => void) => {
     const elue = idDe(e) === idDe(epreuve);
+    const credit = credits?.[idDe(e)];
     return (
       <li key={idDe(e)} className="registre__ligne">
         <button
@@ -191,6 +205,14 @@ export function Accueil({
           <span className="registre__titre">{titreDe(e)}</span>
           <span className="registre__sous">{sousTitreDe(e)}</span>
         </button>
+        {credit !== undefined && (
+          <p className="registre__credit">
+            <a href={credit.source} target="_blank" rel="noopener noreferrer">{credit.auteur}</a>
+            {' · '}
+            <a href={credit.licence.url} target="_blank" rel="noopener noreferrer">{credit.licence.nom}</a>
+            {` · ${credit.modification.replace(', réencodé', '')}`}
+          </p>
+        )}
         {retirer !== undefined && (
           <button
             type="button" className="registre__retirer" onClick={retirer}
@@ -394,7 +416,8 @@ export function Accueil({
         <Fenetre titre="Le registre des bandes" onFermer={fermer} className="fenetre--registre">
           <p className="fenetre__texte">
             Trente-sept enregistrements libres. On ne peut pas retirer une ligne d’un enregistrement&nbsp;:
-            ici, rater assourdit la musique.
+            ici, rater assourdit la musique. Sous chaque titre, son auteur, sa licence et la longueur de
+            l’extrait joué (réencodé)&nbsp;; le nom mène à la page d’origine.
           </p>
           <ul className="registre__liste">
             {ENREGISTREMENTS.map((p) => ligne(epreuveEnregistree(p)))}

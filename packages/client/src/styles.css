@@ -1544,7 +1544,32 @@ html:not([data-mouvement='reduit']) .pigeon .aile2 { animation: aile2 0.22s step
 
 .registre__ligne {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+}
+
+/* Le crédit du morceau : une ligne fine sous le titre, aligné sur lui. */
+.registre__credit {
+  flex-basis: 100%;
+  margin: -0.15em 0 0.35em;
+  padding-left: calc(2.2em + 0.5em);
+  font: 400 0.72em/1.3 var(--texte);
+  color: var(--parchemin-lo);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.registre__credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(240, 207, 134, 0.35);
+  text-underline-offset: 2px;
+}
+
+.registre__credit a:hover,
+.registre__credit a:focus-visible {
+  color: var(--parchemin);
 }
 
 .registre__air {
@@ -2139,6 +2164,18 @@ html[data-mouvement='reduit'] .registre-fin {
   border-radius: 3px;
   background: var(--vdg-clair);
   box-shadow: 0 0 0 2px #0e1d18;
+}
+
+/* Le crédit de la bande jouée, sous le détail : petit, mais entier. */
+.resultat__credit {
+  margin: 0.8em 0 0;
+  font: italic 400 0.78em/1.35 var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.resultat__credit a {
+  color: inherit;
+  text-underline-offset: 2px;
 }
 
 .resultat__detail {
