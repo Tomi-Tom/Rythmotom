@@ -626,6 +626,21 @@ html:not([data-mouvement='reduit']) .pigeon .aile2 { animation: aile2 0.22s step
 /* La pause passe devant les zones de frappe : ses boutons doivent répondre. */
 .jeu__centre--pause {
   z-index: 6;
+  /* Les languettes figées passent sous un voile : rien ne traverse le panneau. */
+  background: radial-gradient(ellipse 75% 60% at 50% 50%, rgba(14, 9, 5, 0.78) 0%, rgba(14, 9, 5, 0.6) 55%, rgba(14, 9, 5, 0) 100%);
+  animation: pause-voile 0.2s ease-out both;
+}
+
+@keyframes pause-voile {
+  from { opacity: 0; }
+}
+
+.jeu__centre--pause .jeu__attente {
+  background: rgba(20, 13, 8, 0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jeu__centre--pause { animation: none; }
 }
 
 .jeu__pause {
