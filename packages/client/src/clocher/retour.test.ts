@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { COMPTE_NEUF, VERDICT, compter, toutParfait } from '@rythmotom/engine';
 
-import { MOTS, SALVE, franchitSalve, sansUneFausseNote } from './retour.js';
+import { MOTS, SALVE, franchitSalve, sansUneFausseNote, sensDe } from './retour.js';
 
 describe('les mots du clocher', () => {
   it('nomme chaque verdict, sauf la frappe dans le vide', () => {
@@ -47,5 +47,22 @@ describe('sans une fausse note', () => {
 
   it('ignore les frappes dans le vide, qui ne sont pas des notes', () => {
     expect(sansUneFausseNote(jouer(VERDICT.PARFAIT, VERDICT.DANS_LE_VIDE))).toBe(true);
+  });
+});
+
+describe('sensDe — tôt ou tard, quand l’écart est net', () => {
+  it('ne dit rien d’une frappe parfaite ou presque', () => {
+    expect(sensDe(VERDICT.PARFAIT, 0.03)).toBe(null);
+    expect(sensDe(VERDICT.BIEN, 0.02)).toBe(null);
+    expect(sensDe(VERDICT.BIEN, -0.02)).toBe(null);
+  });
+  it('dit « tôt » quand la note était encore à venir, « tard » quand elle était passée', () => {
+    expect(sensDe(VERDICT.BIEN, 0.05)).toBe('tôt');
+    expect(sensDe(VERDICT.PASSABLE, -0.1)).toBe('tard');
+  });
+  it('se tait sur les tenues, les ratés et les frappes dans le vide', () => {
+    expect(sensDe(VERDICT.TENUE, 0.1)).toBe(null);
+    expect(sensDe(VERDICT.MANQUEE, 0.1)).toBe(null);
+    expect(sensDe(VERDICT.LACHEE, 0.1)).toBe(null);
   });
 });

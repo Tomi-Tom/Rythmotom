@@ -51,7 +51,7 @@ import type { Importe } from '../lib/import.js';
 import { filtrer } from '../lib/locales.js';
 import { NOMS, PALIERS, qualite, useQualite, type Choix } from '../lib/qualite/index.js';
 import type { Etiquette } from '../pistes/index.js';
-import { cleRecord, type Reglages } from '../lib/reglages.js';
+import { IMAGE_MAX, IMAGE_MIN, IMAGE_PAS, cleRecord, type Reglages } from '../lib/reglages.js';
 
 /** Le partage avec la machine, en mots de carillonneur. */
 const PARTAGE: Readonly<Record<Difficulte, { nom: string; part: string }>> = {
@@ -442,6 +442,24 @@ export function Accueil({
           <button type="button" className="fenetre__action" onClick={onCalibrer}>
             Latence&nbsp;: {cale ? `${Math.round(reglages.calibration.decalage * 1000)} ms` : 'à mesurer'}
           </button>
+          {/*
+            Le second réglage : l'œil. L'horloge règle le son et le jugement ;
+            celui-ci avance ou retarde les seules languettes, pour un écran
+            qui affiche en retard. Le jugement n'en sait rien.
+          */}
+          <label className="potard">
+            <span className="potard__nom">Image</span>
+            <input
+              type="range" min={IMAGE_MIN} max={IMAGE_MAX} step={IMAGE_PAS} value={reglages.image}
+              onChange={(e) => onReglage({ image: Number(e.target.value) })}
+              aria-describedby="aide-image"
+            />
+            <output>{reglages.image > 0 ? '+' : ''}{reglages.image} ms</output>
+          </label>
+          <p className="potard__aide" id="aide-image">
+            Si le verdict dit souvent «&nbsp;tard&nbsp;» alors que vous suivez les languettes des yeux,
+            avancez-les (+). S’il dit «&nbsp;tôt&nbsp;», retardez-les (−). Le son n’est pas touché.
+          </p>
           {/*
             Les crédits, en toutes lettres : la contrepartie des licences CC-BY.
             Les CC0 y figurent aussi — on ne prend pas le travail de quelqu'un

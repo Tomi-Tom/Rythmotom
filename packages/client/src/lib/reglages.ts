@@ -37,6 +37,14 @@ export interface Trace {
 export interface Reglages {
   readonly calibration: Calibration;
   readonly anticipation: number;
+  /**
+   * Le réglage « image », en millisecondes, de −60 à +60 : l'avance donnée au
+   * **dessin** seul. L'horloge (la calibration) règle l'oreille et le
+   * jugement ; celui-ci règle l'œil — un écran qui affiche avec une ou deux
+   * images de retard fait passer les languettes trop tard sur la traverse.
+   * Positif : les languettes arrivent plus tôt. Le jugement n'en sait rien.
+   */
+  readonly image: number;
   /** Meilleur passage par morceau et difficulté, sous la clé `id/difficulte`. */
   readonly records: Readonly<Record<string, Trace>>;
 }
@@ -44,8 +52,14 @@ export interface Reglages {
 export const REGLAGES_DEFAUT: Reglages = {
   calibration: SANS_CALIBRATION,
   anticipation: ANTICIPATION_DEFAUT,
+  image: 0,
   records: {},
 };
+
+/** Les bornes et le pas du réglage « image », en millisecondes. */
+export const IMAGE_MIN = -60;
+export const IMAGE_MAX = 60;
+export const IMAGE_PAS = 5;
 
 const nombre = (v: unknown, defaut: number, min: number, max: number): number =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : defaut;
@@ -68,6 +82,7 @@ export function lireReglages(): Reglages {
           ? { sortie: c.sortie } : {}),
       },
       anticipation: nombre(r.anticipation, ANTICIPATION_DEFAUT, ANTICIPATION_MIN, ANTICIPATION_MAX),
+      image: nombre(r.image, 0, IMAGE_MIN, IMAGE_MAX),
       records: typeof r.records === 'object' && r.records !== null ? r.records : {},
     };
   } catch {

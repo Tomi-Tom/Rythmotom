@@ -207,6 +207,7 @@ export function App() {
           difficulte={difficulte}
           calibration={reglages.calibration}
           anticipation={reglages.anticipation}
+          image={reglages.image}
           volume={volume}
           onFini={finDeJeu}
           onQuitter={() => setEcran('accueil')}

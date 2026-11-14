@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { VERDICT, jugerQueue } from '@rythmotom/engine';
 
-import { attente, clorreLesTenues, voieDe } from './Jeu.logique.js';
+import { attente, clorreLesTenues, tenuesHorsCompte, voieDe } from './Jeu.logique.js';
 
 describe('clorreLesTenues', () => {
   it('juge une tenue encore en cours au générique comme TENUE si elle est allée assez loin', () => {
@@ -47,5 +47,13 @@ describe('voieDe — la position sur le clavier d’abord', () => {
   it('retombe sur ev.key quand le code manque', () => {
     expect(voieDe({ code: '', key: 'f' })).toBe(1);
     expect(voieDe({ code: 'KeyA', key: 'a' })).toBeUndefined();
+  });
+});
+
+describe('tenuesHorsCompte — la pause ne juge pas les cordes en cours', () => {
+  it('rend les tenues en cours, sans verdict', () => {
+    const t = [null, { indice: 4, fin: 3 }, null, { indice: 7, fin: 5 }];
+    expect(tenuesHorsCompte(t)).toEqual([{ indice: 4, fin: 3 }, { indice: 7, fin: 5 }]);
+    expect(tenuesHorsCompte([null, null, null, null])).toEqual([]);
   });
 });

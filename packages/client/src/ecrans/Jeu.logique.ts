@@ -26,6 +26,18 @@ export function clorreLesTenues(
   return clotures;
 }
 
+/**
+ * Les tenues à sortir du compte quand la partie se met en pause.
+ *
+ * Rend celles qui étaient en cours (pour couper leur son) ; l'appelant vide
+ * ensuite les voies. Rien n'est jugé : ni tenue, ni lâchée.
+ */
+export function tenuesHorsCompte<T extends TenueEnCours>(
+  tenues: readonly (T | null)[],
+): readonly T[] {
+  return tenues.filter((t): t is T => t !== null);
+}
+
 /** Les touches : D F J K, ou les flèches. */
 export const TOUCHES: Readonly<Record<string, number>> = {
   d: 0, f: 1, j: 2, k: 3, D: 0, F: 1, J: 2, K: 3,

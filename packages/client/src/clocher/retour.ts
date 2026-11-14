@@ -22,7 +22,7 @@
  * traverse. La salve de cinquante éclaire le décor de part et d'autre des
  * couloirs, sans jamais les recouvrir.
  */
-import { MULTIPLICATEUR_MAX, SERIE_PAR_CRAN, VERDICT, toutParfait, type Compte, type Verdict } from '@rythmotom/engine';
+import { FENETRE, MULTIPLICATEUR_MAX, SERIE_PAR_CRAN, VERDICT, toutParfait, type Compte, type Verdict } from '@rythmotom/engine';
 
 import { balancer } from './Cloche.js';
 import type { Geometrie } from './geometrie.js';
@@ -45,6 +45,20 @@ export const MOTS: Readonly<Record<Verdict, string>> = {
   [VERDICT.LACHEE]: 'Lâché',
   [VERDICT.DANS_LE_VIDE]: '',
 };
+
+/**
+ * « Tôt » ou « tard », sous le verdict, quand l'écart est net.
+ *
+ * `ecart` est l'instant de la note moins celui de la frappe : positif, la
+ * note était encore à venir. On ne le dit que d'une frappe réussie qui n'est
+ * pas parfaite (au-delà de la fenêtre « parfait ») : c'est là que l'indication
+ * aide à se régler, et c'est assez rare pour rester discret.
+ */
+export function sensDe(v: Verdict, ecart: number): 'tôt' | 'tard' | null {
+  if (v !== VERDICT.PARFAIT && v !== VERDICT.BIEN && v !== VERDICT.PASSABLE) return null;
+  if (Math.abs(ecart) <= FENETRE.PARFAIT) return null;
+  return ecart > 0 ? 'tôt' : 'tard';
+}
 
 /** Tous les combien la série déclenche une volée. */
 export const SALVE = 50;
@@ -85,7 +99,8 @@ interface Particule {
 
 export interface Retour {
   enfoncer(voie: number, bas: boolean): void;
-  verdict(voie: number, v: Verdict): void;
+  /** `ecart` : instant de la note moins instant de la frappe, pour « tôt / tard ». */
+  verdict(voie: number, v: Verdict, ecart?: number): void;
   compte(apres: Compte, avant: Compte): void;
   /** À chaque image de la boucle : les éclats retombent. */
   image(dt: number): void;
@@ -130,11 +145,19 @@ export function creerRetour(el: Elements, g: Geometrie, resolution: number): Ret
     }
   }
 
-  function montrer(voie: number, v: Verdict): void {
+  function montrer(voie: number, v: Verdict, ecart: number | undefined): void {
     const p = el.verdicts[voie] ?? null;
     if (!peutAnimer(p)) return;
     encours[voie]?.cancel();
     p.textContent = MOTS[v];
+    // « tôt » ou « tard », en petit sous le mot, quand l'écart est net.
+    const sens = ecart === undefined ? null : sensDe(v, ecart);
+    if (sens !== null) {
+      const petit = document.createElement('small');
+      petit.className = 'verdict__sens';
+      petit.textContent = sens;
+      p.appendChild(petit);
+    }
     p.className = `verdict verdict--${MOTS_DE_REUSSITE === 2 && v === VERDICT.PASSABLE ? VERDICT.BIEN : v}`;
     // Lisible dès la première image : le mot arrive grossi, jamais en fondu
     // depuis zéro. Il vit sous la traverse, hors du chemin des languettes,
@@ -186,12 +209,12 @@ export function creerRetour(el: Elements, g: Geometrie, resolution: number): Ret
     enfoncer(voie, bas) {
       el.touches[voie]?.classList.toggle('touche--bas', bas);
     },
-    verdict(voie, v) {
+    verdict(voie, v, ecart) {
       if (v === VERDICT.DANS_LE_VIDE) {
         flash(voie, false, 0.25, 160);
         return;
       }
-      montrer(voie, v);
+      montrer(voie, v, ecart);
       const reduit = lireReduit();
       if (v === VERDICT.PARFAIT || v === VERDICT.BIEN || v === VERDICT.PASSABLE) {
         flash(voie, false, v === VERDICT.PARFAIT ? 1 : 0.6, 260);

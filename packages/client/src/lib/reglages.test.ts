@@ -134,3 +134,24 @@ describe('la sortie audio rangée avec le réglage', () => {
     expect(lireReglages().calibration.sortie).toBeUndefined();
   });
 });
+
+describe('le réglage « image »', () => {
+  it('vaut 0 par défaut, et 0 sur un ancien réglage qui ne le connaissait pas', () => {
+    poser(null);
+    expect(lireReglages().image).toBe(0);
+    poser(JSON.stringify({ anticipation: ANTICIPATION_DEFAUT }));
+    expect(lireReglages().image).toBe(0);
+  });
+  it('se relit, en millisecondes, entre −60 et +60', () => {
+    poser(JSON.stringify({ image: 25 }));
+    expect(lireReglages().image).toBe(25);
+    poser(JSON.stringify({ image: -60 }));
+    expect(lireReglages().image).toBe(-60);
+  });
+  it('refuse une valeur hors bornes ou illisible', () => {
+    poser(JSON.stringify({ image: 400 }));
+    expect(lireReglages().image).toBe(0);
+    poser(JSON.stringify({ image: 'tard' }));
+    expect(lireReglages().image).toBe(0);
+  });
+});

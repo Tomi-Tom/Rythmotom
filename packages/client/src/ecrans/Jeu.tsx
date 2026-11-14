@@ -12,6 +12,10 @@
  * Un tap est jugé sur la position lue **dans le gestionnaire d'évènement**, au
  * plus près du geste.
  *
+ * Le dessin, lui, lit l'heure audio **lissée** (`lib/horloge.ts`) : l'heure
+ * brute avance par paquets de 10,7 ms, ce qui faisait sautiller les
+ * languettes à grande vitesse. Le lissage ne touche jamais au jugement.
+ *
  * ─── LE RETOUR PART DU GESTIONNAIRE, PAS DE REACT ───────────────────────────
  *
  * La touche s'enfonce, le verdict s'écrit sur son couloir, la cloche balance,
@@ -47,11 +51,12 @@ import {
   dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
   type Epreuve, type Meneur,
 } from '../lib/epreuve.js';
+import { creerHorlogeLissee } from '../lib/horloge.js';
 import { useQualite } from '../lib/qualite/index.js';
 import {
   affaissementDe, creerSprites, dessiner, intensiteRespirationDe, type Cicatrice, type Sprites,
 } from '../rendu/piste.js';
-import { attente, clorreLesTenues, voieDe } from './Jeu.logique.js';
+import { attente, clorreLesTenues, tenuesHorsCompte, voieDe } from './Jeu.logique.js';
 
 /** Combien de temps on laisse tourner après la dernière note. */
 const QUEUE = 1.6;
@@ -89,6 +94,8 @@ interface Props {
   readonly difficulte: Difficulte;
   readonly calibration: Calibration;
   readonly anticipation: number;
+  /** Le réglage « image », en millisecondes : l'avance donnée au seul dessin. */
+  readonly image?: number;
   readonly volume: number;
   readonly onFini: (r: Resultat) => void;
   readonly onQuitter: () => void;
@@ -101,8 +108,8 @@ interface Props {
 const quatre = <T,>(): (T | null)[] => [null, null, null, null];
 
 export function Jeu({
-  epreuve, difficulte, calibration: calibrationRangee, anticipation, volume, onFini, onQuitter, onAnticipation,
-  onCalibration,
+  epreuve, difficulte, calibration: calibrationRangee, anticipation, image = 0, volume, onFini, onQuitter,
+  onAnticipation, onCalibration,
 }: Props) {
   /*
    * Le réglage en vigueur : celui qu'on a rangé, ajusté au montage si la
@@ -111,8 +118,11 @@ export function Jeu({
    */
   const calibrationRef = useRef(calibrationRangee);
   const [avis, setAvis] = useState<string | null>(null);
-  /** La partie est suspendue (onglet caché) ou reprend : le chiffre du décompte, ou rien. */
-  const [pause, setPause] = useState<string | null>(null);
+  /**
+   * La partie est suspendue : par l'onglet caché, par Échap, ou elle reprend
+   * (le chiffre du décompte). `null` : on joue.
+   */
+  const [pause, setPause] = useState<'onglet' | 'echap' | '3' | '2' | '1' | null>(null);
   const g = useGeometrie();
   const { palier } = useQualite();
 
@@ -154,6 +164,8 @@ export function Jeu({
 
   const etat = useRef({
     anticipation,
+    /** Le réglage « image », en secondes. */
+    image: image / 1000,
     meneur: null as Meneur | null,
     notes: [] as readonly NoteDeVoie[],
     jugees: new Set<number>(),
@@ -181,6 +193,7 @@ export function Jeu({
 
   // La boucle lit cette référence à chaque image ; l'état sert à l'affichage.
   etat.current.anticipation = vue;
+  etat.current.image = image / 1000;
 
   // ─── Le retour et les sprites suivent la taille de l'écran ────────────────
   const d = densite(palier);
@@ -198,13 +211,13 @@ export function Jeu({
   }, [g, d]);
 
   /** Applique un verdict au compte, et le montre tout de suite. */
-  const compterEtMontrer = (voie: number, verdict: (typeof VERDICT)[keyof typeof VERDICT]) => {
+  const compterEtMontrer = (voie: number, verdict: (typeof VERDICT)[keyof typeof VERDICT], ecart?: number) => {
     const e = etat.current;
     const avant = e.compte;
     e.compte = compter(avant, verdict);
     sonnerLaCassure(avant.serie, e.compte.serie);
     const r = retourRef.current;
-    r?.verdict(voie, verdict);
+    r?.verdict(voie, verdict, ecart);
     r?.compte(e.compte, avant);
   };
 
@@ -226,11 +239,12 @@ export function Jeu({
     const note = e.notes[cible];
     if (note === undefined) return;
 
-    const verdict = juger(note.instant - instant);
+    const ecart = note.instant - instant;
+    const verdict = juger(ecart);
     e.jugees.add(cible);
     const voix = meneur.frapper(note);
     if (note.tenue) e.tenues[voie] = { indice: cible, fin: note.fin, voix };
-    compterEtMontrer(voie, verdict);
+    compterEtMontrer(voie, verdict, ecart);
 
     // Huit millisecondes : assez pour sentir que le geste a été pris.
     navigator.vibrate?.(8);
@@ -241,7 +255,9 @@ export function Jeu({
   const relacher = useCallback((voie: number, quand?: number) => {
     const e = etat.current;
     const tenue = e.tenues[voie];
-    if (tenue === undefined || tenue === null || e.meneur === null) return;
+    // En pause, plus aucune tenue n'est en cours (voir `suspendre`) : un doigt
+    // qui se lève pendant le décompte ne juge rien.
+    if (tenue === undefined || tenue === null || e.meneur === null || e.suspendu) return;
     e.tenues[voie] = null;
 
     const brut = e.meneur.position() - attente(quand);
@@ -274,6 +290,7 @@ export function Jeu({
 
     const ctx = new AudioCtor();
     const meneur = meneurDe(ctx, epreuve, difficulte);
+    const horloge = creerHorlogeLissee(ctx);
     meneur.reglerVolume(volume);
     calibrationRef.current = calibrationRangee;
 
@@ -299,24 +316,32 @@ export function Jeu({
      * jouer une partie juste pour mesurer le rendu et capturer la fin parfaite ;
      * sans le paramètre, rien n'est exposé.
      */
-    if (new URLSearchParams(window.location.search).has('banc')) {
-      (window as unknown as { __banc?: unknown }).__banc = {
+    const banc = new URLSearchParams(window.location.search).has('banc')
+      ? {
         position: () => meneur.position(),
         notes: () => e.notes,
         corriger: (t: number) => corriger(t, calibrationRef.current),
-      };
-    }
+        compte: () => e.compte,
+        /** Les dernières images : heure de l'écran, position brute et dessinée, px/s. */
+        images: [] as { t: number; brute: number; dessin: number; sortie: number; pxs: number }[],
+      }
+      : null;
+    if (banc !== null) (window as unknown as { __banc?: unknown }).__banc = banc;
 
     let vivant = true;
     let image = 0;
     let avant: number | null = null;
     let angle = -1;
     let dernierTemps = -1;
+    /** La latence de sortie, suivie en douceur (voir la boucle). */
+    let sortie: number | null = null;
 
     void meneur.preparer()
       .then(async (notes) => {
         e.notes = notes;
         await ctx.resume();
+        // Onglet caché pendant le chargement : la pause tient.
+        if (e.suspendu) await ctx.suspend();
       })
       .then(() => {
         if (!vivant) return;
@@ -352,6 +377,22 @@ export function Jeu({
       if (canvas === null || dessin === null) return;
 
       const position = meneur.position();
+      /*
+       * La position **dessinée** : l'heure lissée plutôt que les paquets de
+       * `currentTime`, moins la latence de sortie (les languettes passent la
+       * traverse quand le son sort du casque), plus le réglage « image ».
+       */
+      /*
+       * La latence de sortie bouge d'une lecture à l'autre (de quelques
+       * millisecondes) : prise brute, elle ferait sauter les languettes. On
+       * la suit doucement, sauf au premier relevé ou pour un vrai changement
+       * de sortie (un casque branché), où l'on saute.
+       */
+      const sortieLue = Math.min(0.5, Math.max(0, ctx.outputLatency || 0));
+      sortie = sortie === null || Math.abs(sortieLue - sortie) > 0.03
+        ? sortieLue
+        : sortie + (sortieLue - sortie) * 0.02;
+      const dessinee = position + (horloge.lire(t) - ctx.currentTime) - sortie + e.image;
 
       // Les notes dont la fenêtre s'est refermée sont perdues, et il faut le
       // dire au moment où cela devient vrai.
@@ -363,7 +404,7 @@ export function Jeu({
           e.ratees.add(i);
           const note = e.notes[i];
           if (note !== undefined) {
-            e.cicatrices.push({ voie: note.voie, quand: position - Math.min(0.5, Math.max(0, ctx.outputLatency || 0)) });
+            e.cicatrices.push({ voie: note.voie, quand: dessinee });
             compterEtMontrer(note.voie, VERDICT.MANQUEE);
           }
         }
@@ -385,17 +426,19 @@ export function Jeu({
       const tenues = new Set<number>();
       for (const tn of e.tenues) if (tn !== null) tenues.add(tn.indice);
 
-      // Les languettes passent la traverse quand le son sort du casque, pas
-      // quand il part vers la carte son : on dessine à la position entendue.
-      const sortie = Math.min(0.5, Math.max(0, ctx.outputLatency || 0));
-      const entendue = position - sortie;
-
+      if (banc !== null && position > 0) {
+        if (banc.images.length > 4000) banc.images.splice(0, 1000);
+        banc.images.push({
+          t, brute: position - sortieLue, dessin: dessinee, sortie: sortieLue,
+          pxs: ((geo.ligne - geo.haut) * geo.echelle) / e.anticipation,
+        });
+      }
       const x0 = (geo.voies[0] as number) - geo.largeurVoie / 2;
       const largeur = geo.largeurVoie * 4;
       const c2d = preparer(canvas, largeur, geo.hauteur, dessin.resolution);
       if (c2d === null) return;
       dessiner(c2d, {
-        g: geo, x0, position: entendue, anticipation: e.anticipation,
+        g: geo, x0, position: dessinee, anticipation: e.anticipation,
         notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
         tenues, cicatrices: e.cicatrices, sprites: dessin.sprites,
         reduit: document.documentElement.dataset.mouvement === 'reduit',
@@ -516,48 +559,73 @@ export function Jeu({
     onAnticipation(a);
   }, [onAnticipation]);
 
-  // ─── L'onglet caché met la partie en pause ────────────────────────────────
+  // ─── La pause : l'onglet caché, ou Échap ──────────────────────────────────
   /*
    * Le temps du jeu est celui du son : suspendre le contexte audio arrête
-   * tout, la musique, les languettes et le jugement. Au retour, la cloche
-   * reprend après trois temps, pour qu'on ait retrouvé ses doigts.
+   * tout, la musique, les languettes et le jugement. On reprend après trois
+   * temps, pour qu'on ait retrouvé ses doigts.
+   *
+   * Une corde tenue au moment de la pause **sort du compte** : sa frappe
+   * reste jugée, mais sa queue n'est ni tenue ni lâchée. Pendant que l'onglet
+   * est caché, le navigateur ne dit plus rien du clavier ; au retour, on ne
+   * sait pas si le doigt est resté posé. Toute réponse serait une
+   * supposition, et la seule qui ne punisse ni n'avantage personne est de ne
+   * pas juger.
    */
+  const minuteursRef = useRef<number[]>([]);
+  const effacerMinuteurs = () => {
+    minuteursRef.current.forEach((m) => window.clearTimeout(m));
+    minuteursRef.current = [];
+  };
+
+  const suspendre = useCallback((raison: 'onglet' | 'echap') => {
+    const e = etat.current;
+    const ctx = e.ctx;
+    if (ctx === null || e.meneur === null || e.fini) return;
+    effacerMinuteurs();
+    if (!e.suspendu) {
+      e.suspendu = true;
+      void ctx.suspend();
+      for (const { voix } of tenuesHorsCompte(e.tenues)) voix?.relacher(ctx.currentTime);
+      e.tenues = [null, null, null, null];
+      for (let v = 0; v < 4; v += 1) if (e.enfoncees[v]) enfoncer(v, false);
+    }
+    setPause(raison);
+  }, [enfoncer]);
+
+  const reprendre = useCallback(() => {
+    const e = etat.current;
+    const ctx = e.ctx;
+    if (ctx === null || !e.suspendu || e.fini) return;
+    effacerMinuteurs();
+    (['3', '2', '1'] as const).forEach((n, i) => {
+      minuteursRef.current.push(window.setTimeout(() => setPause(n), i * 650));
+    });
+    minuteursRef.current.push(window.setTimeout(() => {
+      e.suspendu = false;
+      void ctx.resume();
+      setPause(null);
+    }, 3 * 650));
+  }, []);
+
+  const pauseRef = useRef(pause);
+  pauseRef.current = pause;
+  const etapeRef = useRef(etape);
+  etapeRef.current = etape;
+
   useEffect(() => {
-    let minuteurs: number[] = [];
-    const effacer = () => { minuteurs.forEach((m) => window.clearTimeout(m)); minuteurs = []; };
     const surVisibilite = () => {
-      const e = etat.current;
-      const ctx = e.ctx;
-      if (ctx === null || e.meneur === null || e.fini) return;
-      if (document.hidden) {
-        effacer();
-        if (!e.suspendu) {
-          e.suspendu = true;
-          void ctx.suspend();
-          for (let v = 0; v < 4; v += 1) {
-            if (e.enfoncees[v]) { enfoncer(v, false); relacher(v); }
-          }
-        }
-        setPause('pause');
-        return;
-      }
-      if (!e.suspendu) return;
-      effacer();
-      ['3', '2', '1'].forEach((n, i) => {
-        minuteurs.push(window.setTimeout(() => setPause(n), i * 650));
-      });
-      minuteurs.push(window.setTimeout(() => {
-        e.suspendu = false;
-        void ctx.resume();
-        setPause(null);
-      }, 3 * 650));
+      if (document.hidden) { suspendre('onglet'); return; }
+      // Revenu à l'onglet : on reprend tout seul, sauf si l'on avait mis en
+      // pause soi-même avant de partir.
+      if (pauseRef.current === 'onglet') reprendre();
     };
     document.addEventListener('visibilitychange', surVisibilite);
     return () => {
-      effacer();
+      effacerMinuteurs();
       document.removeEventListener('visibilitychange', surVisibilite);
     };
-  }, [enfoncer, relacher]);
+  }, [suspendre, reprendre]);
 
   // L'avis d'une sortie changée s'efface tout seul.
   useEffect(() => {
@@ -569,7 +637,25 @@ export function Jeu({
   // ─── Le clavier ────────────────────────────────────────────────────────────
   useEffect(() => {
     const bas = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') { onQuitter(); return; }
+      const e = etat.current;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        // Échap ne quitte plus d'un coup : il ouvre la pause, qui propose de
+        // quitter. Avant que la cloche ne sonne, il n'y a rien à suspendre.
+        if (e.ctx === null || e.ctx.state === 'closed' || e.fini || etapeRef.current !== 'pret') {
+          onQuitter();
+          return;
+        }
+        if (pauseRef.current === null) suspendre('echap');
+        else if (pauseRef.current === 'echap' || pauseRef.current === 'onglet') reprendre();
+        else suspendre('echap'); // pendant le décompte : on revient à la pause
+        return;
+      }
+      if (pauseRef.current === 'echap' || pauseRef.current === 'onglet') {
+        if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); reprendre(); return; }
+        if (ev.key === 'q' || ev.key === 'Q') { ev.preventDefault(); onQuitter(); return; }
+        return;
+      }
       // La vitesse : les flèches servent déjà aux quatre voies, donc `-` et `+`.
       if (ev.key === '-' || ev.key === '[') { changerVitesse(-1); return; }
       if (ev.key === '+' || ev.key === '=' || ev.key === ']') { changerVitesse(1); return; }
@@ -594,7 +680,7 @@ export function Jeu({
       window.removeEventListener('keydown', bas);
       window.removeEventListener('keyup', haut);
     };
-  }, [frapper, relacher, enfoncer, onQuitter, changerVitesse]);
+  }, [frapper, relacher, enfoncer, onQuitter, changerVitesse, suspendre, reprendre]);
 
   const x0 = (g.voies[0] as number) - g.largeurVoie / 2;
   const k = g.k;
@@ -702,16 +788,30 @@ export function Jeu({
         />
 
         <div
-          className="jeu__centre"
+          className={`jeu__centre ${pause !== null ? 'jeu__centre--pause' : ''}`.trim()}
           style={{ left: x0, width: g.largeurVoie * 4, top: g.haut, height: g.ligne - g.haut - 140 * k }}
         >
           {panne === null && etape === 'pret' && <Decompte battement={battement} total={BATTEMENTS} />}
           {panne !== null && <p className="jeu__attente jeu__attente--panne">{panne}</p>}
           {panne === null && etape === 'chargement' && <p className="jeu__attente">On accorde les cloches…</p>}
           {pause !== null && (
-            <p className="jeu__attente jeu__attente--pause" role="status">
-              {pause === 'pause' ? 'La cloche attend votre retour' : `La cloche reprend… ${pause}`}
-            </p>
+            <div className="jeu__pause" role="dialog" aria-label="Pause">
+              <p className="jeu__attente jeu__attente--pause" role="status">
+                {pause === 'onglet' && 'La cloche attend votre retour'}
+                {pause === 'echap' && 'La cloche se tait'}
+                {pause !== 'onglet' && pause !== 'echap' && `La cloche reprend… ${pause}`}
+              </p>
+              {(pause === 'onglet' || pause === 'echap') && (
+                <p className="jeu__pause-choix">
+                  <button type="button" className="jeu__pause-bouton" onClick={reprendre} autoFocus>
+                    Reprendre <kbd>Espace</kbd>
+                  </button>
+                  <button type="button" className="jeu__pause-bouton jeu__pause-bouton--quitter" onClick={onQuitter}>
+                    Quitter <kbd>Q</kbd>
+                  </button>
+                </p>
+              )}
+            </div>
           )}
           {avis !== null && <p className="jeu__attente jeu__attente--avis" role="status">{avis}</p>}
         </div>
@@ -722,10 +822,11 @@ export function Jeu({
         />
 
         <button
-          type="button" className="jeu__sortie" onClick={onQuitter}
+          type="button" className="jeu__sortie"
+          onClick={() => (etat.current.ctx !== null && etape === 'pret' ? suspendre('echap') : onQuitter())}
           style={portrait ? { left: 30, top: g.hauteur - 150 } : { left: g.ox + 24, top: g.oy + 1080 - 70 }}
         >
-          ← Quitter <kbd>Échap</kbd>
+          Pause <kbd>Échap</kbd>
         </button>
       </Scene>
       <BoutonSon className="jeu__son" />
