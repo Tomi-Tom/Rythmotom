@@ -1901,13 +1901,23 @@ html[data-palier='bas'] .resultat__piste {
     rgba(255, 225, 170, 0.1) 70px 150px, rgba(255, 220, 160, 0) 150px 240px);
 }
 
-.volee__cloche {
+.volee__place {
   position: absolute;
   left: 980px;
   top: -40px;
   width: 760px;
   transform-origin: 50% 0;
+}
+
+.volee__cloche {
+  width: 100%;
+  transform-origin: 50% 0;
   will-change: transform;
+}
+
+/* Mouvement réduit : la cloche est d'emblée à sa place de fin. */
+html[data-mouvement='reduit'] .scene--paysage .volee__place {
+  transform: translateX(-470px) scale(0.72);
 }
 
 .volee__pigeons {
@@ -1936,7 +1946,7 @@ html[data-palier='bas'] .resultat__piste {
   text-shadow: 0 2px 6px #000a;
 }
 
-.scene--portrait .volee__cloche {
+.scene--portrait .volee__place {
   left: 290px;
   top: 0;
   width: 500px;
@@ -1983,7 +1993,8 @@ html[data-palier='bas'] .resultat__piste {
   top: max(12px, calc(110 * var(--u)));
   translate: none;
   width: min(calc(100vw - 24px), max(340px, calc(600 * var(--u))));
-  animation-delay: 2.6s;
+  /* Après que la cloche a glissé vers le milieu (Volee.tsx, 2,2 s + 0,95 s). */
+  animation-delay: 2.9s;
 }
 
 @keyframes registre-arrive {

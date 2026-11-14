@@ -11,7 +11,8 @@
  * image, et Entrée rejoue sans attendre la fin du spectacle.
  *
  * En mouvement réduit, on montre directement l'état final : la cloche au
- * repos, le titre en place, pas un pigeon.
+ * repos (déjà à sa place de fin, à côté du registre), le titre en place, pas
+ * un pigeon.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -31,6 +32,7 @@ interface Props {
 export function Volee({ g, titre, total }: Props) {
   const ciel = useRef<HTMLCanvasElement>(null);
   const cloche = useRef<HTMLDivElement>(null);
+  const place = useRef<HTMLDivElement>(null);
   const titreRef = useRef<HTMLHeadingElement>(null);
   const raisRef = useRef<HTMLDivElement>(null);
   const pigeons = useRef<HTMLDivElement>(null);
@@ -62,6 +64,18 @@ export function Volee({ g, titre, total }: Props) {
       { transform: 'scale(.97)', opacity: 1, offset: 0.6 },
       { transform: 'scale(1)', opacity: 1 },
     ], { duration: 520, delay: 180, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    /*
+     * Le registre se pose à droite au bout de quelques secondes, là où la
+     * cloche balance : avant qu'il n'arrive, elle glisse vers le milieu et
+     * recule d'un pas (un peu plus petite), pour que le nom gravé reste lu.
+     * Le mouvement part doux et se pose avec un léger rebond.
+     */
+    if (g.mode === 'paysage') {
+      place.current?.animate([
+        { transform: 'none' },
+        { transform: 'translateX(-470px) scale(.72)' },
+      ], { duration: 950, delay: 2200, easing: 'cubic-bezier(.34,.9,.3,1.06)', fill: 'forwards' });
+    }
     raisRef.current?.animate([{ transform: 'translateX(-80px)', opacity: 0.4 }, { transform: 'translateX(40px)', opacity: 1 }],
       { duration: 3000, easing: 'ease-out', fill: 'forwards' });
     if (pigeons.current !== null) envol(pigeons.current, palier === 'bas' ? 6 : 14, g, 'large');
@@ -75,8 +89,10 @@ export function Volee({ g, titre, total }: Props) {
         <canvas ref={ciel} className="volee__ciel" style={{ width: g.largeur, height: g.hauteur }} aria-hidden="true" />
         <div className="volee__rais" ref={raisRef} aria-hidden="true" />
         <Centre g={g}>
-          <div className="volee__cloche" ref={cloche} aria-hidden="true">
-            <DessinCloche graine={3} nom={titre.toUpperCase()} sous="sans une fausse note" />
+          <div className="volee__place" ref={place} aria-hidden="true">
+            <div className="volee__cloche" ref={cloche}>
+              <DessinCloche graine={3} nom={titre.toUpperCase()} sous="sans une fausse note" />
+            </div>
           </div>
           <div className="volee__pigeons" ref={pigeons} aria-hidden="true" />
           <h2 className="volee__titre" ref={titreRef}>À toute volée&nbsp;!</h2>

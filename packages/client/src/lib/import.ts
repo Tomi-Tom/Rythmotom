@@ -39,8 +39,23 @@ import type { Etiquette } from '../pistes/index.js';
  */
 const TAUX_ANALYSE = 22_050;
 
-/** Au-delà, on refuse : l'analyse prendrait une minute et la mémoire suivrait mal. */
+/** Au-delà, on refuse : l'analyse prendrait plusieurs minutes et la mémoire suivrait mal. */
 export const DUREE_MAX = 12 * 60;
+
+/** Le fichier n'a pas pu être décodé : on le dit, sans le message brut du navigateur. */
+export const MESSAGE_PAS_UN_SON =
+  'Ce fichier n’est pas un son que ce navigateur sait lire (format inconnu, ou fichier abîmé).';
+
+/** Le refus d'un fichier trop long, avec ses unités. */
+export const refusDeDuree = (secondes: number): string =>
+  `Ce fichier dure ${Math.round(secondes / 60)} minutes. Au-delà de ${DUREE_MAX / 60} minutes, `
+  + 'l’analyse prendrait plusieurs minutes et pourrait manquer de mémoire.';
+
+/** « lecture du spectre · 42 % » : l'étape, et où en est l'analyse quand on le sait. */
+export function libelleAvancement(etape: string, fraction?: number): string {
+  if (fraction === undefined || !Number.isFinite(fraction)) return etape;
+  return `${etape} · ${Math.round(Math.max(0, Math.min(1, fraction)) * 100)} %`;
+}
 
 /**
  * Les couleurs prêtées aux morceaux importés.
@@ -52,7 +67,8 @@ export const DUREE_MAX = 12 * 60;
 const COULEURS = ['#7cf59a', '#ffd166', '#6fd3ff', '#ff8fd0', '#c77dff', '#ff3b6b'];
 
 export interface Progression {
-  (etape: string): void;
+  /** `fraction` : la part de l'analyse faite, de 0 à 1, quand on la connaît. */
+  (etape: string, fraction?: number): void;
 }
 
 /**
@@ -145,14 +161,14 @@ export async function importer(
   const brut = await fichier.arrayBuffer();
   // `decodeAudioData` veut son propre tampon : on lui donne une copie, sinon
   // l'objet est détaché et l'URL de lecture ne peut plus rien lire.
-  const buffer = await ctx.decodeAudioData(brut.slice(0));
-
-  if (buffer.duration > DUREE_MAX) {
-    throw new Error(
-      `Ce fichier dure ${Math.round(buffer.duration / 60)} minutes. `
-      + `Au-delà de ${DUREE_MAX / 60}, l'analyse devient plus longue que le morceau.`,
-    );
+  let buffer: AudioBuffer;
+  try {
+    buffer = await ctx.decodeAudioData(brut.slice(0));
+  } catch {
+    throw new Error(MESSAGE_PAS_UN_SON);
   }
+
+  if (buffer.duration > DUREE_MAX) throw new Error(refusDeDuree(buffer.duration));
 
   /*
    * Avant d'analyser, demander si la carte existe déjà.
@@ -210,7 +226,7 @@ export async function importer(
 async function analyser(
   buffer: AudioBuffer, avancer: Progression,
 ): Promise<Extract<ReponseAnalyse, { sorte: 'fait' }>> {
-  avancer('rééchantillonnage');
+  avancer('rééchantillonnage', 0);
   const signal = await pourAnalyse(buffer);
 
   return new Promise<Extract<ReponseAnalyse, { sorte: 'fait' }>>(
@@ -219,7 +235,7 @@ async function analyser(
         type: 'module',
       });
       ouvrier.onmessage = (ev: MessageEvent<ReponseAnalyse>) => {
-        if (ev.data.sorte === 'avancement') { avancer(ev.data.etape); return; }
+        if (ev.data.sorte === 'avancement') { avancer(ev.data.etape, ev.data.fraction); return; }
         ouvrier.terminate();
         if (ev.data.sorte === 'echec') rejeter(new Error(ev.data.raison));
         else resoudre(ev.data);

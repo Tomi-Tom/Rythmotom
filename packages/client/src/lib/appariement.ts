@@ -65,6 +65,9 @@ interface CarteLivree {
 let index: Promise<readonly EntreeAppariement[]> | undefined;
 
 function chargerIndex(): Promise<readonly EntreeAppariement[]> {
+  // L'index d'appariement n'est fabriqué que sur la machine de développement
+  // (dossier ignoré par git) : en ligne, on ne le demande pas.
+  if (!import.meta.env.DEV) return Promise.resolve([]);
   index ??= (async () => {
     try {
       const reponse = await fetch(`${DOSSIER}/index.json`);

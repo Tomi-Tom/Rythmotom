@@ -29,7 +29,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { place } from '../lib/bibliotheque.js';
-import { importer, type Importe } from '../lib/import.js';
+import { importer, libelleAvancement, type Importe } from '../lib/import.js';
 
 interface Props {
   readonly onImporte: (i: Importe) => void;
@@ -69,8 +69,8 @@ export function Apport({ onImporte }: Props) {
       for (const [i, fichier] of fichiers.entries()) {
         const rang = fichiers.length > 1 ? `${i + 1}/${fichiers.length} · ` : '';
         try {
-          const resultat = await importer(fichier, ctx, (etape) => {
-            setEtat({ sorte: 'travail', etape: `${rang}${etape}` });
+          const resultat = await importer(fichier, ctx, (etape, fraction) => {
+            setEtat({ sorte: 'travail', etape: `${rang}${libelleAvancement(etape, fraction)}` });
           });
           onImporte(resultat);
         } catch (e) {

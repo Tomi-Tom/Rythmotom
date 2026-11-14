@@ -53,6 +53,9 @@ const PERSONNEL: Licence = {
  * parce qu'un fichier facultatif manque serait un mauvais échange.
  */
 export async function chargerLocales(): Promise<Etiquette[]> {
+  // Le répertoire personnel n'existe que sur la machine de développement :
+  // en ligne, la requête ne ferait que rendre un 404 dans la console.
+  if (!import.meta.env.DEV) return [];
   try {
     const reponse = await fetch(INDEX);
     if (!reponse.ok) return [];

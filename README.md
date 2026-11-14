@@ -84,13 +84,13 @@ démarre sans analyse, comme une bande du catalogue — on ne paie les huit
 secondes qu'une fois. C'est ce qui fait la différence entre essayer un morceau
 et se constituer un répertoire.
 
-Et pour les morceaux dont la carte a déjà été faite ici, on ne les paie **pas du
-tout** : le jeu livre 428 cartes analysées hors ligne, sans leur musique, et
-reconnaît le fichier que vous apportez à l'empreinte de son nom et à sa durée.
-Les deux moitiés se rejoignent sur votre appareil ; ni l'une ni l'autre ne
-suffit, et aucune ne voyage. L'index livré ne nomme rien — que des empreintes et
-des durées — parce que publier la table des matières de bandes-son commerciales
-n'apporterait rien au jeu. Le titre affiché vient de votre fichier.
+En développement, sur la machine de l'auteur, on peut aller plus loin : un index
+d'appariement (`packages/client/public/appariement/`, ignoré par git) fabriqué
+hors ligne par `scripts/cartes-appariees.mjs` permet de reconnaître un fichier
+apporté à l'empreinte de son nom et à sa durée, et de reprendre sa carte au lieu
+de l'analyser. **Cet index n'est pas livré** : sur le site en ligne, tout fichier
+apporté est analysé, et le jeu ne demande même pas l'index (ni le répertoire
+personnel de `cartes-locales/`) en dehors du serveur de développement.
 
 C'est dans `packages/engine/src/appariement.ts` (la reconnaissance, testée en
 Node) et `packages/client/src/lib/appariement.ts` (la recherche). Rien ne dépend

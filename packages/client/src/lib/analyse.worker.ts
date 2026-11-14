@@ -50,6 +50,8 @@ export interface DemandeAnalyse {
 export interface Avancement {
   readonly sorte: 'avancement';
   readonly etape: string;
+  /** La part de l'analyse faite, de 0 à 1 : de quoi afficher un pourcentage. */
+  readonly fraction: number;
 }
 
 export interface Resultat {
@@ -70,8 +72,14 @@ export interface Echec {
 
 export type ReponseAnalyse = Avancement | Resultat | Echec;
 
-const dire = (etape: string): void => {
-  const message: Avancement = { sorte: 'avancement', etape };
+/*
+ * Le pourcentage : chaque étape a sa part, mesurée sur un morceau d'une
+ * minute (spectre ≈ 45 %, attaques ≈ 25 %, grille ≈ 20 %, le reste ≈ 10 %).
+ * Les étapes à boucle (douze marges, deux grilles) avancent à l'intérieur de
+ * leur part. Ce n'est pas une horloge : c'est assez pour voir que ça avance.
+ */
+const dire = (etape: string, fraction: number): void => {
+  const message: Avancement = { sorte: 'avancement', etape, fraction };
   postMessage(message);
 };
 
@@ -80,18 +88,20 @@ onmessage = (ev: MessageEvent<DemandeAnalyse>) => {
   try {
     const duree = signal.length / taux;
 
-    dire('lecture du spectre');
+    dire('lecture du spectre', 0.05);
     const flux = fluxSpectral(signal, taux);
 
-    dire('recherche des attaques');
-    const tenter = (subdivision: number) => {
+    dire('recherche des attaques', 0.5);
+    const tenter = (subdivision: number, debut: number, part: number) => {
       // L'écart minimal suit un tempo supposé rapide : on ne connaît pas encore
       // celui du morceau, et trop serrer ici couperait les doubles-croches d'un
       // titre à 200.
       const ecartMin = dureeSubdivision(200, subdivision) * 0.9;
       let trouvees = detecterOnsets(flux, { marge: MARGES[0] as number, ecartMin });
       let meilleurEcart = Infinity;
-      for (const marge of MARGES) {
+      for (const [i, marge] of MARGES.entries()) {
+        dire(subdivision === SUBDIVISIONS[0] ? 'recherche des attaques' : 'calage de la grille',
+          debut + (part * i) / MARGES.length);
         const essai = detecterOnsets(flux, { marge, ecartMin });
         const ecart = Math.abs(essai.length / duree - DENSITE_VISEE);
         if (ecart < meilleurEcart) {
@@ -102,24 +112,25 @@ onmessage = (ev: MessageEvent<DemandeAnalyse>) => {
       return trouvees;
     };
 
-    const onsets = tenter(SUBDIVISIONS[0] as number);
+    const onsets = tenter(SUBDIVISIONS[0] as number, 0.5, 0.2);
 
     if (onsets.length < 20) {
       const echec: Echec = {
         sorte: 'echec',
         raison: 'Ce fichier n’a presque pas d’attaques détectables — un morceau '
-          + 'sans percussion nettes ne donne pas une carte jouable.',
+          + 'sans percussions nettes ne donne pas une carte jouable.',
       };
       postMessage(echec);
       return;
     }
 
-    dire('calage de la grille');
+    dire('calage de la grille', 0.7);
     let subdivision = SUBDIVISIONS[0] as number;
     let attaques = onsets;
     let tempo = chercherTempoLibre(onsets, subdivision);
     for (const s of SUBDIVISIONS.slice(1)) {
-      const autres = tenter(s);
+      const autres = tenter(s, 0.78, 0.1);
+      dire('calage de la grille', 0.88);
       const essai = chercherTempoLibre(autres, s);
       if (essai.accord > tempo.accord + 0.01) {
         tempo = essai;
@@ -139,7 +150,7 @@ onmessage = (ev: MessageEvent<DemandeAnalyse>) => {
       return;
     }
 
-    dire('construction de la carte');
+    dire('construction de la carte', 0.96);
     const notes = construireCarte(attaques, {
       bpm: tempo.bpm, subdivision, offset: tempo.offset, nbVoies: NB_VOIES,
     });
