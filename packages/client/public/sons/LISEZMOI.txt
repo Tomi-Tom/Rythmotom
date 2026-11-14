@@ -1,0 +1,16 @@
+Les deux cloches du clocher de Rythmotom
+
+Source : St. Martin, Lorch am Rhein, enregistrements de RichHein,
+Wikimedia Commons, licence CC0 1.0 (domaine public).
+  - St. Martin Lorch Glocke 3 Johannes Tonaufnahme.ogg
+    https://commons.wikimedia.org/wiki/File:St._Martin_Lorch_Glocke_3_Johannes_Tonaufnahme.ogg
+  - St. Martin Lorch Glocke-2-Martinus.ogg
+    https://commons.wikimedia.org/wiki/File:St._Martin_Lorch_Glocke-2-Martinus.ogg
+
+cloche-corde.mp3   (au clic sur « Sonner ») : Glocke 3, de 0,15 s à 2,75 s,
+                   fondu de sortie de 1,4 s, -6 dB, mono 44,1 kHz, 96 kb/s.
+a-toute-volee.mp3  (fin sans une fausse note) : Glocke 3 (0,15 à 7,5 s) et
+                   Glocke 2 (0 à 7,35 s, décalée de 0,9 s) mêlées, fondu de
+                   sortie de 2,7 s, -8 dB, mono 44,1 kHz, 96 kb/s.
+
+Commande (ffmpeg) : voir le rapport rythmotom-clocher.md du suivi.

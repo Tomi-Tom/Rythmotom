@@ -6,13 +6,18 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { carillon, clicMenu, misSousTension, serieCassee } from './bruitages.js';
+import { carillon, clicMenu, misSousTension, prechargerSon, serieCassee } from './bruitages.js';
 
 describe('les bruitages d’interface', () => {
   it('ne lèvent rien sans AudioContext disponible', () => {
     expect(() => clicMenu()).not.toThrow();
     expect(() => misSousTension()).not.toThrow();
     expect(() => serieCassee()).not.toThrow();
+    expect(() => carillon()).not.toThrow();
+  });
+
+  it('ne lève rien quand le son enregistré est introuvable', async () => {
+    await expect(prechargerSon('volee')).resolves.toBeUndefined();
     expect(() => carillon()).not.toThrow();
   });
 });

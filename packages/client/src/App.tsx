@@ -13,7 +13,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { DIFFICULTE, REPERTOIRE, type Calibration, type Difficulte, type Morceau } from '@rythmotom/engine';
 import { LienArcade, useVolume } from '@tombp/arcade';
 
-import { misSousTension } from './audio/bruitages.js';
+import { misSousTension, prechargerSon } from './audio/bruitages.js';
 import { Signature } from './composants/Signature.js';
 import { ToMaiMai } from './composants/ToMaiMai.js';
 import { Accueil } from './ecrans/Accueil.js';
@@ -124,13 +124,17 @@ export function App() {
   // L'accueil posé, la piste se charge en silence.
   useEffect(() => {
     const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    if (ric) ric(() => void chargerJeu(), { timeout: 2500 });
-    else window.setTimeout(() => void chargerJeu(), 1200);
+    const plusTard = () => { void chargerJeu(); void prechargerSon('corde'); };
+    if (ric) ric(plusTard, { timeout: 2500 });
+    else window.setTimeout(plusTard, 1200);
   }, []);
 
   // Une partie commence : le résultat se charge pendant qu'on joue.
   useEffect(() => {
-    if (ecran === 'jeu') void chargerResultat();
+    if (ecran === 'jeu') {
+      void chargerResultat();
+      void prechargerSon('volee');
+    }
   }, [ecran]);
 
   const accueillir = useCallback((i: Importe) => {
