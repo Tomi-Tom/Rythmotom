@@ -62,6 +62,10 @@ export function lireReglages(): Reglages {
         decalage: nombre(c.decalage, 0, -0.25, 0.25),
         retenues: nombre(c.retenues, 0, 0, 999),
         dispersion: nombre(c.dispersion, 0, 0, 10),
+        // La sortie audio au moment du réglage : sans elle, changer de casque
+        // ne pourrait pas être rattrapé à la partie suivante.
+        ...(typeof c.sortie === 'number' && Number.isFinite(c.sortie) && c.sortie >= 0 && c.sortie <= 2
+          ? { sortie: c.sortie } : {}),
       },
       anticipation: nombre(r.anticipation, ANTICIPATION_DEFAUT, ANTICIPATION_MIN, ANTICIPATION_MAX),
       records: typeof r.records === 'object' && r.records !== null ? r.records : {},

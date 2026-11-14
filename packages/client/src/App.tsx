@@ -207,6 +207,7 @@ export function App() {
           onFini={finDeJeu}
           onQuitter={() => setEcran('accueil')}
           onAnticipation={(a) => enregistrer({ ...reglages, anticipation: a })}
+          onCalibration={(c) => enregistrer({ ...reglages, calibration: c })}
         />
         </Suspense>
       </main>

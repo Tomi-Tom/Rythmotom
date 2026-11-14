@@ -22,7 +22,7 @@
  * traverse. La salve de cinquante éclaire le décor de part et d'autre des
  * couloirs, sans jamais les recouvrir.
  */
-import { MULTIPLICATEUR_MAX, SERIE_PAR_CRAN, VERDICT, type Compte, type Verdict } from '@rythmotom/engine';
+import { MULTIPLICATEUR_MAX, SERIE_PAR_CRAN, VERDICT, toutParfait, type Compte, type Verdict } from '@rythmotom/engine';
 
 import { balancer } from './Cloche.js';
 import type { Geometrie } from './geometrie.js';
@@ -55,17 +55,10 @@ export const franchitSalve = (avant: number, apres: number): boolean =>
 
 /**
  * Un morceau joué sans une fausse note : chaque frappe parfaite, chaque corde
- * tenue jusqu'au bout.
- *
- * `toutParfait` du moteur compare les parfaits à **toutes** les notes jugées,
- * tenues comprises ; or une tenue réussie est jugée `TENUE`, jamais
- * `PARFAIT`. Sur un morceau qui a des tenues — Klaxon en a dix — il ne
- * pouvait donc jamais être vrai, et « À toute volée ! » ne serait jamais
- * apparu. Le moteur n'est pas touché : c'est la fin de partie qui lit le
- * compte autrement.
+ * tenue jusqu'au bout. C'est `toutParfait` du moteur, qui compte depuis le
+ * 14 nov. les tenues menées au bout ; le nom reste celui du clocher.
  */
-export const sansUneFausseNote = (c: Compte): boolean =>
-  c.jugees > 0 && c.parfait + c.tenue === c.jugees;
+export const sansUneFausseNote = (c: Compte): boolean => toutParfait(c);
 
 /** En dessous, il n'y avait pas de série à briser. */
 const SERIE_VISIBLE = 5;

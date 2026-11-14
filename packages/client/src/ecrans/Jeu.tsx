@@ -32,7 +32,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   COMPTE_NEUF, VERDICT, VITESSES, anticipationDe, compter, corriger, echues, juger, jugerQueue,
   vitesseDe,
-  precisionDe, rangDe, viser,
+  precisionDe, rangDe, suivreLaSortie, viser,
   type Calibration, type Compte, type Difficulte, type NoteDeVoie, type Rang,
 } from '@rythmotom/engine';
 import { BoutonSon } from '@tombp/arcade';
@@ -94,13 +94,25 @@ interface Props {
   readonly onQuitter: () => void;
   /** Remonte la vitesse réglée en cours de partie, pour la retenir. */
   readonly onAnticipation: (a: number) => void;
+  /** La sortie audio a changé depuis le réglage : le réglage ajusté, à retenir. */
+  readonly onCalibration?: (c: Calibration) => void;
 }
 
 const quatre = <T,>(): (T | null)[] => [null, null, null, null];
 
 export function Jeu({
-  epreuve, difficulte, calibration, anticipation, volume, onFini, onQuitter, onAnticipation,
+  epreuve, difficulte, calibration: calibrationRangee, anticipation, volume, onFini, onQuitter, onAnticipation,
+  onCalibration,
 }: Props) {
+  /*
+   * Le réglage en vigueur : celui qu'on a rangé, ajusté au montage si la
+   * sortie audio a bougé depuis (un casque branché, des enceintes). Lu par
+   * référence : l'ajuster ne relance pas le morceau.
+   */
+  const calibrationRef = useRef(calibrationRangee);
+  const [avis, setAvis] = useState<string | null>(null);
+  /** La partie est suspendue (onglet caché) ou reprend : le chiffre du décompte, ou rien. */
+  const [pause, setPause] = useState<string | null>(null);
   const g = useGeometrie();
   const { palier } = useQualite();
 
@@ -160,6 +172,9 @@ export function Jeu({
     enfoncees: [false, false, false, false],
     tenues: [null, null, null, null] as (EnCours | null)[],
     onde: null as Uint8Array<ArrayBuffer> | null,
+    /** Onglet caché : le son est suspendu, les frappes ne comptent pas. */
+    suspendu: false,
+    ctx: null as AudioContext | null,
     lumiere: 1,
     fini: false,
   });
@@ -196,11 +211,11 @@ export function Jeu({
   const frapper = useCallback((voie: number, quand?: number) => {
     const e = etat.current;
     const meneur = e.meneur;
-    if (meneur === null || e.fini) return;
+    if (meneur === null || e.fini || e.suspendu) return;
 
     const brut = meneur.position() - attente(quand);
     if (brut < 0) return; // le morceau n'a pas commencé
-    const instant = corriger(brut, calibration);
+    const instant = corriger(brut, calibrationRef.current);
     const cible = viser(e.notes, e.jugees, voie, instant);
 
     if (cible === null) {
@@ -220,7 +235,7 @@ export function Jeu({
     // Huit millisecondes : assez pour sentir que le geste a été pris.
     navigator.vibrate?.(8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calibration]);
+  }, []);
 
   /** Le doigt se lève : s'il tenait une note, c'est ici qu'on juge la queue. */
   const relacher = useCallback((voie: number, quand?: number) => {
@@ -232,7 +247,7 @@ export function Jeu({
     const brut = e.meneur.position() - attente(quand);
     tenue.voix?.relacher(e.meneur.maintenant());
 
-    const verdict = jugerQueue(tenue.fin, corriger(brut, calibration));
+    const verdict = jugerQueue(tenue.fin, corriger(brut, calibrationRef.current));
     if (verdict === VERDICT.LACHEE) {
       e.meneur.rater();
       // Lâchée trop tôt, la corde finit sa course en vert-de-gris : on voit la
@@ -241,7 +256,7 @@ export function Jeu({
     }
     compterEtMontrer(voie, verdict);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calibration]);
+  }, []);
 
   const enfoncer = useCallback((voie: number, oui: boolean) => {
     etat.current.enfoncees[voie] = oui;
@@ -260,9 +275,12 @@ export function Jeu({
     const ctx = new AudioCtor();
     const meneur = meneurDe(ctx, epreuve, difficulte);
     meneur.reglerVolume(volume);
+    calibrationRef.current = calibrationRangee;
 
     const e = etat.current;
     e.meneur = meneur;
+    e.ctx = ctx;
+    e.suspendu = false;
     e.notes = [];
     e.jugees = new Set();
     e.ratees = new Set();
@@ -285,7 +303,7 @@ export function Jeu({
       (window as unknown as { __banc?: unknown }).__banc = {
         position: () => meneur.position(),
         notes: () => e.notes,
-        corriger: (t: number) => corriger(t, calibration),
+        corriger: (t: number) => corriger(t, calibrationRef.current),
       };
     }
 
@@ -302,6 +320,16 @@ export function Jeu({
       })
       .then(() => {
         if (!vivant) return;
+        // La sortie a-t-elle changé depuis le réglage ? On rattrape l'écart.
+        const suivi = suivreLaSortie(calibrationRangee, ctx.outputLatency || ctx.baseLatency || undefined);
+        calibrationRef.current = suivi.calibration;
+        if (suivi.ajout !== 0) {
+          const ms = Math.round(suivi.ajout * 1000);
+          setAvis(suivi.borne
+            ? `Sortie audio changée : réglage ajusté de ${ms > 0 ? '+' : ''}${ms} ms, et ce n’est peut-être pas assez. Remettez l’horloge à l’heure après la partie.`
+            : `Sortie audio changée : réglage ajusté de ${ms > 0 ? '+' : ''}${ms} ms.`);
+          onCalibration?.(suivi.calibration);
+        }
         // Une demi-seconde avant le premier son : le temps que le contexte
         // démarre pour de bon, et que l'œil trouve la traverse.
         meneur.demarrer(ctx.currentTime + 0.5);
@@ -327,7 +355,7 @@ export function Jeu({
 
       // Les notes dont la fenêtre s'est refermée sont perdues, et il faut le
       // dire au moment où cela devient vrai.
-      const instantJuge = corriger(position, calibration);
+      const instantJuge = corriger(position, calibrationRef.current);
       const perdues = echues(e.notes, e.jugees, instantJuge);
       if (perdues.length > 0) {
         for (const i of perdues) {
@@ -335,7 +363,7 @@ export function Jeu({
           e.ratees.add(i);
           const note = e.notes[i];
           if (note !== undefined) {
-            e.cicatrices.push({ voie: note.voie, quand: position });
+            e.cicatrices.push({ voie: note.voie, quand: position - Math.min(0.5, Math.max(0, ctx.outputLatency || 0)) });
             compterEtMontrer(note.voie, VERDICT.MANQUEE);
           }
         }
@@ -357,12 +385,17 @@ export function Jeu({
       const tenues = new Set<number>();
       for (const tn of e.tenues) if (tn !== null) tenues.add(tn.indice);
 
+      // Les languettes passent la traverse quand le son sort du casque, pas
+      // quand il part vers la carte son : on dessine à la position entendue.
+      const sortie = Math.min(0.5, Math.max(0, ctx.outputLatency || 0));
+      const entendue = position - sortie;
+
       const x0 = (geo.voies[0] as number) - geo.largeurVoie / 2;
       const largeur = geo.largeurVoie * 4;
       const c2d = preparer(canvas, largeur, geo.hauteur, dessin.resolution);
       if (c2d === null) return;
       dessiner(c2d, {
-        g: geo, x0, position, anticipation: e.anticipation,
+        g: geo, x0, position: entendue, anticipation: e.anticipation,
         notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
         tenues, cicatrices: e.cicatrices, sprites: dessin.sprites,
         reduit: document.documentElement.dataset.mouvement === 'reduit',
@@ -467,7 +500,7 @@ export function Jeu({
     // `anticipation` n'est **pas** une dépendance : elle est lue dans la
     // référence à chaque image, et l'inscrire ici relancerait le morceau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [epreuve, difficulte, calibration, volume, onFini]);
+  }, [epreuve, difficulte, calibrationRangee, volume, onFini]);
 
   /** Change la vitesse d'un cran, sans interrompre quoi que ce soit. */
   const changerVitesse = useCallback((pas: number) => {
@@ -482,6 +515,56 @@ export function Jeu({
     setVue(a);
     onAnticipation(a);
   }, [onAnticipation]);
+
+  // ─── L'onglet caché met la partie en pause ────────────────────────────────
+  /*
+   * Le temps du jeu est celui du son : suspendre le contexte audio arrête
+   * tout, la musique, les languettes et le jugement. Au retour, la cloche
+   * reprend après trois temps, pour qu'on ait retrouvé ses doigts.
+   */
+  useEffect(() => {
+    let minuteurs: number[] = [];
+    const effacer = () => { minuteurs.forEach((m) => window.clearTimeout(m)); minuteurs = []; };
+    const surVisibilite = () => {
+      const e = etat.current;
+      const ctx = e.ctx;
+      if (ctx === null || e.meneur === null || e.fini) return;
+      if (document.hidden) {
+        effacer();
+        if (!e.suspendu) {
+          e.suspendu = true;
+          void ctx.suspend();
+          for (let v = 0; v < 4; v += 1) {
+            if (e.enfoncees[v]) { enfoncer(v, false); relacher(v); }
+          }
+        }
+        setPause('pause');
+        return;
+      }
+      if (!e.suspendu) return;
+      effacer();
+      ['3', '2', '1'].forEach((n, i) => {
+        minuteurs.push(window.setTimeout(() => setPause(n), i * 650));
+      });
+      minuteurs.push(window.setTimeout(() => {
+        e.suspendu = false;
+        void ctx.resume();
+        setPause(null);
+      }, 3 * 650));
+    };
+    document.addEventListener('visibilitychange', surVisibilite);
+    return () => {
+      effacer();
+      document.removeEventListener('visibilitychange', surVisibilite);
+    };
+  }, [enfoncer, relacher]);
+
+  // L'avis d'une sortie changée s'efface tout seul.
+  useEffect(() => {
+    if (avis === null) return undefined;
+    const m = window.setTimeout(() => setAvis(null), 6000);
+    return () => window.clearTimeout(m);
+  }, [avis]);
 
   // ─── Le clavier ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -625,6 +708,12 @@ export function Jeu({
           {panne === null && etape === 'pret' && <Decompte battement={battement} total={BATTEMENTS} />}
           {panne !== null && <p className="jeu__attente jeu__attente--panne">{panne}</p>}
           {panne === null && etape === 'chargement' && <p className="jeu__attente">On accorde les cloches…</p>}
+          {pause !== null && (
+            <p className="jeu__attente jeu__attente--pause" role="status">
+              {pause === 'pause' ? 'La cloche attend votre retour' : `La cloche reprend… ${pause}`}
+            </p>
+          )}
+          {avis !== null && <p className="jeu__attente jeu__attente--avis" role="status">{avis}</p>}
         </div>
 
         <Voies

@@ -35,8 +35,8 @@ describe('sans une fausse note', () => {
   it('compte une corde tenue jusqu’au bout comme juste', () => {
     const c = jouer(VERDICT.PARFAIT, VERDICT.PARFAIT, VERDICT.TENUE);
     expect(sansUneFausseNote(c)).toBe(true);
-    // Le moteur, lui, ne le dit pas : c'est la raison de cette fonction.
-    expect(toutParfait(c)).toBe(false);
+    // Le moteur le dit aussi, désormais : les deux ne doivent jamais diverger.
+    expect(toutParfait(c)).toBe(true);
   });
 
   it('refuse un « bien », une corde lâchée, une note manquée', () => {

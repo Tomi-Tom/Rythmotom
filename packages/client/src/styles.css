@@ -592,6 +592,12 @@ html:not([data-mouvement='reduit']) .pigeon .aile2 { animation: aile2 0.22s step
   color: var(--vdg-clair);
 }
 
+.jeu__attente--avis {
+  max-width: 560px;
+  font-size: 24px;
+  text-align: center;
+}
+
 /* Les zones de frappe : toute la colonne répond au doigt, invisibles. */
 .voies {
   position: absolute;

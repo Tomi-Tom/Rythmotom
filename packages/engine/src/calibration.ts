@@ -21,11 +21,11 @@
 /**
  * Au-delà, la frappe visait un autre temps : on l'écarte.
  *
- * Le métronome de calibration bat à 100 à la noire, soit 600 ms de période :
- * passé 300 ms d'écart, la frappe est plus près du temps suivant que de celui
+ * Le métronome de calibration bat à 80 à la noire, soit 750 ms de période :
+ * passé 375 ms d'écart, la frappe est plus près du temps suivant que de celui
  * qu'elle visait, et l'intégrer tirerait le réglage vers un demi-temps.
  */
-export const ECART_ABERRANT = 0.3;
+export const ECART_ABERRANT = 0.375;
 
 /** Combien de frappes retenues il faut avant d'accorder un réglage. */
 export const FRAPPES_MINIMUM = 5;

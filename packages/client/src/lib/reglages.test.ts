@@ -123,3 +123,14 @@ describe('les records', () => {
     expect(r.records[cleRecord('klaxon', 'facile')]?.points).toBe(10);
   });
 });
+
+describe('la sortie audio rangée avec le réglage', () => {
+  it('survit à la relecture', () => {
+    poser(JSON.stringify({ calibration: { decalage: 0.04, retenues: 8, dispersion: 0.01, sortie: 0.032 } }));
+    expect(lireReglages().calibration.sortie).toBe(0.032);
+  });
+  it('est ignorée quand elle est absurde', () => {
+    poser(JSON.stringify({ calibration: { decalage: 0.04, retenues: 8, dispersion: 0.01, sortie: -3 } }));
+    expect(lireReglages().calibration.sortie).toBeUndefined();
+  });
+});

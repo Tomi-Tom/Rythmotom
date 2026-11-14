@@ -15,19 +15,34 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { calibrer, type Calibration } from '@rythmotom/engine';
+import { REFUS, calibrer, type Calibration, type Refus } from '@rythmotom/engine';
 
 import { Synthe } from '../audio/synthe.js';
 import { Fenetre } from '../clocher/Fenetre.js';
 import { attente, voieDe } from './Jeu.logique.js';
 
-/** Le métronome bat à 100 : une période de 600 ms, confortable et sans hâte. */
-const TEMPO = 100;
+/**
+ * Le métronome bat à 80 : une période de 750 ms. Une sortie audio lente
+ * (jusqu'à 375 ms) reste ainsi rattachée au bon temps, et le refus peut dire
+ * son vrai retard au lieu de le prendre pour une avance.
+ */
+const TEMPO = 80;
 const PERIODE = 60 / TEMPO;
 /** Battements d'échauffement, non comptés. */
 const ECHAUFFEMENT = 4;
 /** Battements comptés. */
 const MESURES = 8;
+
+/** Ce que l'horloge dit quand elle refuse un réglage. */
+export function messageDeRefus(refus: Refus | null, mediane: number): string {
+  if (refus === REFUS.HORS_BORNES) {
+    const ms = Math.round(Math.abs(mediane) * 1000);
+    return mediane >= 0
+      ? `Votre sortie audio a plus d’un quart de seconde de retard (≈ ${ms} ms). Un casque filaire ou les haut-parleurs rendront le jeu jouable.`
+      : `Vos frappes tombent très en avance (≈ ${ms} ms) : écoutez le coup, puis frappez avec lui.`;
+  }
+  return 'Trop peu de frappes retenues — on n’a rien pu mesurer.';
+}
 
 interface Props {
   readonly volume: number;
@@ -96,12 +111,19 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
 
       if (ctx.currentTime > origine + (total + 1) * PERIODE) {
         window.clearInterval(reveil);
-        const resultat = calibrer(e.ecarts);
-        if (resultat.retenues === 0) {
-          setEchec('Trop peu de frappes retenues — on n’a rien pu mesurer.');
+        // La sortie audio du moment est rangée avec le réglage : si l'on change
+        // de casque, la partie suivante saura de combien corriger.
+        const sortie = ctx.outputLatency || ctx.baseLatency || undefined;
+        const resultat = calibrer(e.ecarts, sortie);
+        if (resultat.refus !== null || resultat.retenues === 0) {
+          setEchec(messageDeRefus(resultat.refus, resultat.mediane));
           return;
         }
-        onFini(resultat);
+        // On ne range que le réglage, pas le compte rendu de la mesure.
+        const { decalage, retenues, dispersion } = resultat;
+        onFini(resultat.sortie === undefined
+          ? { decalage, retenues, dispersion }
+          : { decalage, retenues, dispersion, sortie: resultat.sortie });
       }
     }, 25);
 

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { poserContexteFactice } from '../test/audio.js';
-import { Calibration } from './Calibration.js';
+import { Calibration, messageDeRefus } from './Calibration.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -62,5 +62,15 @@ describe('la calibration', () => {
       screen.getByRole('button', { name: /recommencer/i }).click();
     });
     expect(screen.queryByText(/trop peu de frappes/i)).toBeNull();
+  });
+});
+
+describe('le refus de l’horloge', () => {
+  it('dit le retard de la sortie quand il dépasse les bornes', () => {
+    expect(messageDeRefus('hors-bornes', 0.28)).toMatch(/≈ 280 ms/);
+    expect(messageDeRefus('hors-bornes', 0.28)).toMatch(/casque filaire/);
+  });
+  it('garde le message des frappes trop rares', () => {
+    expect(messageDeRefus('trop-peu', 0)).toMatch(/Trop peu de frappes/);
   });
 });
