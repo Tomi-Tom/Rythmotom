@@ -45,7 +45,7 @@ import { serieCassee } from '../audio/bruitages.js';
 import { Decompte } from '../composants/Decompte.js';
 import { Voies } from '../composants/Voies.js';
 import { Cadran } from '../clocher/Cadran.js';
-import { creerRetour, type Retour } from '../clocher/retour.js';
+import { couchantDe, creerRetour, type Retour } from '../clocher/retour.js';
 import { Cloches, Decor, Scene, densite, preparer, useGeometrie } from '../clocher/Scene.js';
 import {
   dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
@@ -149,6 +149,7 @@ export function Jeu({
   const serieMultRef = useRef<HTMLElement>(null);
   const scoreRef = useRef<HTMLElement>(null);
   const poulsRef = useRef<HTMLDivElement>(null);
+  const couchantRef = useRef<HTMLDivElement>(null);
   const aiguilleRef = useRef<SVGGElement>(null);
   const avanceRef = useRef<SVGPathElement>(null);
   const clochesRef = useRef<(HTMLElement | null)[]>(quatre());
@@ -245,6 +246,9 @@ export function Jeu({
     const voix = meneur.frapper(note);
     if (note.tenue) e.tenues[voie] = { indice: cible, fin: note.fin, voix };
     compterEtMontrer(voie, verdict, ecart);
+    // La corde se tend : posé après le verdict, pour que la pente l'emporte
+    // sur le balancement de la frappe.
+    if (note.tenue) retourRef.current?.tendre(voie, true);
 
     // Huit millisecondes : assez pour sentir que le geste a été pris.
     navigator.vibrate?.(8);
@@ -259,6 +263,7 @@ export function Jeu({
     // qui se lève pendant le décompte ne juge rien.
     if (tenue === undefined || tenue === null || e.meneur === null || e.suspendu) return;
     e.tenues[voie] = null;
+    retourRef.current?.tendre(voie, false);
 
     const brut = e.meneur.position() - attente(quand);
     tenue.voix?.relacher(e.meneur.maintenant());
@@ -479,6 +484,12 @@ export function Jeu({
         const o = e.lumiere.toFixed(2);
         if (rais.style.opacity !== o) rais.style.opacity = o;
       }
+      // Le soleil descend au fil du morceau : la lumière tourne au couchant.
+      const soir = couchantRef.current;
+      if (soir !== null) {
+        const o = couchantDe(position, duree).toFixed(3);
+        if (soir.style.opacity !== o) soir.style.opacity = o;
+      }
       // L'horloge du clocher dit où l'on en est.
       const part = duree > 0 ? Math.max(0, Math.min(1, position / duree)) : 0;
       const a = Math.round(part * 720) / 2;
@@ -588,7 +599,10 @@ export function Jeu({
       void ctx.suspend();
       for (const { voix } of tenuesHorsCompte(e.tenues)) voix?.relacher(ctx.currentTime);
       e.tenues = [null, null, null, null];
-      for (let v = 0; v < 4; v += 1) if (e.enfoncees[v]) enfoncer(v, false);
+      for (let v = 0; v < 4; v += 1) {
+        retourRef.current?.tendre(v, false);
+        if (e.enfoncees[v]) enfoncer(v, false);
+      }
     }
     setPause(raison);
   }, [enfoncer]);
@@ -690,6 +704,11 @@ export function Jeu({
     <div className="jeu">
       <Scene g={g}>
         <Decor g={g} sorte="piste" raisRef={raisRef} />
+        {/* Le couchant : un voile chaud qui monte avec le morceau, sous les cloches. */}
+        <div
+          className="couchant" ref={couchantRef} aria-hidden="true"
+          style={{ ['--x' as string]: `${g.planche.x}px`, ['--l' as string]: `${g.planche.l}px` }}
+        />
         {/* La lueur de la salve : tout le décor, sauf la planche des couloirs. */}
         <div
           className="lueur" ref={lueurRef} aria-hidden="true"

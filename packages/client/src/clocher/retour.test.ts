@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { COMPTE_NEUF, VERDICT, compter, toutParfait } from '@rythmotom/engine';
 
-import { MOTS, SALVE, franchitSalve, sansUneFausseNote, sensDe } from './retour.js';
+import { MOTS, SALVE, couchantDe, franchitSalve, sansUneFausseNote, sensDe } from './retour.js';
 
 describe('les mots du clocher', () => {
   it('nomme chaque verdict, sauf la frappe dans le vide', () => {
@@ -64,5 +64,21 @@ describe('sensDe — tôt ou tard, quand l’écart est net', () => {
     expect(sensDe(VERDICT.TENUE, 0.1)).toBe(null);
     expect(sensDe(VERDICT.MANQUEE, 0.1)).toBe(null);
     expect(sensDe(VERDICT.LACHEE, 0.1)).toBe(null);
+  });
+});
+
+describe('couchantDe — la lumière baisse au fil du morceau', () => {
+  it('rien au début, le plein à la fin, sans jamais dépasser', () => {
+    expect(couchantDe(0, 100)).toBe(0);
+    expect(couchantDe(-2, 100)).toBe(0);
+    expect(couchantDe(100, 100)).toBeCloseTo(1, 5);
+    expect(couchantDe(140, 100)).toBe(1);
+  });
+  it('baisse lentement d’abord, puis plus vite vers la fin (comme le soleil)', () => {
+    expect(couchantDe(50, 100)).toBeLessThan(0.5);
+    expect(couchantDe(90, 100) - couchantDe(80, 100)).toBeGreaterThan(couchantDe(20, 100) - couchantDe(10, 100));
+  });
+  it('un morceau sans durée ne change rien', () => {
+    expect(couchantDe(10, 0)).toBe(0);
   });
 });

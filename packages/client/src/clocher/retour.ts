@@ -60,6 +60,20 @@ export function sensDe(v: Verdict, ecart: number): 'tôt' | 'tard' | null {
   return ecart > 0 ? 'tôt' : 'tard';
 }
 
+/**
+ * Le couchant : de 0 (après-midi) à 1 (soleil bas), au fil du morceau.
+ *
+ * Une courbe et non une droite : le soleil descend lentement d'abord, puis
+ * plus vite à l'approche de l'horizon. Rien ne bouge d'une image à l'autre de
+ * façon visible : c'est à la fin du morceau qu'on s'aperçoit que la lumière a
+ * changé.
+ */
+export function couchantDe(position: number, duree: number): number {
+  if (!(duree > 0)) return 0;
+  const p = Math.max(0, Math.min(1, position / duree));
+  return p * p * (1.6 - 0.6 * p);
+}
+
 /** Tous les combien la série déclenche une volée. */
 export const SALVE = 50;
 
@@ -102,6 +116,12 @@ export interface Retour {
   /** `ecart` : instant de la note moins instant de la frappe, pour « tôt / tard ». */
   verdict(voie: number, v: Verdict, ecart?: number): void;
   compte(apres: Compte, avant: Compte): void;
+  /**
+   * La corde se tend : une tenue commence (`oui`) ou finit. La cloche penche
+   * tout de suite et reste penchée tant qu'on tient ; au relâché, elle repart
+   * en balancement amorti.
+   */
+  tendre(voie: number, oui: boolean): void;
   /** À chaque image de la boucle : les éclats retombent. */
   image(dt: number): void;
   /** La zone des éclats, en unités de scène. */
@@ -204,8 +224,43 @@ export function creerRetour(el: Elements, g: Geometrie, resolution: number): Ret
     }
   }
 
+  /** L'inclinaison d'une cloche tirée par sa corde, en degrés. */
+  const PENCHE = 5.5;
+  const tendues: (Animation | null)[] = [null, null, null, null];
+
   return {
     zone,
+    tendre(voie, oui) {
+      const c = el.cloches[voie] ?? null;
+      if (!peutAnimer(c)) return;
+      const reduit = lireReduit();
+      const avant = tendues[voie];
+      if (oui) {
+        avant?.cancel();
+        // Immédiat sur la frappe : elle penche en 120 ms, dépasse un peu et se
+        // pose. En mouvement réduit, elle s'éclaire au lieu de pencher.
+        tendues[voie] = reduit
+          ? c.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.3)' }], { duration: 120, fill: 'forwards' })
+          : c.animate([
+            { transform: 'rotate(0deg)' },
+            { transform: `rotate(${PENCHE * 1.35}deg)`, offset: 0.45 },
+            { transform: `rotate(${PENCHE}deg)` },
+          ], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+        return;
+      }
+      if (avant === null || avant === undefined) return;
+      avant.cancel();
+      tendues[voie] = null;
+      if (reduit) return;
+      // Lâchée, la cloche part de sa pente et revient en se balançant.
+      c.animate([
+        { transform: `rotate(${PENCHE}deg)` },
+        { transform: `rotate(${-PENCHE * 0.8}deg)`, offset: 0.28 },
+        { transform: `rotate(${PENCHE * 0.4}deg)`, offset: 0.58 },
+        { transform: `rotate(${-PENCHE * 0.15}deg)`, offset: 0.82 },
+        { transform: 'rotate(0deg)' },
+      ], { duration: 1100, easing: 'ease-out' });
+    },
     enfoncer(voie, bas) {
       el.touches[voie]?.classList.toggle('touche--bas', bas);
     },
