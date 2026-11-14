@@ -35,12 +35,37 @@ describe('la note visée par une frappe', () => {
     expect(viser(notes, new Set(), 2, 1.02)).toBeNull();
   });
 
-  it('prend la plus proche, pas la première venue', () => {
-    // Deux notes de la même voie dans la fenêtre : donner la plus ancienne
-    // ferait payer au joueur une avance qu'il n'a pas prise.
-    const serrees = [n(0, 1), n(0, 1.09)];
-    expect(viser(serrees, new Set(), 0, 1.08)).toBe(1);
+  it('prend la plus ancienne note encore dans sa fenêtre, pas la plus proche', () => {
+    // Deux notes de la même voie à 99 ms (Orage sec, EXP). Un joueur en retard
+    // de 50 ms est à 49 ms de la seconde : la règle « la plus proche » la lui
+    // donnait, la première passait ratée et la frappe suivante tombait dans
+    // le vide. Une note perdue pour un joueur qui ne fait que des « bien ».
+    const serrees = [n(0, 1), n(0, 1.099)];
+    expect(viser(serrees, new Set(), 0, 1.05)).toBe(0);
+    expect(viser(serrees, new Set([0]), 0, 1.149)).toBe(1);
     expect(viser(serrees, new Set(), 0, 1.01)).toBe(0);
+  });
+
+  it('ne perd aucune note pour un joueur en retard constant, jusqu’au « passable »', () => {
+    // Le même morceau joué avec 64 ms puis 100 ms de retard : chaque frappe
+    // doit prendre sa propre note, quelle que soit la note suivante.
+    const rafale = [n(0, 1), n(0, 1.099), n(0, 1.198), n(1, 1.2), n(0, 1.3), n(0, 1.39)];
+    for (const retard of [0.05, 0.064, 0.1, 0.129]) {
+      const jugees = new Set<number>();
+      for (const [i, note] of rafale.entries()) {
+        const visee = viser(rafale, jugees, note.voie, note.instant + retard);
+        expect(visee).toBe(i);
+        if (visee !== null) jugees.add(visee);
+      }
+    }
+  });
+
+  it('laisse une frappe en avance prendre la note suivante quand la première est jugée', () => {
+    // L'inquiétude d'origine : donner la plus ancienne ferait payer une avance
+    // qu'on n'a pas prise. Une fois la première jugée, la frappe en avance sur
+    // la seconde la trouve, comme avant.
+    const serrees = [n(0, 1), n(0, 1.09)];
+    expect(viser(serrees, new Set([0]), 0, 1.03)).toBe(1);
   });
 
   it('ignore ce qui a déjà été jugé', () => {

@@ -82,10 +82,19 @@ export const jugerQueue = (fin: number, relache: number): Verdict =>
 /**
  * La note que cette frappe vise, s'il y en a une.
  *
- * On cherche, **dans la voie frappée et parmi les notes pas encore jugées**,
- * celle dont l'instant est le plus proche. Pas la première venue : à la fin
- * d'une rafale, deux notes peuvent être toutes deux dans la fenêtre, et donner
- * la plus ancienne ferait payer au joueur une avance qu'il n'a pas prise.
+ * On prend, **dans la voie frappée et parmi les notes pas encore jugées**, la
+ * plus ancienne dont la fenêtre contient la frappe.
+ *
+ * Pas la plus proche : les fenêtres de ±130 ms se chevauchent dès que deux
+ * notes d'une voie sont à moins de 260 ms, et un joueur en retard de 50 ms sur
+ * la première d'une paire à 99 ms est plus près de la seconde. La lui donner
+ * faisait passer la première ratée et tomber la frappe suivante dans le vide :
+ * jusqu'à 2 835 notes perdues sur les 123 cartes à +100 ms. Or le joueur non
+ * calé, ou qui suit le son dans un casque, est presque toujours en retard.
+ *
+ * L'inverse — une frappe en avance sur la seconde alors que la première est
+ * encore jugeable — ne coûte rien en simulation : la première reçoit un
+ * verdict au lieu d'être manquée, et la seconde attend la frappe suivante.
  *
  * Rend l'indice dans `notes`, ou `null` si la frappe part dans le vide.
  */
@@ -95,21 +104,14 @@ export function viser(
   voie: number,
   instant: number,
 ): number | null {
-  let meilleur: number | null = null;
-  let meilleurEcart = Infinity;
-
   for (const [i, n] of notes.entries()) {
     if (n.voie !== voie || jugees.has(i)) continue;
-    const ecart = Math.abs(n.instant - instant);
     // Les notes sont triées : passé la fenêtre par la droite, tout le reste est
     // plus loin encore.
-    if (n.instant - instant > FENETRE.PASSABLE) break;
-    if (ecart <= FENETRE.PASSABLE && ecart < meilleurEcart) {
-      meilleur = i;
-      meilleurEcart = ecart;
-    }
+    if (n.instant - instant > FENETRE.PASSABLE) return null;
+    if (Math.abs(n.instant - instant) <= FENETRE.PASSABLE) return i;
   }
-  return meilleur;
+  return null;
 }
 
 /**
