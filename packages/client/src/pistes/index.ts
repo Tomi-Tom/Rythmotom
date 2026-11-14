@@ -122,7 +122,9 @@ const MILCH: Licence = {
   nom: 'CC BY 4.0',
   url: 'https://creativecommons.org/licenses/by/4.0/',
   auteur: 'milch of source',
-  source: 'ROMZ records',
+  // La licence se lit sur Free Music Archive ; ROMZ records n'a publié que
+  // l'album d'origine (2005), sans licence libre connue.
+  source: 'Free Music Archive',
 };
 
 /**

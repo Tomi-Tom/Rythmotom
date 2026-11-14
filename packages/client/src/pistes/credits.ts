@@ -66,7 +66,9 @@ const BRUTS: Readonly<Record<string, Brut>> = {
   'flying-temple': { titre: 'Flying Temple', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_1, licence: CC0 },
   smallcar: {
     titre: 'Old Small Car Race', auteur: 'milch of source', ou: 'Free Music Archive',
-    source: 'https://freemusicarchive.org/music/milch_of_source/in_beachside_ill-spot/milch_of_source_-_in_beachside_ill-spot_-_10_Old_Small_Car_Race',
+    source: 'https://freemusicarchive.org/music/milch_of_source/in_beachside_ill-spot/',
+    note: 'CC BY 4.0 sur Free Music Archive depuis la mise en ligne (archives de 2016) ; '
+      + 'les métadonnées du fichier disent encore BY-ND 3.0. Question posée à Tom.',
   },
   ascend: { titre: 'Ascend', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_1, licence: CC0 },
   drama: { titre: 'Drama', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_2, licence: CC0 },
@@ -85,15 +87,19 @@ const BRUTS: Readonly<Record<string, Brut>> = {
   'passing-timeline': { titre: 'Passing Timeline', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_1, licence: CC0 },
   dancepad: {
     titre: 'Dancepad Raver', auteur: 'RoccoW', ou: 'Free Music Archive',
-    source: 'https://freemusicarchive.org/music/RoccoW',
+    source: 'https://freemusicarchive.org/music/RoccoW/weeklybeats-2026/dancepad-raver/',
+    note: 'CC BY 4.0 sur Free Music Archive, mais CC BY-SA 4.0 sur weeklybeats.com '
+      + '(roccow/music/dancepad-raver), les deux au nom de l’artiste. Question posée à Tom.',
   },
   'glory-days': { titre: 'Glory Days', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_1, licence: CC0 },
   'celebration-and-fear': { titre: 'Celebration and Fear', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_2, licence: CC0 },
   psychic: { titre: 'Psychic', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_1, licence: CC0 },
   'whats-cooking': { titre: 'What’s Cooking?', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_2, licence: CC0 },
   jaycore: {
-    titre: 'Jaycore Is Forever', auteur: 'Temma', ou: 'archive.org',
-    source: 'https://archive.org/details/temma-tek-sonata',
+    titre: 'Jaycore Is Forever', auteur: 'Temma', ou: 'MAD BREAKS, Bandcamp',
+    source: 'https://madbreaks.bandcamp.com/album/tek-sonata',
+    note: 'CC BY 4.0 affichée par le label sur l’album (Bandcamp) ; la copie archive.org '
+      + 'a été déposée par un tiers, avec la même licence.',
   },
   'zen-devils': { titre: 'Zen Devils', auteur: 'Tricks & Traps', ou: 'opengameart.org', source: OGA_2, licence: CC0 },
   'summon-the-rawk': { titre: 'Summon the Rawk', auteur: 'Kevin MacLeod', ou: 'incompetech.com', source: kevin('USUAN1200050') },
