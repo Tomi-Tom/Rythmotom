@@ -6,12 +6,13 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { clicMenu, misSousTension, serieCassee } from './bruitages.js';
+import { carillon, clicMenu, misSousTension, serieCassee } from './bruitages.js';
 
 describe('les bruitages d’interface', () => {
   it('ne lèvent rien sans AudioContext disponible', () => {
     expect(() => clicMenu()).not.toThrow();
     expect(() => misSousTension()).not.toThrow();
     expect(() => serieCassee()).not.toThrow();
+    expect(() => carillon()).not.toThrow();
   });
 });

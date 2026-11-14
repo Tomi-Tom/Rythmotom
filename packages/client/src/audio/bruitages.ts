@@ -49,23 +49,39 @@ function jouerNotes(notes: readonly Note[]): void {
   }
 }
 
-/** Le clic d'un bouton de menu : sec, haut, discret. */
-export function clicMenu(): void {
-  jouerNotes([{ hz: 1200, quand: 0, duree: 0.045, volume: 0.08, forme: 'square' }]);
+/** Les partiels d'une cloche : bourdon, fondamentale, tierce mineure, quinte, nominale. */
+const PARTIELS = [[0.5, 0.32, 3.2], [1, 0.5, 2], [1.19, 0.22, 1.4], [1.5, 0.12, 1], [2, 0.28, 1.3], [2.74, 0.1, 0.7]] as const;
+
+/** Un coup de cloche, ses partiels inharmoniques à décroissances différentes. */
+function cloche(hz: number, quand: number, volume: number, longueur = 1): Note[] {
+  return PARTIELS.map(([r, a, d]) => ({
+    hz: hz * r, quand, duree: d * 0.7 * longueur, volume: volume * a, forme: 'sine' as const,
+  }));
 }
 
-/** LANCER : la mise sous tension du tube, un balayage qui monte. */
-export function misSousTension(): void {
+/** Le clic d'un bouton : un petit coup de bois, sec et discret. */
+export function clicMenu(): void {
   jouerNotes([
-    { hz: 220, quand: 0, duree: 0.05, volume: 0.1, forme: 'sawtooth' },
-    { hz: 1800, quand: 0.02, duree: 0.22, volume: 0.09, forme: 'sine' },
+    { hz: 820, quand: 0, duree: 0.035, volume: 0.07, forme: 'triangle' },
+    { hz: 410, quand: 0, duree: 0.05, volume: 0.05, forme: 'sine' },
   ]);
+}
+
+/** La corde qu'on tire : un coup de la grosse cloche, qui annonce l'air. */
+export function misSousTension(): void {
+  jouerNotes(cloche(196, 0, 0.16, 1.4));
 }
 
 /** La série qui casse : une chute sourde, pas une alarme. */
 export function serieCassee(): void {
   jouerNotes([
-    { hz: 320, quand: 0, duree: 0.1, volume: 0.11, forme: 'square' },
-    { hz: 160, quand: 0.05, duree: 0.2, volume: 0.09, forme: 'triangle' },
+    { hz: 320, quand: 0, duree: 0.1, volume: 0.09, forme: 'triangle' },
+    { hz: 160, quand: 0.05, duree: 0.2, volume: 0.08, forme: 'triangle' },
   ]);
+}
+
+/** « À toute volée ! » : les quatre cloches, en carillon descendant puis remontant. */
+export function carillon(): void {
+  const air = [587, 698, 880, 1175, 880, 698, 587, 1175, 1397, 1175];
+  jouerNotes(air.flatMap((hz, i) => cloche(hz / 2, i * 0.19, 0.09)));
 }

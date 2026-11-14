@@ -1,7 +1,9 @@
 /**
  * L'enchaînement des écrans.
  *
- * Quatre états et rien de plus : accueil, calibration, jeu, résultat. Il n'y a
+ * Quatre états et rien de plus : accueil, calibration, jeu, résultat. La
+ * calibration est une fenêtre posée sur l'accueil ; le jeu et le résultat
+ * gardent le même clocher, les cloches au même endroit. Il n'y a
  * ni salon, ni table, ni serveur — c'est le seul jeu du rack dans ce cas, et
  * c'est ce qui lui permet de tenir tout entier dans un onglet sans réseau.
  */
@@ -143,6 +145,8 @@ export function App() {
     }, DUREE_TRANSITION);
   }, []);
 
+  const retourAccueil = useCallback(() => setEcran('accueil'), []);
+
   const finDeCalibration = useCallback((calibration: Calibration) => {
     setReglages((r) => {
       const suite = { ...r, calibration };
@@ -198,18 +202,6 @@ export function App() {
     );
   }
 
-  if (ecran === 'calibration') {
-    return (
-      <main className="app">
-        <EcranCalibration
-          volume={volume}
-          onFini={finDeCalibration}
-          onQuitter={() => setEcran('accueil')}
-        />
-      </main>
-    );
-  }
-
   if (ecran === 'resultat' && resultat !== null) {
     return (
       <main className="app">
@@ -247,7 +239,19 @@ export function App() {
         onJouer={lancer}
         onCalibrer={() => setEcran('calibration')}
         onReglage={(partiel) => enregistrer({ ...reglages, ...partiel })}
+        inerte={ecran === 'calibration'}
       />
+      {/*
+        La mise à l'heure de l'horloge s'ouvre par-dessus l'accueil, comme une
+        fenêtre de la cabine : on ne quitte pas le clocher pour la régler.
+      */}
+      {ecran === 'calibration' && (
+        <EcranCalibration
+          volume={volume}
+          onFini={finDeCalibration}
+          onQuitter={retourAccueil}
+        />
+      )}
       <footer className="pied">
         <div className="pied__liens">
           <LienArcade id="TBP-010" />

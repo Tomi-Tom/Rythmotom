@@ -1,72 +1,71 @@
 /**
- * L'accueil, monté comme la sélection d'une borne.
+ * L'accueil : le haut du clocher, au couchant.
  *
- * ─── CE QUI N'ALLAIT PAS AVANT ──────────────────────────────────────────────
+ * ─── CHAQUE MORCEAU EST UNE CLOCHE ──────────────────────────────────────────
  *
- * Le menu était une **liste**. Deux colonnes de lignes de texte, un sélecteur
- * de difficulté en dessous, un bouton. C'était propre, lisible, et cela ne
- * ressemblait à aucun jeu de rythme — parce qu'aucun n'est monté comme ça.
+ * Les quatre partitions du générateur pendent au beffroi, leur nom coulé dans
+ * le bronze, de la plus grosse (Veilleuse) à la plus petite (Orage sec). On en
+ * choisit une en la touchant — elle sonne ses premières notes — ou aux
+ * flèches. Ce sont **les mêmes cloches, au même endroit** que celles qui
+ * pendront au-dessus des quatre couloirs pendant la partie : en lançant, rien
+ * ne bouge là-haut, c'est le pupitre qui s'efface pour laisser place aux fils.
  *
- * Sur une borne, on ne lit pas un catalogue : on **regarde une pochette**, on
- * en fait défiler d'autres du doigt, et le morceau choisi occupe l'écran pendant
- * qu'on décide. La différence n'est pas décorative. Une liste demande de lire
- * douze titres pour choisir ; un rayon de pochettes se parcourt d'un coup d'œil,
- * et l'on retrouve la troisième en partant de la gauche sans savoir son nom.
+ * ─── LE RESTE DE LA CABINE ──────────────────────────────────────────────────
  *
- * ─── LE NIVEAU EST LA PREMIÈRE CHOSE QU'ON REGARDE ──────────────────────────
- *
- * « facile / normal / difficile » ne dit rien du morceau : *Zen Devils* en
- * facile est plus dur que *Blippy Trance* en normal, et le menu affichait le
- * même mot pour les deux. Les trois difficultés sont donc devenues trois
- * **pastilles chiffrées**, comme partout dans le genre — vert, ambre, magenta —
- * et le chiffre change avec le morceau. C'est la seule information qui permette
- * de choisir sans avoir déjà joué.
+ * - le **pupitre** porte la feuille du morceau choisi : sa portée, son tempo,
+ *   et le partage avec la machine — les trois difficultés, chiffrées ;
+ * - l'**horloge** est la latence : tant qu'elle n'est pas à l'heure, le
+ *   jugement est faux, et elle le dit ;
+ * - le **registre** relié de cuir garde les trente-sept bandes et les airs
+ *   qu'on apporte ; il s'ouvre par-dessus, comme une fenêtre ;
+ * - la **corde**, à droite, sonne le départ.
  *
  * ─── LES DEUX RÉPERTOIRES RESTENT SÉPARÉS ───────────────────────────────────
  *
- * La synthèse et les enregistrements ne se jouent pas pareil, et le menu ne les
- * mélange pas. **内蔵音源** : les morceaux dont le joueur tient la mélodie, où
- * une note ratée ne sonne pas. **録音** : les bandes, où rater assourdit la
- * musique. La règle du jeu change avec le support ; il faut le savoir avant.
+ * La synthèse (une note ratée ne sonne pas) pend au beffroi ; les bandes
+ * (rater assourdit la musique) sont au registre. La règle change avec le
+ * support, et la cabine le montre.
  */
 
 import {
-  DIFFICULTE, DIFFICULTES, REPERTOIRE, TIMBRE, VITESSES, anticipationDe,
+  DIFFICULTE, DIFFICULTES, REPERTOIRE, VITESSES, anticipationDe,
   dureeDe as dureeMorceau, repartir, vitesseDe,
-  type Difficulte,
+  type Difficulte, type Morceau,
 } from '@rythmotom/engine';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { clicMenu } from '../audio/bruitages.js';
 import { Apport } from '../composants/Apport.js';
 import { Preecoute } from '../composants/Preecoute.js';
-import { Jaquette } from '../composants/Jaquette.js';
+import { Cadran } from '../clocher/Cadran.js';
+import { DessinCloche, balancer } from '../clocher/Cloche.js';
+import { Fenetre } from '../clocher/Fenetre.js';
+import { Centre, Decor, Scene, useGeometrie } from '../clocher/Scene.js';
 import { ENREGISTREMENTS, LICENCES } from '../pistes/index.js';
 import {
-  couleurDe, dureeDe, epreuveEnregistree, epreuveSynthese, idDe, niveauDeLEpreuve,
+  dureeDe, epreuveEnregistree, epreuveSynthese, idDe, niveauDeLEpreuve,
   sousTitreDe, tempoDe, titreDe, type Epreuve,
 } from '../lib/epreuve.js';
 import type { Importe } from '../lib/import.js';
 import { filtrer } from '../lib/locales.js';
+import { NOMS, PALIERS, qualite, useQualite, type Choix } from '../lib/qualite/index.js';
 import type { Etiquette } from '../pistes/index.js';
 import { cleRecord, type Reglages } from '../lib/reglages.js';
 
-/** Le nom court de chaque difficulté, en trois lettres façon borne. */
-const SIGLE: Readonly<Record<Difficulte, string>> = {
-  [DIFFICULTE.FACILE]: 'BASIC',
-  [DIFFICULTE.NORMAL]: 'ADV',
-  [DIFFICULTE.DIFFICILE]: 'EXP',
-};
-
-const PART: Readonly<Record<Difficulte, string>> = {
-  [DIFFICULTE.FACILE]: 'les temps',
-  [DIFFICULTE.NORMAL]: 'temps et demi-temps',
-  [DIFFICULTE.DIFFICILE]: 'tout',
+/** Le partage avec la machine, en mots de carillonneur. */
+const PARTAGE: Readonly<Record<Difficulte, { nom: string; part: string }>> = {
+  [DIFFICULTE.FACILE]: { nom: 'Doubler la machine', part: 'les temps' },
+  [DIFFICULTE.NORMAL]: { nom: 'Partager', part: 'temps et demi-temps' },
+  [DIFFICULTE.DIFFICILE]: { nom: 'Seul au clavier', part: 'tout, elle se tait' },
 };
 
 const minutes = (s: number): string =>
-  `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+/** Le nom coulé dans la robe : en capitales, et court. */
+const nomCoule = (m: Morceau): string =>
+  m.titre.toUpperCase().replace('POUPÉE DE DONNÉES', 'POUPÉE');
 
 interface Props {
   readonly reglages: Reglages;
@@ -84,56 +83,40 @@ interface Props {
   readonly importes: readonly Importe[];
   readonly onImporte: (i: Importe) => void;
   readonly onRetire: (id: string) => void;
-  /**
-   * Ouvre l'éditeur de carte, ou `null` quand il n'a rien à éditer.
-   *
-   * Les morceaux du générateur interne sont écrits en notation textuelle dans
-   * le dépôt : leur « carte » est la partition elle-même, et la modifier depuis
-   * un écran de jeu n'aurait pas de sens. Les bandes, elles, ont une carte de
-   * notes — analysée ou écrite — et c'est celle-là qu'on ouvre.
-   */
+  /** Ouvre l'éditeur de carte d'une bande, ou `null` quand il n'y a rien à éditer. */
   readonly onEditer: (() => void) | null;
-  /**
-   * Le répertoire personnel, s'il y en a un.
-   *
-   * Il vit hors du dépôt, peut compter quatre cents morceaux, et n'existe que
-   * sur la machine qui l'a fabriqué.
-   */
+  /** Le répertoire personnel, s'il y en a un (hors dépôt). */
   readonly locales: readonly Etiquette[];
+  /** Une fenêtre est posée par-dessus (la mise à l'heure) : l'accueil se tait. */
+  readonly inerte?: boolean;
 }
 
-/**
- * Combien de pochettes on montre avant d'attendre une recherche.
- *
- * À quatre cents morceaux, tout afficher fait une page de dix mille pixels dans
- * laquelle on ne retrouve rien. On en montre assez pour parcourir, et le champ
- * de recherche fait le reste — c'est ainsi qu'on cherche dans une
- * discothèque, pas en faisant défiler.
- */
+/** Combien d'airs du répertoire personnel on montre avant d'attendre une recherche. */
 const LOCALES_MONTREES = 48;
 
-/** La sorte d'un morceau, telle que la pochette et le rayon l'affichent. */
-type Sorte = 'synthese' | 'voix' | 'bande';
+type Ouverte = null | 'registre' | 'reglages';
 
 export function Accueil({
   reglages, epreuve, difficulte, onEpreuve, onDifficulte, onJouer, onCalibrer, onReglage,
-  volume, onVolume, importes, onImporte, onRetire, onEditer, locales,
+  volume, onVolume, importes, onImporte, onRetire, onEditer, locales, inerte = false,
 }: Props) {
+  const g = useGeometrie();
+  const [ouverte, setOuverte] = useState<Ouverte>(null);
   const [recherche, setRecherche] = useState('');
+  const clochesRef = useRef<(HTMLButtonElement | null)[]>([]);
   const trouvees = filtrer(locales, recherche);
   const record = reglages.records[cleRecord(idDe(epreuve), difficulte)];
+  const cale = reglages.calibration.retenues > 0;
+  const choisie = REPERTOIRE.findIndex((m) => epreuve.sorte === 'synthese' && m.id === epreuve.morceau.id);
   const combien = epreuve.sorte === 'synthese'
     ? repartir(epreuve.morceau, difficulte).aJouer.length
     : null;
-  const cale = reglages.calibration.retenues > 0;
+  const paysage = g.mode === 'paysage';
 
   /**
-   * NORMAL et DIFFICILE donnent-elles exactement la même carte ?
-   *
-   * Sur Veilleuse et Poupée de données, `surDemiTemps` capture déjà toute la
-   * mélodie : EXP ne rajoute pas une note. Le menu affichait alors deux
-   * pastilles au même chiffre sans le dire, et la promesse « en difficile, la
-   * machine se tait » était déjà tenue en normal. On le dit maintenant.
+   * NORMAL et DIFFICILE donnent-elles exactement la même carte ? Sur
+   * Veilleuse et Poupée de données, oui : on le dit au lieu d'afficher deux
+   * fois le même chiffre sans explication.
    */
   const memeQueNormal = (d: Difficulte): boolean => {
     if (epreuve.sorte !== 'synthese' || d !== DIFFICULTE.DIFFICILE) return false;
@@ -141,10 +124,8 @@ export function Accueil({
     const difficile = repartir(epreuve.morceau, DIFFICULTE.DIFFICILE).aJouer.length;
     return normal === difficile;
   };
-  const teinte = couleurDe(epreuve);
 
-  // Le cran le plus proche de la valeur enregistrée : elle peut venir d'une
-  // version antérieure, où le réglage était continu.
+  // Le cran le plus proche de la valeur enregistrée.
   const vitesse = vitesseDe(reglages.anticipation);
   const rangVitesse = VITESSES.reduce(
     (meilleur, v, i) => (Math.abs(v - vitesse) < Math.abs((VITESSES[meilleur] as number) - vitesse)
@@ -155,32 +136,65 @@ export function Accueil({
     const i = Math.min(VITESSES.length - 1, Math.max(0, rangVitesse + pas));
     return VITESSES[i] as number;
   };
-  const sorteDe = (e: Epreuve): Sorte => {
-    if (e.sorte === 'enregistrement') return 'bande';
-    return e.morceau.melodie.timbre === TIMBRE.VOIX ? 'voix' : 'synthese';
-  };
 
-  /** Une pochette du rayon. `retirer` n'est donné qu'aux morceaux apportés. */
-  const vignette = (e: Epreuve, retirer?: () => void) => {
-    const choisie = idDe(e) === idDe(epreuve);
+  const choisirCloche = useCallback((i: number, sonner: boolean) => {
+    const n = (i + REPERTOIRE.length) % REPERTOIRE.length;
+    const m = REPERTOIRE[n];
+    if (m === undefined) return;
+    onEpreuve(epreuveSynthese(m));
+    if (sonner) {
+      clicMenu();
+      const reduit = document.documentElement.dataset.mouvement === 'reduit';
+      balancer(clochesRef.current[n]?.querySelector('.cloche') as HTMLElement | null, 6, 1400, reduit);
+    }
+  }, [onEpreuve]);
+
+  const fermer = useCallback(() => setOuverte(null), []);
+
+  // ─── Le clavier : ← → une cloche, Entrée sonne, L l'horloge, R le registre ─
+  useEffect(() => {
+    if (inerte || ouverte !== null) return undefined;
+    const touche = (ev: KeyboardEvent) => {
+      const cible = ev.target as HTMLElement | null;
+      const saisie = cible !== null && (cible.tagName === 'INPUT' || cible.tagName === 'TEXTAREA');
+      if (saisie || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        const depart = choisie < 0 ? 0 : choisie + (ev.key === 'ArrowRight' ? 1 : -1);
+        choisirCloche(depart, true);
+        clochesRef.current[(depart + REPERTOIRE.length) % REPERTOIRE.length]?.focus({ preventScroll: true });
+      } else if (ev.key === 'Enter' && !(cible !== null && (cible.tagName === 'BUTTON' || cible.tagName === 'A'))) {
+        ev.preventDefault();
+        onJouer();
+      } else if (ev.key === 'l' || ev.key === 'L') {
+        onCalibrer();
+      } else if (ev.key === 'r' || ev.key === 'R') {
+        setOuverte('registre');
+      }
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [inerte, ouverte, choisie, choisirCloche, onJouer, onCalibrer]);
+
+  /** Une entrée du registre : une petite cloche et un titre. */
+  const ligne = (e: Epreuve, retirer?: () => void) => {
+    const elue = idDe(e) === idDe(epreuve);
     return (
-      <li key={idDe(e)}>
+      <li key={idDe(e)} className="registre__ligne">
         <button
           type="button"
-          className={`vignette ${choisie ? 'vignette--choisie' : ''}`}
-          style={{ ['--teinte' as string]: couleurDe(e) }}
-          onClick={() => { clicMenu(); onEpreuve(e); }}
-          aria-pressed={choisie}
+          className={`registre__air ${elue ? 'registre__air--elu' : ''}`.trim()}
+          onClick={() => { clicMenu(); onEpreuve(e); setOuverte(null); }}
+          aria-pressed={elue}
         >
-          <Jaquette id={idDe(e)} titre={titreDe(e)} couleur={couleurDe(e)} sorte={sorteDe(e)} />
-          <span className="vignette__titre">{titreDe(e)}</span>
+          <span className="registre__clochette" aria-hidden="true" />
+          <span className="registre__titre">{titreDe(e)}</span>
+          <span className="registre__sous">{sousTitreDe(e)}</span>
         </button>
         {retirer !== undefined && (
           <button
-            type="button"
-            className="vignette__retirer"
-            onClick={retirer}
-            aria-label={`Retirer ${titreDe(e)} de vos morceaux`}
+            type="button" className="registre__retirer" onClick={retirer}
+            aria-label={`Retirer ${titreDe(e)} de vos airs`}
           >
             retirer
           </button>
@@ -189,315 +203,328 @@ export function Accueil({
     );
   };
 
+  const placer = (x: number, y: number, l?: number): CSSProperties | undefined =>
+    paysage ? { left: x, top: y, ...(l === undefined ? {} : { width: l }) } : undefined;
+
   return (
-    <section className="ecran menu" style={{ ['--teinte' as string]: teinte }}>
-      {/*
-        ── La colonne de gauche : ce qu’on choisit ─────────────────────
-        Sur mobile elle n’est qu’un `div` sans style, et le flux reste
-        celui d’avant. À 820 px, elle devient la moitié gauche, collante,
-        pendant que les rayons défilent à droite.
-      */}
-      <div className="menu__gauche">
-        {/* ── L'enseigne, réduite à une plaque ────────────────────────────── */}
-        <header className="marque">
-          <p className="marque__kana" lang="ja">リズモトム</p>
-          <h1 className="marque__nom">Rythmo<span>tom</span></h1>
-          <span className="marque__etat">
-            <span className={`del ${cale ? 'del--verte' : 'del--ambre'}`} aria-hidden="true" />
-            <span className="mono">{cale ? 'calé' : 'à caler'}</span>
-          </span>
-        </header>
+    <section className={`accueil accueil--${g.mode}`} inert={inerte || undefined}>
+      <Scene g={g} className="scene--accueil">
+        <Decor g={g} sorte={paysage ? 'accueil' : 'mur'} />
+        <Centre g={g} className="accueil__cabine">
+          {/* ── L'enseigne : une planche pendue à deux cordes ─────────────── */}
+          <header className="a-enseigne" style={placer(60, 40, 520)}>
+            <span className="a-enseigne__corde a-enseigne__corde--g" aria-hidden="true" />
+            <span className="a-enseigne__corde a-enseigne__corde--d" aria-hidden="true" />
+            <div className="a-enseigne__planche">
+              <h1 className="a-enseigne__nom">Rythmotom</h1>
+              <p className="a-enseigne__devise">
+                Le carillon du village. La machine tient la basse, la mélodie est à vous&nbsp;:
+                une note ratée ne sonne pas.
+              </p>
+            </div>
+          </header>
 
-        {/*
-          ── L'état du calage, hors du tiroir ─────────────────────────────────
-          Une DEL de dix pixels au coin de l'enseigne et une mention au fond
-          d'un `<details>` replié : c'était dire la chose sans la montrer. Non
-          calé, le jeu est faux d'un bout à l'autre, et l'on croit que c'est
-          soi — cela mérite une ligne qu'on ne peut pas ne pas voir, avec le
-          geste qui la fait disparaître à portée du pouce.
-        */}
-        {!cale && (
-          <p className="alerte-calage">
-            <span className="del del--ambre" aria-hidden="true" />
-            Latence non réglée — le jugement sera faux.
-            <button type="button" className="alerte-calage__lien" onClick={onCalibrer}>
-              régler maintenant
-            </button>
-          </p>
-        )}
-
-        {/*
-          ── La scène ────────────────────────────────────────────────────────
-          Le morceau choisi, en grand, avec ce qu'on veut savoir avant d'appuyer :
-          son tempo, sa durée, et ce qu'il coûte à chaque difficulté.
-        */}
-        <div className="scene">
-          <div className="scene__pochette">
-            <Jaquette
-              id={idDe(epreuve)} titre={titreDe(epreuve)}
-              couleur={teinte} sorte={sorteDe(epreuve)}
-            />
-          </div>
-
-          <div className="scene__texte">
-            <h2 className="scene__titre">{titreDe(epreuve)}</h2>
-            <p className="scene__sous">{sousTitreDe(epreuve)}</p>
-            <p className="scene__mesures mono">
-              <span className="scene__bpm">{Math.round(tempoDe(epreuve))}</span>
-              <span className="scene__unite">BPM</span>
-              <span className="scene__duree">{minutes(dureeDe(epreuve))}</span>
-            </p>
-
-            {/*
-              L'écoute n'a de sens que pour une bande : un morceau du générateur
-              interne n'existe pas en fichier — il est joué par le synthétiseur au
-              moment où on le lance, et il n'y a rien à pré-écouter.
-            */}
-            {epreuve.sorte === 'enregistrement' && (
-              <Preecoute
-                fichier={epreuve.piste.fichier}
-                duree={dureeDe(epreuve)}
-                volume={volume}
-              />
-            )}
-          </div>
-
-          {/*
-            Les trois difficultés, chiffrées.
-
-            Ce sont les seuls boutons de l'écran qui changent de valeur selon le
-            morceau, et c'est tout leur intérêt : le même mot ne recouvre pas le
-            même effort d'une bande à l'autre.
-          */}
-          <div className="paliers" role="group" aria-label="Difficulté">
-            {DIFFICULTES.map((d) => {
-              const niveau = niveauDeLEpreuve(epreuve, d);
-              const identique = memeQueNormal(d);
+          {/* ── Les quatre cloches : les quatre partitions ───────────────── */}
+          <div className="a-cloches" role="radiogroup" aria-label="Les cloches : les morceaux du générateur">
+            {REPERTOIRE.map((m, i) => {
+              const c = g.cloches[i];
+              const elue = i === choisie;
+              const style = paysage && c !== undefined
+                ? { left: c.x - g.ox, top: c.y - g.oy, width: c.l } : undefined;
               return (
                 <button
-                  key={d}
+                  key={m.id}
                   type="button"
-                  className={`palier palier--${d} ${d === difficulte ? 'palier--actif' : ''}`}
-                  onClick={() => { clicMenu(); onDifficulte(d); }}
-                  aria-pressed={d === difficulte}
-                  aria-label={`${d}, niveau ${niveau ?? 'inconnu'}${identique ? ', identique à normal' : ''}`}
+                  role="radio"
+                  aria-checked={elue}
+                  tabIndex={elue || (choisie < 0 && i === 0) ? 0 : -1}
+                  className={`a-cloche ${elue ? 'a-cloche--elue' : ''}`.trim()}
+                  style={style}
+                  ref={(el) => { clochesRef.current[i] = el; }}
+                  onClick={() => choisirCloche(i, true)}
+                  onDoubleClick={onJouer}
+                  aria-label={`${m.titre}, ${m.sousTitre}, ${m.tempoBpm} coups à la minute`}
                 >
-                  <span className="palier__sigle">{SIGLE[d]}</span>
-                  <span className="palier__niveau">{niveau ?? '—'}</span>
-                  {identique && <span className="palier__meme">= ADV</span>}
+                  <span className="cloche">
+                    <DessinCloche graine={40 + i} nom={nomCoule(m)} sous={`${m.sousTitre}`} />
+                  </span>
+                  <span className="a-cloche__plaque" aria-hidden="true">{m.titre}</span>
                 </button>
               );
             })}
           </div>
 
-          <p className="scene__lecture mono">
-            {combien !== null
-              ? `${combien} notes · ${difficulte === DIFFICULTE.DIFFICILE
-                ? 'la machine se tait' : 'la machine joue le reste'}`
-              : `densité ${PART[difficulte]} · la bande ne change pas`}
-            {record !== undefined && (
-              <span className="scene__record"> · record {record.rang} {record.points.toLocaleString('fr-FR')}</span>
-            )}
-          </p>
-        </div>
+          {/* ── Le pupitre : la feuille du morceau choisi ─────────────────── */}
+          <div className="a-pupitre" style={placer(600, 330, 720)}>
+            <div className="feuille">
+              {epreuve.sorte === 'synthese' && <Portee morceau={epreuve.morceau} />}
+              <h2 className="feuille__titre">{titreDe(epreuve)}</h2>
+              <p className="feuille__ligne">
+                {epreuve.sorte === 'synthese'
+                  ? `${sousTitreDe(epreuve)} coups à la minute · ${minutes(dureeDe(epreuve))} s`
+                  : `${sousTitreDe(epreuve)} · ${Math.round(tempoDe(epreuve))} coups à la minute · ${minutes(dureeDe(epreuve))} s`}
+              </p>
+              <p className="feuille__regle">
+                {epreuve.sorte === 'synthese'
+                  ? 'Une cloche du beffroi : une note ratée ne sonne pas.'
+                  : 'Une bande du registre : rater assourdit la musique.'}
+              </p>
+              {epreuve.sorte === 'enregistrement' && (
+                <div className="feuille__ecoute">
+                  <Preecoute fichier={epreuve.piste.fichier} duree={dureeDe(epreuve)} volume={volume} />
+                  {onEditer !== null && (
+                    <button type="button" className="feuille__lien" onClick={onEditer}>Écrire la carte</button>
+                  )}
+                </div>
+              )}
 
-        {/*
-          ── La vitesse de défilement ────────────────────────────────────────
-          Elle était rangée dans le tiroir, sous le nom « Défilement », et se
-          réglait en secondes d'anticipation. Personne ne raisonne comme ça :
-          on pense « c'est trop lent, monte d'un cran ». Sur une carte à neuf
-          notes par seconde, c'est aussi le seul réglage qui aère la lecture —
-          il écarte les notes sans en retirer une seule — donc il n'avait rien
-          à faire derrière un repli.
-        */}
-        <div className="vitesse">
-          <span className="vitesse__nom">
-            <span lang="ja">速度</span> Vitesse
-          </span>
-          <button
-            type="button"
-            className="vitesse__cran"
-            onClick={() => onReglage({ anticipation: anticipationDe(vitesseVoisine(-1)) })}
-            disabled={rangVitesse === 0}
-            aria-label="Ralentir"
-          >
-            −
-          </button>
-          <output className="vitesse__valeur mono">
-            ×{vitesse.toFixed(2).replace(/0$/, '')}
-          </output>
-          <button
-            type="button"
-            className="vitesse__cran"
-            onClick={() => onReglage({ anticipation: anticipationDe(vitesseVoisine(1)) })}
-            disabled={rangVitesse === VITESSES.length - 1}
-            aria-label="Accélérer"
-          >
-            +
-          </button>
-        </div>
+              {/*
+                Le partage avec la machine, chiffré : le même mot ne recouvre pas
+                le même effort d'un morceau à l'autre, le niveau si.
+              */}
+              <div className="partage" role="group" aria-label="Difficulté : le partage avec la machine">
+                {DIFFICULTES.map((d) => {
+                  const niveau = niveauDeLEpreuve(epreuve, d);
+                  const identique = memeQueNormal(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`partage__choix ${d === difficulte ? 'partage__choix--actif' : ''}`.trim()}
+                      onClick={() => { clicMenu(); onDifficulte(d); }}
+                      aria-pressed={d === difficulte}
+                      aria-label={`${d}, niveau ${niveau ?? 'inconnu'}${identique ? ', identique à normal' : ''}`}
+                    >
+                      <span className="partage__nom">{PARTAGE[d].nom}</span>
+                      <span className="partage__part">{PARTAGE[d].part}</span>
+                      <span className="partage__niveau">{niveau ?? '—'}</span>
+                      {identique && <span className="partage__meme">= Partager</span>}
+                    </button>
+                  );
+                })}
+              </div>
 
-        <button type="button" className="depart" onClick={onJouer}>
-          <span className="depart__kana" lang="ja" aria-hidden="true">開始</span>
-          <span className="depart__mot">Lancer</span>
-        </button>
-
-        {onEditer !== null && (
-          <button type="button" className="editer" onClick={onEditer}>
-            <span className="editer__kana" lang="ja" aria-hidden="true">譜面</span>
-            Écrire la carte
-          </button>
-        )}
-      </div>
-
-      {/* ── La colonne de droite : ce qu’on parcourt ──────────────────── */}
-      <div className="menu__droite">
-        <section className="rayon">
-          <h2 className="rayon__titre">
-            <span className="rayon__kana" lang="ja">内蔵音源</span>
-            Générateur interne
-            <span className="rayon__compte mono">{REPERTOIRE.length}</span>
-            <span className="rayon__note">une note ratée ne sonne pas</span>
-          </h2>
-          <ul className="rayon__liste">
-            {REPERTOIRE.map((m) => vignette(epreuveSynthese(m)))}
-          </ul>
-        </section>
-
-        <section className="rayon">
-          <h2 className="rayon__titre">
-            <span className="rayon__kana" lang="ja">録音</span>
-            Bandes
-            <span className="rayon__compte mono">{ENREGISTREMENTS.length}</span>
-            <span className="rayon__note">rater assourdit la musique</span>
-          </h2>
-          <ul className="rayon__liste">
-            {ENREGISTREMENTS.map((p) => vignette(epreuveEnregistree(p)))}
-          </ul>
-        </section>
-
-        {/*
-          ── Le répertoire personnel ──────────────────────────────────────────
-          Absent d'un dépôt cloné : il n'apparaît que si quelqu'un a déposé des
-          fichiers et lancé `scripts/cartes-locales.mjs`.
-        */}
-        {locales.length > 0 && (
-          <section className="rayon">
-            <h2 className="rayon__titre">
-              <span className="rayon__kana" lang="ja">個人</span>
-              Votre répertoire
-              <span className="rayon__compte mono">{locales.length}</span>
-              <span className="rayon__note">hors catalogue</span>
-            </h2>
-
-            <input
-              type="search"
-              className="rayon__recherche"
-              placeholder="Chercher un titre ou un recueil…"
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              aria-label="Chercher dans votre répertoire"
-            />
-
-            {trouvees.length === 0 ? (
-              <p className="rayon__vide mono">rien ne correspond</p>
-            ) : (
-              <>
-                <ul className="rayon__liste">
-                  {trouvees.slice(0, LOCALES_MONTREES)
-                    .map((l) => vignette(epreuveEnregistree(l)))}
-                </ul>
-                {trouvees.length > LOCALES_MONTREES && (
-                  <p className="rayon__reste mono">
-                    {LOCALES_MONTREES} sur {trouvees.length} — précisez la recherche
-                  </p>
+              <p className="feuille__lecture">
+                {combien !== null
+                  ? `${combien} notes à frapper · ${difficulte === DIFFICULTE.DIFFICILE
+                    ? 'la machine se tait' : 'la machine joue le reste'}`
+                  : `densité ${PARTAGE[difficulte].part} · la bande ne change pas`}
+                {record !== undefined && (
+                  <span className="feuille__record"> · record {record.rang} {record.points.toLocaleString('fr-FR')}</span>
                 )}
-              </>
-            )}
-          </section>
-        )}
+              </p>
 
-        {/*
-          ── Le rayon suivant : ce que le joueur apporte au navigateur ────────
-          Il est vide au départ et le reste pour la plupart des visites. Il n'est
-          pas caché pour autant : c'est la seule façon de jouer un morceau que le
-          catalogue n'a pas le droit d'héberger, et personne ne cherche une
-          fonction dont il ignore l'existence.
-        */}
-        <section className="rayon">
-          <h2 className="rayon__titre">
-            <span className="rayon__kana" lang="ja">持ち込み</span>
-            Vos morceaux
-            {importes.length > 0 && <span className="rayon__compte mono">{importes.length}</span>}
-            <span className="rayon__note">analysé sur l’appareil</span>
-          </h2>
+              <div className="feuille__vitesse">
+                <span>Défilement</span>
+                <button
+                  type="button"
+                  onClick={() => onReglage({ anticipation: anticipationDe(vitesseVoisine(-1)) })}
+                  disabled={rangVitesse === 0}
+                  aria-label="Ralentir"
+                >
+                  −
+                </button>
+                <output>×{vitesse.toFixed(2).replace(/0$/, '').replace('.', ',')}</output>
+                <button
+                  type="button"
+                  onClick={() => onReglage({ anticipation: anticipationDe(vitesseVoisine(1)) })}
+                  disabled={rangVitesse === VITESSES.length - 1}
+                  aria-label="Accélérer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ── L'horloge : la latence ─────────────────────────────────────── */}
+          <button
+            type="button"
+            className={`a-horloge ${cale ? 'a-horloge--calee' : ''}`.trim()}
+            style={placer(1400, 60, 420)}
+            onClick={onCalibrer}
+          >
+            {/* Pas à l'heure : les aiguilles sont de travers. */}
+            <Cadran angle={cale ? 0 : 128} />
+            <span className="a-horloge__texte">
+              <b>{cale ? 'L’horloge est à l’heure' : 'L’horloge n’est pas à l’heure'}</b>
+              <span>
+                {cale
+                  ? `Écart corrigé : ${Math.round(reglages.calibration.decalage * 1000)} ms. Régler à nouveau`
+                  : 'Régler la latence avant de jouer : sans elle, le jugement est faux.'}
+                {' '}<kbd>L</kbd>
+              </span>
+            </span>
+          </button>
+
+          {/* ── Le registre et les réglages, à gauche ─────────────────────── */}
+          <button type="button" className="a-registre" style={placer(70, 420, 500)} onClick={() => setOuverte('registre')}>
+            <span className="a-registre__cuir" aria-hidden="true">
+              <b>Registre</b>
+              <i>{ENREGISTREMENTS.length} bandes</i>
+            </span>
+            <span className="a-registre__texte">
+              <b>Bandes et airs apportés</b>
+              <span>{epreuve.sorte === 'enregistrement' ? `ouvert à « ${titreDe(epreuve)} »` : 'les enregistrements libres, vos fichiers'} <kbd>R</kbd></span>
+            </span>
+          </button>
+          <button type="button" className="a-reglages" style={placer(70, 640, 500)} onClick={() => setOuverte('reglages')}>
+            <span className="a-reglages__rouage" aria-hidden="true" />
+            <span className="a-reglages__texte">
+              <b>Réglages</b>
+              <span>volume, rendu, crédits</span>
+            </span>
+          </button>
+          <p className="a-aide" style={placer(70, 800, 500)}>
+            <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> ou les flèches. Au doigt, toute la colonne répond.
+            Les cordes se <strong>tiennent</strong>, les languettes reliées se frappent <strong>à deux</strong>.
+          </p>
+
+          {/* ── La corde : on sonne ────────────────────────────────────────── */}
+          <button type="button" className="a-corde" style={placer(1740, 0, 180)} onClick={onJouer}>
+            <span className="a-corde__chanvre" aria-hidden="true" />
+            <span className="a-corde__poignee" aria-hidden="true" />
+            <span className="a-corde__mot">Sonner</span>
+            <small className="a-corde__aide">Entrée · lancer l’air</small>
+          </button>
+        </Centre>
+      </Scene>
+
+      {ouverte === 'registre' && (
+        <Fenetre titre="Le registre des bandes" onFermer={fermer} className="fenetre--registre">
+          <p className="fenetre__texte">
+            Trente-sept enregistrements libres. On ne peut pas retirer une ligne d’un enregistrement&nbsp;:
+            ici, rater assourdit la musique.
+          </p>
+          <ul className="registre__liste">
+            {ENREGISTREMENTS.map((p) => ligne(epreuveEnregistree(p)))}
+          </ul>
+
+          {locales.length > 0 && (
+            <>
+              <h3 className="fenetre__section">Votre répertoire <span>{locales.length}</span></h3>
+              <input
+                type="search" className="registre__recherche" placeholder="Chercher un titre ou un recueil…"
+                value={recherche} onChange={(e) => setRecherche(e.target.value)}
+                aria-label="Chercher dans votre répertoire"
+              />
+              {trouvees.length === 0 ? (
+                <p className="fenetre__texte">Rien ne correspond.</p>
+              ) : (
+                <ul className="registre__liste">
+                  {trouvees.slice(0, LOCALES_MONTREES).map((l) => ligne(epreuveEnregistree(l)))}
+                </ul>
+              )}
+            </>
+          )}
+
+          <h3 className="fenetre__section">Vos airs <span>analysés sur l’appareil</span></h3>
           {importes.length > 0 && (
-            <ul className="rayon__liste">
-              {importes.map((i) => vignette(
-                epreuveEnregistree(i.etiquette), () => onRetire(i.id),
-              ))}
+            <ul className="registre__liste">
+              {importes.map((i) => ligne(epreuveEnregistree(i.etiquette), () => onRetire(i.id)))}
             </ul>
           )}
           <Apport onImporte={onImporte} />
-        </section>
+        </Fenetre>
+      )}
 
-        {/* ── Le tiroir : ce qu'on règle une fois, puis plus jamais ───────── */}
-        <details className="tiroir">
-          <summary className="tiroir__titre">
-            Réglages
-            {!cale && <span className="tiroir__alerte">latence à mesurer</span>}
-          </summary>
-
-          <div className="reglages">
-            <button
-              type="button"
-              className={`calibrer ${cale ? '' : 'calibrer--urgent'}`}
-              onClick={onCalibrer}
-            >
-              <span>Latence</span>
-              <span className="mono">
-                {cale ? `${Math.round(reglages.calibration.decalage * 1000)} ms` : 'à mesurer'}
-              </span>
-            </button>
-
-            <label className="potard">
-              <span className="potard__nom">Niveau</span>
-              <input
-                type="range" min={0} max={1} step={0.05}
-                value={volume}
-                onChange={(e) => onVolume(Number(e.target.value))}
-              />
-              <output className="mono">{Math.round(volume * 100)}</output>
-            </label>
-          </div>
-
+      {ouverte === 'reglages' && (
+        <Fenetre titre="Réglages" onFermer={fermer} className="fenetre--reglages">
+          <label className="potard">
+            <span className="potard__nom">Volume</span>
+            <input
+              type="range" min={0} max={1} step={0.05} value={volume}
+              onChange={(e) => onVolume(Number(e.target.value))}
+            />
+            <output>{Math.round(volume * 100)}</output>
+          </label>
+          <ChoixQualite />
+          <button type="button" className="fenetre__action" onClick={onCalibrer}>
+            Latence&nbsp;: {cale ? `${Math.round(reglages.calibration.decalage * 1000)} ms` : 'à mesurer'}
+          </button>
           {/*
-            Les crédits, en toutes lettres.
-
-            C'est la contrepartie des licences CC-BY, et elle ne se cache pas au
-            fond d'un fichier. Les CC0 y figurent aussi, bien que rien ne l'exige :
-            on ne prend pas le travail de quelqu'un sans dire son nom.
+            Les crédits, en toutes lettres : la contrepartie des licences CC-BY.
+            Les CC0 y figurent aussi — on ne prend pas le travail de quelqu'un
+            sans dire son nom.
           */}
+          <h3 className="fenetre__section">Les bandes sont de</h3>
           <ul className="credits">
             {LICENCES.map((l) => (
               <li key={l.auteur} className="credits__ligne">
                 <span className="credits__auteur">{l.auteur}</span>
                 <span className="credits__source">{l.source}</span>
-                <a href={l.url} target="_blank" rel="noopener noreferrer" className="credit__lien">
-                  {l.nom}
-                </a>
+                <a href={l.url} target="_blank" rel="noopener noreferrer" className="credits__lien">{l.nom}</a>
               </li>
             ))}
           </ul>
-        </details>
-
-        <p className="notice">
-          <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> ou les flèches.
-          Au doigt, toute la colonne répond. Les notes longues se <strong>tiennent</strong>,
-          les notes reliées se frappent <strong>à deux doigts</strong>.
-        </p>
-      </div>
+        </Fenetre>
+      )}
     </section>
+  );
+}
+
+/** Le palier de rendu : automatique, ou imposé par le joueur. */
+function ChoixQualite() {
+  const etat = useQualite();
+  const choix: readonly Choix[] = ['auto', ...PALIERS];
+  return (
+    <fieldset className="qualite">
+      <legend>Rendu</legend>
+      <div className="qualite__choix">
+        {choix.map((c) => (
+          <button
+            key={c} type="button" aria-pressed={etat.choix === c}
+            className={`qualite__bouton ${etat.choix === c ? 'qualite__bouton--actif' : ''}`.trim()}
+            onClick={() => qualite().choisir(c)}
+          >
+            {c === 'auto' ? 'Automatique' : NOMS[c]}
+          </button>
+        ))}
+      </div>
+      <p className="qualite__note">
+        {etat.choix === 'auto' ? `En ce moment : ${NOMS[etat.palier]}. ` : ''}
+        Le palier change la lumière et les éclats, jamais la forme ni la taille des notes.
+        {etat.mouvement === 'reduit' ? ' Mouvement réduit : les cloches ne balancent pas.' : ''}
+      </p>
+    </fieldset>
+  );
+}
+
+/** Les premières mesures de l'air, à l'encre, sur la feuille du pupitre. */
+const LETTRE = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+
+function Portee({ morceau }: { morceau: Morceau }) {
+  const notes = morceau.melodie.notes.slice(0, 11);
+  const premier = notes[0];
+  const dernier = notes[notes.length - 1];
+  if (premier === undefined || dernier === undefined) return null;
+  const etendue = dernier.pas - premier.pas || 1;
+  const bas = 74;
+  const pas = 5;
+  const mi4 = 2 + 7 * 4; // mi4 sur la ligne du bas
+  const lignes = [0, 1, 2, 3, 4].map((i) => bas - i * 10);
+  return (
+    <svg className="portee" viewBox="0 0 300 96" aria-hidden="true">
+      {lignes.map((y) => <line key={y} x1="0" x2="300" y1={y} y2={y} />)}
+      <line x1="1" x2="1" y1={bas - 40} y2={bas} />
+      <line x1="299" x2="299" y1={bas - 40} y2={bas} />
+      {notes.map((n, i) => {
+        const st = (LETTRE[n.midi % 12] as number) + 7 * (Math.floor(n.midi / 12) - 1);
+        const y = bas - (st - mi4) * pas;
+        const x = 22 + ((n.pas - premier.pas) / etendue) * 256;
+        const sup: number[] = [];
+        for (let ly = bas - 50; ly >= y; ly -= 10) sup.push(ly);
+        return (
+          <g key={i}>
+            {sup.map((ly) => <line key={ly} x1={x - 9} x2={x + 9} y1={ly} y2={ly} />)}
+            <ellipse className="portee__tete" cx={x} cy={y} rx="6" ry="4.4" transform={`rotate(-20 ${x} ${y})`} />
+            {y < bas - 20
+              ? <line className="portee__hampe" x1={x - 5.5} x2={x - 5.5} y1={y + 1} y2={y + 30} />
+              : <line className="portee__hampe" x1={x + 5.5} x2={x + 5.5} y1={y - 1} y2={y - 30} />}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

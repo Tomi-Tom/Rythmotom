@@ -1,5 +1,10 @@
 /**
- * Le résultat.
+ * Le résultat : le registre des sonneries, dans la cabine.
+ *
+ * La piste reste derrière, assombrie, les cloches à leur place. Un morceau
+ * joué sans une fausse note passe d'abord par « À toute volée ! », en plein
+ * écran, et le registre se pose ensuite — il est utilisable dès le début :
+ * la volée ne capte aucun clic, et Entrée rejoue.
  *
  * Il tient dans le cadre commun — verdict, chiffre, trois lignes, puis
  * REJOUER · L'ARCADE · PARTAGER dans cet ordre, comme dans les onze jeux.
@@ -15,12 +20,17 @@
  * joueur qu'il tape trop, ce qu'on ne peut pas deviner en écoutant.
  */
 
+import { useEffect, useRef } from 'react';
+
 import { EcranFin } from '@tombp/arcade';
 
-import { sansFaute, toutParfait, type Compte, type Difficulte, type Rang } from '@rythmotom/engine';
+import { sansFaute, type Compte, type Difficulte, type Rang } from '@rythmotom/engine';
 
 import { Frise } from '../composants/Frise.js';
-import { couleurDe, titreDe, type Epreuve } from '../lib/epreuve.js';
+import { Cloches, Decor, Scene, useGeometrie } from '../clocher/Scene.js';
+import { sansUneFausseNote } from '../clocher/retour.js';
+import { Volee } from '../clocher/Volee.js';
+import { titreDe, type Epreuve } from '../lib/epreuve.js';
 
 interface Props {
   readonly epreuve: Epreuve;
@@ -39,9 +49,17 @@ interface Props {
 export function Resultat({
   epreuve, difficulte, compte, precision, rang, record, ratees, duree, onRejouer, onAccueil,
 }: Props) {
-  const parfait = toutParfait(compte);
+  const g = useGeometrie();
+  const registre = useRef<HTMLDivElement>(null);
+  const parfait = sansUneFausseNote(compte);
+
+  // Entrée rejoue : le premier bouton du cadre commun prend le focus.
+  useEffect(() => {
+    registre.current?.querySelector<HTMLElement>('.arcade-fin-action')?.focus({ preventScroll: true });
+  }, []);
+
   const mention = parfait
-    ? 'Tout parfait'
+    ? 'Sans une fausse note'
     : sansFaute(compte)
       ? 'Sans faute'
       : record
@@ -49,19 +67,23 @@ export function Resultat({
         : `série la plus longue : ${compte.meilleureSerie}`;
 
   return (
-    <div
-      /* Le « tout parfait » sature le tube : c'est la seule fois de la partie
-         où le blanc l'emporte sur la couleur du morceau. */
-      className={`resultat resultat--${rang} ${parfait ? 'resultat--parfait' : ''}`.trim()}
-      style={{ ['--teinte' as string]: couleurDe(epreuve) }}
-    >
+    <div className={`resultat resultat--${rang} ${parfait ? 'resultat--parfait' : ''}`.trim()}>
+      <div className="resultat__piste" aria-hidden="true">
+        <Scene g={g}>
+          <Decor g={g} sorte="piste" />
+          <Cloches g={g} />
+        </Scene>
+      </div>
+      {parfait && <Volee g={g} titre={titreDe(epreuve)} total={compte.jugees} />}
+      <div className="registre-fin" ref={registre}>
+      <p className="registre-fin__tete">Registre des sonneries</p>
       <EcranFin
         id="TBP-010"
         verdict={rang}
         chiffre={compte.points.toLocaleString('fr-FR')}
         lignes={[
           `${titreDe(epreuve)} · ${difficulte}`,
-          `${(precision * 100).toFixed(1)} % de précision`,
+          `${(precision * 100).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} % de précision`,
           mention,
         ]}
         surRejouer={onRejouer}
@@ -82,6 +104,7 @@ export function Resultat({
           {compte.vide > 0 && <div><dt>Dans le vide</dt><dd>{compte.vide}</dd></div>}
         </dl>
       </EcranFin>
+      </div>
     </div>
   );
 }

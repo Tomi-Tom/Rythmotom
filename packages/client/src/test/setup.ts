@@ -16,3 +16,12 @@ import '@testing-library/jest-dom/vitest';
 afterEach(() => {
   cleanup();
 });
+
+/*
+ * jsdom n'a pas de canvas : sans paquet natif, `getContext` écrit « Not
+ * implemented » dans la console à chaque toile du décor. On lui fait rendre
+ * `null`, ce que le décor sait déjà traiter — il ne peint rien, et se tait.
+ */
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
+}

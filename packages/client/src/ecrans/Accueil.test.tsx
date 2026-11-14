@@ -7,7 +7,7 @@ import { Accueil } from './Accueil.js';
 import { REGLAGES_DEFAUT } from '../lib/reglages.js';
 
 describe('les pastilles de difficulté', () => {
-  it('signale ADV et EXP quand elles donnent la même carte', () => {
+  it('signale « Seul au clavier » et « Partager » quand elles donnent la même carte', () => {
     // Veilleuse est REPERTOIRE[0] : c'est justement le morceau où ADV == EXP.
     render(
       <Accueil
@@ -22,7 +22,7 @@ describe('les pastilles de difficulté', () => {
       />,
     );
     const exp = screen.getByRole('button', { name: /^difficile,/i });
-    expect(exp).toHaveTextContent('= ADV');
+    expect(exp).toHaveTextContent('= Partager');
   });
 
   it('ne signale rien quand EXP ajoute des notes', () => {
@@ -40,16 +40,16 @@ describe('les pastilles de difficulté', () => {
       />,
     );
     const exp = screen.getByRole('button', { name: /^difficile,/i });
-    expect(exp).not.toHaveTextContent('= ADV');
+    expect(exp).not.toHaveTextContent('= Partager');
   });
 });
 
-describe('la mise en page', () => {
-  it('regroupe la scène et les rayons dans deux conteneurs distincts', () => {
-    const { container } = render(
+describe('les cloches', () => {
+  it('présente les quatre morceaux du générateur comme quatre cloches', () => {
+    render(
       <Accueil
         reglages={REGLAGES_DEFAUT}
-        epreuve={{ sorte: 'synthese', morceau: REPERTOIRE[0]! }}
+        epreuve={{ sorte: 'synthese', morceau: REPERTOIRE[1]! }}
         difficulte={DIFFICULTE.FACILE}
         onEpreuve={vi.fn()} onDifficulte={vi.fn()} onJouer={vi.fn()}
         onCalibrer={vi.fn()} onReglage={vi.fn()}
@@ -58,7 +58,26 @@ describe('la mise en page', () => {
         onEditer={null} locales={[]}
       />,
     );
-    expect(container.querySelector('.menu__gauche')).not.toBeNull();
-    expect(container.querySelector('.menu__droite')).not.toBeNull();
+    const cloches = screen.getAllByRole('radio');
+    expect(cloches).toHaveLength(REPERTOIRE.length);
+    expect(cloches[1]).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('sonne au clic sur la corde', () => {
+    const onJouer = vi.fn();
+    render(
+      <Accueil
+        reglages={REGLAGES_DEFAUT}
+        epreuve={{ sorte: 'synthese', morceau: REPERTOIRE[0]! }}
+        difficulte={DIFFICULTE.FACILE}
+        onEpreuve={vi.fn()} onDifficulte={vi.fn()} onJouer={onJouer}
+        onCalibrer={vi.fn()} onReglage={vi.fn()}
+        volume={0.8} onVolume={vi.fn()}
+        importes={[]} onImporte={vi.fn()} onRetire={vi.fn()}
+        onEditer={null} locales={[]}
+      />,
+    );
+    screen.getByRole('button', { name: /sonner/i }).click();
+    expect(onJouer).toHaveBeenCalled();
   });
 });

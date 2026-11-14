@@ -1,114 +1,113 @@
 /* =========================================================================
-   Rythmotom — 音ゲー
+   Rythmotom — Le Clocher
 
-   La grammaire visuelle des jeux de rythme japonais, et pourquoi c'est
-   celle-là : magenta et cyan saturés sur noir d'encre, katakana en enseigne,
-   diagonales, cercles concentriques, contours blancs sur tout ce qui compte.
+   18 h 40, fin d'été. En haut du clocher du village, la cabine du
+   carillonneur : le soleil couchant entre par les abat-sons, quatre cloches
+   pendent au beffroi, un fil descend de chacune jusqu'à une touche de chêne.
+   Le carillonneur est littéralement celui qui joue la mélodie pendant que la
+   tour et l'horloge font le reste.
 
-   Ce n'est pas de la décoration exotique. Sur une piste où quatre colonnes
-   défilent à trois notes par seconde, ces jeux ont convergé vers les mêmes
-   solutions parce qu'elles marchent : un **contour clair** rend une forme
-   lisible quelle que soit sa couleur, une **diagonale** donne le sens de
-   lecture, et un **cercle** permet de juger une superposition à l'œil — ce
-   qu'aucune forme plate ne permet.
+   ─── LISIBLE AVANT D'ÊTRE BEAU ─────────────────────────────────────────────
 
-   `docs/mobile.md` est appliqué avant qu'il y ait quoi que ce soit à corriger :
-   44 px sur tout ce qui se touche, `dvh`, encoches écartées, survol enfermé,
-   double-tap coupé à la racine.
+   Les languettes de bronze sont **claires sur bois noirci**, cerclées de noir.
+   Rien d'animé ne passe derrière les couloirs ; la lumière du couchant y est
+   atténuée aux trois quarts ; les grands moments (la salve de cinquante) se
+   jouent autour. Seule la fin parfaite prend tout l'écran.
+
+   ─── UNE SCÈNE DE 1920 × 1080 ──────────────────────────────────────────────
+
+   Tout ce qui est dans `.scene__cadre` se mesure en pixels de cette scène, et
+   le cadre entier est mis à l'échelle de la fenêtre (`clocher/geometrie.ts`).
+   Les fenêtres posées par-dessus (registre, réglages, horloge, résultat) se
+   mesurent avec `--u`, le pixel de scène exprimé en pixels d'écran.
+
+   ─── LES PALIERS ───────────────────────────────────────────────────────────
+
+   `data-palier` (bas, moyen, haut) et `data-mouvement` (plein, reduit) sont
+   posés sur la racine par `lib/qualite/`. Un palier change la quantité de
+   lumière vivante et d'éclats, jamais la forme ni la taille d'une note.
    ========================================================================= */
 
 /*
- * Le sous-ensemble latin, nommé — pas le fichier générique.
- *
- * `@fontsource/chakra-petch/400.css` embarque **tous** les sous-ensembles
- * disponibles, thai compris, en `.woff` et en `.woff2` : quarante et un
- * fichiers de police pour trois familles, dont on n'affiche jamais que du
- * latin.
+ * Deux familles, en sous-ensemble latin seulement : Grenze Gotisch pour ce
+ * qui se crie (titres, verdicts, série), Alegreya pour ce qui se lit.
+ * JetBrains Mono reste pour l'éditeur de carte, qui aligne des colonnes.
  */
-@import '@fontsource/zen-dots/latin-400.css';
-@import '@fontsource/chakra-petch/latin-400.css';
-@import '@fontsource/chakra-petch/latin-600.css';
-@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource/grenze-gotisch/latin-700.css';
+@import '@fontsource/grenze-gotisch/latin-900.css';
+@import '@fontsource/alegreya/latin-400.css';
+@import '@fontsource/alegreya/latin-400-italic.css';
+@import '@fontsource/alegreya/latin-600.css';
+@import '@fontsource/alegreya/latin-600-italic.css';
+@import '@fontsource/alegreya/latin-800.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
-@import '@fontsource/jetbrains-mono/latin-700.css';
-@import '@fontsource/bungee/latin-400.css';
 
 :root {
-  /* L'encre du meuble : un noir bleuté, jamais pur — un tube allumé a un fond. */
+  /* La pierre de la tour, le chêne noirci du beffroi. */
+  --pierre: #5e4f3d;
+  --chene: #5a3f2a;
+  --chene-noir: #241a12;
+  /* Le bronze, de l'ombre au reflet. */
+  --bronze-sombre: #5e3e1a;
+  --bronze: #b98a44;
+  --bronze-clair: #f0cf86;
+  /* Le vert-de-gris : ce qui a raté, ce qui est corrigé. */
+  --vdg: #6fa190;
+  --vdg-clair: #9cc9b6;
+  /* Le ciel du couchant. */
+  --ciel: #f2a65a;
+  --parchemin: #ead9b4;
+  --parchemin-lo: #c8b591;
+  --encre-feuille: #3a2a1a;
+
+  /*
+   * L'ancienne borne, pour l'éditeur de carte seulement : il n'a pas encore
+   * été habillé, et ses couleurs se lisent ici.
+   */
   --chassis: #04060f;
   --chassis-creux: #030209;
   --chassis-relief: #10091f;
-
-  /* Le magenta décide, le cyan accompagne — inchangé dans son rôle, affiné
-     dans sa valeur pour la borne d'écoute de minuit. */
   --neon: #ff3d78;
   --neon-2: #5ad9ff;
-  /* Le phosphore n'est plus un alias du néon cyan : c'est la troisième
-     couleur du tube, celle du tracé et de la rémanence, et elle doit rester
-     visuellement distincte de l'enseigne. */
   --phosphore: #7cf9d0;
-  --phosphore-bas: rgba(124, 249, 208, 0.14);
-
+  --ambre: #f5b942;
+  --signal: #ff4e7a;
   --encre: #fdf7ff;
   --encre-mid: #a89bc4;
   --encre-lo: #6b5f88;
-
-  /* La cicatrice d'une note manquée, et le record. */
-  --ambre: #f5b942;
-  --signal: #ff4e7a;
-
   --trait: rgba(253, 247, 255, 0.14);
-  --creux: rgba(0, 0, 0, 0.4);
-
   --teinte: var(--neon);
 
-  /*
-   * Les quatre variables du cadre commun (`@tombp/arcade`).
-   *
-   * Le paquet n'écrit aucune couleur en dur : le lien de retour, le bouton de
-   * son et l'écran de fin prennent celles-ci. C'est ce qui fait qu'on
-   * reconnaît le meuble d'une cartouche à l'autre sans que les onze jeux se
-   * ressemblent.
-   */
-  --arcade-encre: var(--encre-mid);
-  --arcade-fond: rgba(253, 247, 255, 0.05);
-  --arcade-trait: var(--trait);
-  --arcade-accent: var(--phosphore);
-  --arcade-fond-sur-accent: var(--chassis);
+  /* Les variables du cadre commun (`@tombp/arcade`). */
+  --arcade-encre: var(--parchemin);
+  --arcade-fond: rgba(0, 0, 0, 0.25);
+  --arcade-trait: rgba(240, 207, 134, 0.35);
+  --arcade-accent: var(--bronze-clair);
+  --arcade-fond-sur-accent: var(--chene-noir);
 
-  --enseigne: 'Zen Dots', 'Chakra Petch', sans-serif;
-  --plaque: 'Chakra Petch', 'Segoe UI', sans-serif;
-  /* La graisse qui crie : verdicts, série, rang — rien d'autre. Bungee est
-     dense et large ; l'employer pour du texte courant serait illisible. */
-  --cri: 'Bungee', 'Zen Dots', sans-serif;
-  /*
-   * Les kana passent par les polices du système, et c'est délibéré.
-   *
-   * Embarquer Noto Sans JP faisait passer la feuille de style de 56 à 273 Ko —
-   * la police couvre des milliers d'idéogrammes, et l'on en affiche six. Tous
-   * les appareils modernes ont une police japonaise installée : Hiragino sur
-   * Apple, Yu Gothic sur Windows, Noto CJK sur Android. Zéro octet transféré
-   * pour un rendu correct partout.
-   */
-  --kana: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic',
-    'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
+  --titre: 'Grenze Gotisch', 'Alegreya', Georgia, serif;
+  --texte: 'Alegreya', Georgia, serif;
+  --enseigne: var(--titre);
+  --plaque: var(--texte);
+  --cri: var(--titre);
   --chiffres: 'JetBrains Mono', ui-monospace, monospace;
+  --kana: 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif;
+
+  /* Un pixel de scène, en pixels d'écran : pour ce qui est hors de la scène. */
+  --u: min(100vw / 1920, 100vh / 1080);
+}
+
+@media (orientation: portrait) {
+  :root { --u: calc(100vw / 1080); }
 }
 
 * {
   box-sizing: border-box;
 }
 
-/*
- * L'anneau de focus, une fois pour toute la feuille.
- *
- * Il y avait une seule règle de focus dans dix-sept cents lignes de CSS : le
- * jeu se joue au clavier, et l'on ne voyait pas où l'on était. `:focus-visible`
- * et non `:focus` — un bouton cliqué à la souris n'a pas à porter un anneau.
- */
 :focus-visible {
-  outline: 2px solid var(--phosphore);
-  outline-offset: 2px;
+  outline: 3px solid #ffd27a;
+  outline-offset: 3px;
 }
 
 html,
@@ -119,69 +118,26 @@ body,
 
 body {
   margin: 0;
-  background: var(--chassis);
-  color: var(--encre);
-  font-family: var(--plaque);
+  background: #1a130d;
+  color: var(--parchemin);
+  font-family: var(--texte);
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
 }
 
-/* `user-scalable=no` est ignoré par iOS depuis longtemps ; `manipulation` est la
-   seule parade fiable au zoom du double-tap, et ce jeu demande littéralement de
-   frapper l'écran deux fois de suite. */
+/* `manipulation` est la seule parade fiable au zoom du double-tap, et ce jeu
+   demande de frapper l'écran deux fois de suite. */
 body,
 #root {
   touch-action: manipulation;
-}
-
-/*
- * Le grain du panneau.
- *
- * Un aplat de couleur ne ressemble à rien de réel ; deux dégradés très doux et
- * un bruit fin donnent la matière d'un boîtier peint. `pointer-events: none`
- * parce que cette couche traverse tout l'écran et volerait chaque frappe.
- */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  pointer-events: none;
-  background:
-    radial-gradient(90% 55% at 10% -5%, color-mix(in srgb, var(--neon) 16%, transparent), transparent 62%),
-    radial-gradient(80% 50% at 95% 10%, color-mix(in srgb, var(--neon-2) 12%, transparent), transparent 60%),
-    radial-gradient(90% 60% at 50% 115%, rgba(0, 0, 0, 0.55), transparent 65%);
-}
-
-/*
- * La trame diagonale.
- *
- * Des barres à 30° derrière tout le panneau : c'est la signature graphique du
- * genre, et elle sert à quelque chose — elle donne une direction à un écran qui
- * n'en a aucune, et les cartes horizontales s'y détachent d'autant mieux.
- */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.4;
-  background: repeating-linear-gradient(
-    -60deg,
-    transparent 0 22px,
-    rgba(253, 247, 255, 0.022) 22px 24px
-  );
 }
 
 .app {
   position: relative;
   min-height: 100%;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
 }
 
-/* Pendant le morceau, la page ne défile pas : le doigt frappe, il ne glisse pas. */
 .app--jeu {
   height: 100dvh;
   overflow: hidden;
@@ -211,945 +167,1442 @@ button {
 
 kbd {
   display: inline-block;
-  min-width: 1.6em;
-  padding: 0.1em 0.35em;
-  border: 1px solid var(--trait);
-  border-bottom-width: 2px;
-  border-radius: 3px;
-  background: var(--chassis-relief);
-  font-family: var(--chiffres);
-  font-size: 0.8em;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 600 0.8em var(--texte);
   text-align: center;
-}
-
-/* ============================ ÉCRANS ==================================== */
-
-.ecran {
-  flex: 1;
-  width: min(560px, 100%);
-  margin: 0 auto;
-  padding: clamp(1rem, 4vw, 1.75rem);
-  padding-top: max(clamp(1rem, 4vw, 1.75rem), env(safe-area-inset-top));
-  padding-left: max(clamp(1rem, 4vw, 1.75rem), env(safe-area-inset-left));
-  padding-right: max(clamp(1rem, 4vw, 1.75rem), env(safe-area-inset-right));
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-/*
- * L'arrivée, en cascade.
- *
- * Un seul mouvement bien orchestré au chargement vaut mieux que dix
- * micro-animations dispersées : on voit l'appareil s'allumer bloc par bloc, et
- * plus rien ne bouge ensuite — ce qui est la règle de ce jeu, où tout mouvement
- * gratuit coûte une saccade.
- */
-.menu__gauche > *,
-.menu__droite > * {
-  animation: monte 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-.menu__gauche > *:nth-child(1),
-.menu__droite > *:nth-child(1) { animation-delay: 0.02s; }
-.menu__gauche > *:nth-child(2),
-.menu__droite > *:nth-child(2) { animation-delay: 0.08s; }
-.menu__gauche > *:nth-child(3),
-.menu__droite > *:nth-child(3) { animation-delay: 0.14s; }
-.menu__gauche > *:nth-child(4),
-.menu__droite > *:nth-child(4) { animation-delay: 0.2s; }
-.menu__gauche > *:nth-child(5),
-.menu__droite > *:nth-child(5) { animation-delay: 0.26s; }
-.menu__gauche > *:nth-child(6),
-.menu__droite > *:nth-child(6) { animation-delay: 0.32s; }
-.menu__gauche > *:nth-child(7),
-.menu__droite > *:nth-child(7) { animation-delay: 0.38s; }
-.menu__gauche > *:nth-child(8),
-.menu__droite > *:nth-child(8) { animation-delay: 0.44s; }
-
-/*
- * Les deux colonnes de l'accueil.
- *
- * Sous 820 px, `.menu__gauche` et `.menu__droite` sont deux `div` sans style :
- * le flux vertical de la colonne unique — que le rapport juge bon — reste
- * exactement celui d'avant. Au-dessus, l'écran cesse d'être du mobile étiré :
- * l'audit relevait une colonne de 500 px centrée sur 1280, avec des rayons
- * coupés et 195 px de vide de chaque côté.
- *
- * La colonne de gauche est collante parce qu'elle porte la décision — le
- * morceau choisi, sa difficulté, LANCER — et qu'on parcourt les rayons pour
- * la changer : la faire défiler hors de l'écran obligerait à remonter pour
- * appuyer.
- */
-@media (min-width: 820px) {
-  .menu {
-    display: grid;
-    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
-    align-items: start;
-    gap: 2rem;
-    width: min(1180px, 100%);
-  }
-
-  .menu__gauche {
-    position: sticky;
-    top: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .menu__droite {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-}
-
-/* Sous 820 px : un flux, et l'espacement que `.ecran` donnait à ses enfants
-   directs, rendu aux enfants des deux colonnes. */
-@media (max-width: 819.98px) {
-  .menu__gauche,
-  .menu__droite {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-}
-
-@keyframes monte {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* ============================ L'ENSEIGNE ================================ */
-
-/*
- * Réduite à une plaque.
- *
- * Elle occupait un tiers du premier écran, titre en gros, kana, sous-titre,
- * devise. C'est beaucoup de place pour redire au joueur le nom du jeu qu'il
- * vient d'ouvrir. La vedette revient au morceau choisi ; le nom du jeu tient
- * sur une ligne.
- */
-.marque {
-  display: flex;
-  align-items: baseline;
-  gap: 0.7rem;
-}
-
-.marque__kana {
-  margin: 0;
-  font-family: var(--kana);
-  font-size: 0.72rem;
-  letter-spacing: 0.28em;
-  color: var(--neon-2);
-  opacity: 0.75;
-}
-
-.marque__nom {
-  margin: 0;
-  font-family: var(--enseigne);
-  font-size: 1.15rem;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.marque__nom span {
-  color: var(--neon);
-}
-
-.marque__etat {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.66rem;
-  color: var(--encre-lo);
-  letter-spacing: 0.08em;
-}
-
-/* La lampe témoin. Elle était appelée depuis le balisage et n'avait jamais eu
-   de style : rien ne s'affichait, et l'absence d'un point de 8 px ne se
-   remarque pas. */
-.del {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--encre-lo);
-}
-
-.del--verte {
-  background: #3ddc84;
-  box-shadow: 0 0 8px #3ddc84;
-}
-
-/* L'ambre clignote : c'est un réglage qui manque, pas un état stable. */
-.del--ambre {
-  background: var(--ambre);
-  box-shadow: 0 0 8px var(--ambre);
-  animation: veille 1.6s ease-in-out infinite;
-}
-
-@keyframes veille {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  opacity: 0.8;
 }
 
 /* ============================ LA SCÈNE ================================== */
 
-/*
- * Le morceau choisi occupe l'écran pendant qu'on décide.
- *
- * C'est le renversement par rapport à la liste : ce n'est plus le catalogue qui
- * tient la vedette mais le titre sélectionné, avec sa pochette, son tempo et ce
- * qu'il coûte à chaque difficulté. La liste devient un rayon qu'on fait défiler
- * dessous, ce qui est l'ordre dans lequel on choisit réellement.
- */
 .scene {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.9rem 1rem;
-  padding: 1rem;
-  border: 1px solid color-mix(in srgb, var(--teinte) 40%, transparent);
-  border-radius: 12px;
-  background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--teinte) 22%, transparent), transparent 70%),
-    linear-gradient(160deg, var(--chassis-relief), var(--chassis-creux));
-  box-shadow:
-    inset 0 1px 0 rgba(253, 247, 255, 0.06),
-    0 18px 40px -28px color-mix(in srgb, var(--teinte) 70%, transparent);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #2a2018;
 }
 
-.scene__pochette {
-  width: clamp(88px, 26vw, 124px);
-  aspect-ratio: 1;
+.scene__cadre {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  font-family: var(--texte);
+  color: var(--encre-feuille);
 }
 
-.jaquette {
+.scene__centre {
+  position: absolute;
+}
+
+.decor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* Les rais : la seule couche du décor qui varie, et seulement en opacité. */
+.decor--rais {
+  will-change: opacity;
+}
+
+html[data-palier='haut']:not([data-mouvement='reduit']) .scene--accueil .decor--rais {
+  animation: rais-vivent 7s ease-in-out infinite alternate;
+}
+
+@keyframes rais-vivent {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+
+/* ============================ LES CLOCHES =============================== */
+
+.cloches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cloche {
+  position: absolute;
+  display: block;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+
+.cloche__dessin {
   display: block;
   width: 100%;
-  height: 100%;
-  border-radius: 5px;
+  height: auto;
+  overflow: visible;
 }
 
-.jaquette__initiale {
-  font-family: 'Zen Dots', sans-serif;
-  font-size: 52px;
-  opacity: 0.22;
+.cloche__halo {
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-.jaquette__marque {
-  font-family: var(--kana);
-  font-size: 7px;
-  letter-spacing: 0.1em;
-  opacity: 0.8;
+.cloche__nom {
+  font-family: var(--texte);
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
-.scene__texte {
-  min-width: 0;
-  align-self: center;
+.cloche__sous {
+  font-family: var(--texte);
+  font-style: italic;
 }
 
-.scene__titre {
-  margin: 0;
-  font-family: var(--enseigne);
-  font-size: clamp(1.05rem, 5vw, 1.5rem);
-  line-height: 1.15;
-  overflow-wrap: anywhere;
+/* ============================ LA PISTE ================================== */
+
+.jeu {
+  position: fixed;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.scene__sous {
-  margin: 0.3rem 0 0;
-  color: var(--encre-mid);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
+.lueur {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  background:
+    radial-gradient(40% 50% at 12% 30%, rgba(255, 196, 110, 0.55), transparent 70%),
+    radial-gradient(40% 60% at 88% 40%, rgba(255, 180, 100, 0.4), transparent 70%),
+    linear-gradient(180deg, rgba(255, 210, 140, 0.18), rgba(255, 170, 90, 0.08));
+  /* Jamais sur les couloirs : la salve éclaire le décor, pas les notes. */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--x) - 30px), transparent var(--x),
+    transparent calc(var(--x) + var(--l)), #000 calc(var(--x) + var(--l) + 30px));
+  mask-image: linear-gradient(90deg, #000 calc(var(--x) - 30px), transparent var(--x),
+    transparent calc(var(--x) + var(--l)), #000 calc(var(--x) + var(--l) + 30px));
 }
 
-.scene__mesures {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin: 0.55rem 0 0;
+.flash {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  background: linear-gradient(180deg, transparent, rgba(255, 214, 140, 0.1) 40%,
+    rgba(255, 220, 150, 0.5) 88%, rgba(255, 240, 200, 0.85) 94%, transparent);
 }
 
-/* Le tempo en gros chiffres. C'est l'information qu'on cherche en premier sur
-   une borne, avant même le titre : elle dit à quelle vitesse va la main. */
-.scene__bpm {
-  font-size: clamp(1.6rem, 8vw, 2.2rem);
-  font-weight: 700;
+.flash--rate {
+  background: linear-gradient(180deg, transparent, rgba(20, 30, 28, 0.2) 50%, rgba(10, 18, 16, 0.55) 90%, transparent);
+}
+
+.pouls {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  box-shadow: 0 0 0 2px rgba(240, 207, 134, 0.75), 0 0 22px rgba(240, 190, 110, 0.45);
+}
+
+.notes,
+.eclats {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+
+.anneau {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 4px var(--bronze-clair), 0 0 18px rgba(255, 210, 130, 0.6);
+}
+
+/* Les touches de chêne, une par fil : rondes, tournées, la lettre gravée. */
+.touche {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #8d6a46, #5a3f2a 55%, #2e2014 100%);
+  box-shadow: 0 10px 0 #1a120b, 0 16px 20px #000a, inset 0 -6px 10px #0008;
+  color: #1d120a;
+  font-family: var(--texte);
+  font-weight: 800;
   line-height: 1;
-  color: var(--teinte);
+  text-shadow: 0 1px 0 #a98559;
+  pointer-events: none;
 }
 
-.scene__unite {
-  font-size: 0.6rem;
-  letter-spacing: 0.16em;
-  color: var(--encre-lo);
-}
-
-.scene__duree {
-  margin-left: auto;
-  font-size: 0.8rem;
-  color: var(--encre-mid);
-}
-
-.scene__lecture {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 0.66rem;
-  color: var(--encre-lo);
-  letter-spacing: 0.04em;
-}
-
-.scene__record {
-  color: var(--ambre);
-}
-
-/* Le bouton d'écoute, sous le tempo.
-   En contour : il accompagne le choix, il ne le remplace pas. */
-.preecoute {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 36px;
-  margin-top: 0.5rem;
-  padding: 0 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--teinte) 45%, transparent);
-  border-radius: 999px;
-  background: none;
-  color: var(--encre-mid);
-  font-family: inherit;
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  position: relative;
-}
-
-/* La zone du doigt déborde le bouton : trente-six pixels de haut suffisent à
-   l'œil dans une fiche déjà dense, pas au pouce. */
-.preecoute::after {
+.touche::after {
   content: '';
   position: absolute;
-  inset: -5px -8px;
+  inset: 12%;
+  border: 2px solid rgba(42, 26, 14, 0.4);
+  border-radius: 50%;
 }
 
-.preecoute--joue {
-  border-color: var(--teinte);
-  color: var(--teinte);
+.touche--bas {
+  transform: translateY(9px);
+  background: radial-gradient(circle at 40% 36%, #7a5a3a, #4a3322 55%, #24180e 100%);
+  box-shadow: 0 1px 0 #1a120b, 0 5px 10px #000a, inset 0 -2px 8px #000a;
 }
 
-@media (hover: hover) {
-  .preecoute:hover {
-    color: var(--encre);
-    border-color: var(--teinte);
-  }
-}
-
-/* ============================ LES PALIERS =============================== */
-
-/*
- * Trois pastilles chiffrées, et non trois mots.
- *
- * Le niveau change avec le morceau : *Zen Devils* en facile vaut 7, *Blippy
- * Trance* en normal vaut 7 aussi, et *Video Dungeon Boss* en difficile ne vaut
- * que 9. Aucun de ces écarts n'était visible quand les trois boutons disaient
- * « facile / normal / difficile » d'un morceau à l'autre.
- *
- * La coupe en biais est la signature du genre. Elle a aussi un mérite pratique :
- * trois boutons parallélogrammes accolés se distinguent au coin de l'œil mieux
- * que trois rectangles, parce que la diagonale donne un sens de lecture.
- */
-.paliers {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.palier {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  min-height: 58px;
-  padding: 0.45rem 0.2rem;
-  border: 0;
-  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
-  background: rgba(253, 247, 255, 0.05);
-  color: var(--encre-lo);
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.palier__sigle {
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-}
-
-.palier__niveau {
-  font-family: var(--chiffres);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* Les trois couleurs du genre : vert, ambre, magenta. Elles ne sont allumées
-   que sur le palier actif — trois pastilles vives en permanence ne diraient
-   plus lequel est choisi. */
-.palier--facile { --palier: #3ddc84; }
-.palier--normal { --palier: var(--ambre); }
-.palier--difficile { --palier: var(--neon); }
-
-/* Le badge qui avoue qu'EXP ne rajoute rien à ADV sur ce morceau. */
-.palier__meme {
+.verdict {
   position: absolute;
-  bottom: 2px;
-  font-size: 0.5rem;
-  letter-spacing: 0.04em;
-  color: var(--encre-lo);
-}
-
-.palier--actif {
-  background: color-mix(in srgb, var(--palier) 22%, transparent);
-  color: var(--palier);
-  box-shadow: inset 0 -2px 0 var(--palier);
-}
-
-.palier:active {
-  transform: translateY(1px);
-}
-
-@media (hover: hover) {
-  .palier:hover {
-    background: rgba(253, 247, 255, 0.1);
-    color: var(--encre);
-  }
-}
-
-/* ============================ LA VITESSE ================================ */
-
-/*
- * Deux crans et un chiffre, à hauteur de pouce.
- *
- * C'est le réglage qu'on touche le plus souvent — à chaque morceau, parfois à
- * chaque difficulté — et il était rangé derrière un repli. Il est maintenant
- * juste au-dessus du bouton de départ, c'est-à-dire sur le chemin.
- */
-.vitesse {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.vitesse__nom {
-  flex: 1;
-  color: var(--encre-mid);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.vitesse__nom [lang='ja'] {
-  font-family: var(--kana);
-  color: var(--neon-2);
-  letter-spacing: 0.14em;
-  text-transform: none;
-}
-
-.vitesse__cran {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--trait);
-  border-radius: 8px;
-  background: rgba(253, 247, 255, 0.05);
-  color: var(--encre);
-  font-family: var(--chiffres);
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.vitesse__cran:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.vitesse__cran:not(:disabled):active {
-  background: color-mix(in srgb, var(--teinte) 25%, transparent);
-}
-
-@media (hover: hover) {
-  .vitesse__cran:not(:disabled):hover {
-    border-color: var(--teinte);
-  }
-}
-
-.vitesse__valeur {
-  min-width: 3.4rem;
+  margin: 0;
   text-align: center;
-  color: var(--teinte);
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-family: var(--titre);
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  color: var(--bronze-clair);
+  text-shadow: 0 3px 0 #2a1a0b, 0 0 2px #2a1a0b, 0 0 2px #2a1a0b, 0 8px 14px #000c;
 }
 
-/* ============================ LE DÉPART ================================= */
+.verdict--bien,
+.verdict--tenue {
+  color: #f3e8d0;
+}
 
-.depart {
-  position: relative;
+.verdict--passable {
+  color: #dccaa0;
+}
+
+.verdict--manquee,
+.verdict--lachee {
+  color: var(--vdg-clair);
+  text-shadow: 0 3px 0 #0e1d18, 0 0 2px #0e1d18, 0 0 2px #0e1d18, 0 8px 14px #000c;
+}
+
+/* ─── La série, à gauche des couloirs ─────────────────────────────────────── */
+
+.serie {
+  position: absolute;
+  text-align: right;
+  color: var(--bronze-clair);
+  pointer-events: none;
+}
+
+.serie__nombre {
+  display: block;
+  font: 900 168px/0.85 var(--titre);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 0 #3b260f, 0 10px 20px #000c;
+  transform-origin: 100% 60%;
+}
+
+.serie__mot {
+  display: block;
+  margin-top: 4px;
+  font: italic 600 27px var(--texte);
+  color: #e7d5b0;
+  text-shadow: 0 2px 4px #000;
+}
+
+.serie__mult {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 16px;
+  border-radius: 20px;
+  font: normal 800 28px var(--texte);
+  color: #2a1a0b;
+  background: linear-gradient(180deg, var(--bronze-clair), var(--bronze));
+  box-shadow: 0 3px 0 var(--bronze-sombre);
+}
+
+.serie--vide .serie__nombre {
+  color: #8a7a62;
+}
+
+.serie--vide .serie__mult {
+  opacity: 0;
+}
+
+.serie__chute {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font: 900 168px/0.85 var(--titre);
+  color: var(--vdg-clair);
+  pointer-events: none;
+}
+
+/* ─── L'horloge, le titre, le score ───────────────────────────────────────── */
+
+.hud {
+  position: absolute;
+  text-align: center;
+  color: var(--parchemin);
+}
+
+.cadran {
+  width: 230px;
+  filter: drop-shadow(0 12px 14px #000a);
+}
+
+.cadran__bord { fill: #3a2a1a; stroke: #7d5a33; stroke-width: 3; }
+.cadran__fond { fill: #1c2330; }
+.cadran__avance { fill: rgba(240, 207, 134, 0.28); }
+.cadran__trait { stroke: var(--bronze-clair); }
+.cadran__chiffre {
+  fill: var(--bronze-clair);
+  font: 700 17px var(--texte);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.cadran__aiguille { stroke: var(--bronze-clair); stroke-width: 6; stroke-linecap: round; }
+.cadran__petite { stroke: var(--bronze-clair); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
+.cadran__moyeu { fill: var(--bronze-clair); }
+
+.hud__titre {
+  margin: 10px 0 0;
+  font: 900 62px/1 var(--titre);
+  color: var(--bronze-clair);
+  text-shadow: 0 3px 0 #000a;
+}
+
+.hud__sous {
+  margin: 4px 0 0;
+  font: italic 400 24px var(--texte);
+  color: #d2bf98;
+}
+
+.hud__score {
+  margin: 30px 0 0;
+}
+
+.hud__score span {
+  display: block;
+  font: italic 400 22px var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.hud__score b {
+  font: 800 54px var(--texte);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: #f3e5c4;
+  text-shadow: 0 3px 0 #000a;
+}
+
+.hud__vitesse {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.7rem;
-  min-height: 60px;
-  border: 0;
-  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-  background: linear-gradient(100deg, var(--teinte), color-mix(in srgb, var(--teinte) 55%, var(--neon-2)));
-  color: #0a0612;
-  font-family: var(--enseigne);
-  font-size: 1.05rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
+  gap: 14px;
+  margin: 22px 0 0;
+  font: 800 24px var(--texte);
 }
 
-.depart__kana {
-  font-family: var(--kana);
-  font-size: 0.9rem;
-  letter-spacing: 0.2em;
-  opacity: 0.7;
+.hud__vitesse button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #3a2919;
+  color: var(--bronze-clair);
+  font-size: 26px;
+  box-shadow: inset 0 -3px 0 #1a120b;
 }
 
-.depart:active {
-  transform: translateY(1px);
+.hud__vitesse output {
+  min-width: 70px;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (hover: hover) {
-  .depart:hover {
-    filter: brightness(1.1);
-  }
+/* ─── La salve et les pigeons ─────────────────────────────────────────────── */
+
+.pigeons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-/* ============================ LES RAYONS ================================ */
-
-.rayon__titre {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin: 0 0 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+.pigeon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 70px;
+  height: 40px;
+  will-change: transform;
 }
 
-.rayon__kana {
-  font-family: var(--kana);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  color: var(--neon-2);
+.pigeon svg {
+  width: 100%;
+  height: 100%;
+  fill: #3a3134;
 }
 
-.rayon__compte {
-  font-family: var(--chiffres);
-  font-size: 0.62rem;
-  color: var(--encre-lo);
+.pigeon .aile2 {
+  opacity: 0;
 }
 
-.rayon__note {
-  margin-left: auto;
-  font-size: 0.6rem;
-  font-weight: 400;
-  color: var(--encre-lo);
-  letter-spacing: 0.02em;
-}
+html:not([data-mouvement='reduit']) .pigeon .aile1 { animation: aile1 0.22s steps(1) infinite; }
+html:not([data-mouvement='reduit']) .pigeon .aile2 { animation: aile2 0.22s steps(1) infinite; }
+@keyframes aile1 { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes aile2 { 0% { opacity: 0; } 50% { opacity: 1; } }
 
-/*
- * Le rayon défile du doigt.
- *
- * Douze bandes en liste verticale, c'est un écran et demi de défilement avant
- * d'atteindre le sélecteur de difficulté. En rayon horizontal, tout le
- * répertoire tient sous la scène, et l'on parcourt à l'endroit exact où l'on
- * regarde.
- */
-.rayon__liste {
-  list-style: none;
-  display: flex;
-  gap: 0.55rem;
+.salve {
+  position: absolute;
   margin: 0;
-  padding: 0 0 0.4rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  /* Le bord droit s'efface : c'est le seul indice qui dise qu'il reste des
-     morceaux au-delà. Sans lui, un rayon de douze bandes coupé net au bord de
-     l'écran ressemble à un rayon de quatre. */
-  mask-image: linear-gradient(to right, #000 88%, transparent);
+  text-align: right;
+  opacity: 0;
+  pointer-events: none;
+  font: 900 66px/0.95 var(--titre);
+  color: #fff1c9;
+  text-shadow: 0 4px 0 #6b4515, 0 0 30px rgba(255, 190, 90, 0.6);
 }
 
-.rayon__liste::-webkit-scrollbar {
+/* ─── Le décompte, l'attente ──────────────────────────────────────────────── */
+
+.jeu__centre {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.decompte {
+  margin: 0;
+  font: 900 230px/1 var(--titre);
+  color: var(--bronze-clair);
+  text-shadow: 0 6px 0 #3b260f, 0 0 40px rgba(255, 200, 120, 0.45);
+  animation: compte 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes compte {
+  from { opacity: 0; transform: scale(1.6); }
+  to { opacity: 0.95; transform: scale(1); }
+}
+
+.jeu__attente {
+  margin: 0;
+  padding: 18px 28px;
+  border-radius: 8px;
+  background: rgba(20, 13, 8, 0.75);
+  font: italic 600 34px var(--texte);
+  color: var(--parchemin);
+}
+
+.jeu__attente--panne {
+  color: var(--vdg-clair);
+}
+
+/* Les zones de frappe : toute la colonne répond au doigt, invisibles. */
+.voies {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.voies__zone {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.jeu__sortie {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 6px;
+  background: rgba(36, 26, 18, 0.85);
+  color: var(--parchemin);
+  font: 600 22px var(--texte);
+  box-shadow: inset 0 0 0 2px rgba(185, 138, 68, 0.45);
+}
+
+.jeu__son {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 20;
+  color: var(--bronze-clair);
+}
+
+.jeu__son .arcade-son-bouton {
+  border-radius: 50%;
+  background: rgba(36, 26, 18, 0.8);
+}
+
+/* ─── Le téléphone tenu droit ─────────────────────────────────────────────── */
+
+.scene--portrait .serie {
+  text-align: left;
+}
+
+.scene--portrait .serie__nombre {
+  display: inline-block;
+  font-size: 140px;
+}
+
+.scene--portrait .serie__mot {
+  display: inline-block;
+  margin-left: 14px;
+  font-size: 30px;
+  vertical-align: 30px;
+}
+
+.scene--portrait .serie__mult {
+  display: block;
+  width: max-content;
+  margin-top: 6px;
+}
+
+.scene--portrait .serie__chute {
+  left: 0;
+  right: auto;
+  font-size: 140px;
+}
+
+.scene--portrait .hud {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  text-align: right;
+}
+
+.scene--portrait .cadran {
+  flex: none;
+  width: 170px;
+}
+
+.scene--portrait .hud__texte {
+  flex: 1;
+}
+
+.scene--portrait .hud__titre {
+  margin: 0;
+  font-size: 56px;
+}
+
+.scene--portrait .hud__score {
+  margin-top: 10px;
+}
+
+.scene--portrait .hud__score span {
   display: none;
 }
 
-/*
- * À la souris, le rayon devient une grille.
- *
- * Un conteneur qui défile horizontalement est naturel au doigt et pénible au
- * pointeur : sans molette horizontale — donc sur la plupart des machines — il
- * n'y a tout simplement aucun geste pour l'atteindre, et le répertoire semble
- * s'arrêter à la quatrième pochette.
- *
- * On aurait pu poser deux flèches, ou détourner la molette verticale. Les deux
- * réparent un choix qui n'a pas lieu d'être : sur un écran de bureau, la place
- * ne manque pas, et vingt-huit pochettes tiennent en cinq rangées qu'on embrasse
- * d'un coup d'œil. Le rayon reste pour le doigt, à qui il convient.
- */
-@media (pointer: fine) {
-  .rayon__liste {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    mask-image: none;
+.scene--portrait .hud__vitesse {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.scene--portrait .salve {
+  font-size: 80px;
+}
+
+/* Au pouce, les crans de vitesse et la sortie gardent 44 px d'écran. */
+.scene--portrait .hud__vitesse {
+  gap: 20px;
+  font-size: 40px;
+}
+
+.scene--portrait .hud__vitesse button {
+  width: 120px;
+  height: 120px;
+  font-size: 56px;
+}
+
+.scene--portrait .jeu__sortie {
+  min-height: 120px;
+  padding: 0 36px;
+  font-size: 40px;
+}
+
+/* ============================ L'ACCUEIL ================================== */
+
+.accueil {
+  position: relative;
+}
+
+.accueil--paysage .accueil__cabine > * {
+  position: absolute;
+}
+
+/* ─── L'enseigne ─────────────────────────────────────────────────────────── */
+
+.a-enseigne__planche {
+  position: relative;
+  margin-top: 58px;
+  padding: 26px 34px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #3b2a1c, #2a1d13 70%, #23180f);
+  box-shadow: inset 0 2px 0 #6a4b30, inset 0 -3px 0 #120c07, 0 18px 30px #0009;
+  transform: rotate(-1.2deg);
+}
+
+.a-enseigne__nom {
+  margin: 0;
+  font: 900 118px/0.9 var(--titre);
+  color: var(--bronze-clair);
+  letter-spacing: -0.01em;
+  text-shadow: 0 -1px 0 #fff3, 0 3px 0 var(--bronze-sombre), 0 6px 10px #000a;
+}
+
+.a-enseigne__devise {
+  margin: 16px 0 0;
+  max-width: 30ch;
+  font: italic 400 25px/1.35 var(--texte);
+  color: #dccaa6;
+}
+
+.a-enseigne__corde {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 74px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(160deg, #cdb682 0 5px, #8e7748 5px 9px);
+}
+
+.a-enseigne__corde--g { left: 70px; }
+.a-enseigne__corde--d { right: 90px; }
+
+/* ─── Les cloches de l'accueil ───────────────────────────────────────────── */
+
+.a-cloches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.a-cloche {
+  position: absolute;
+  padding: 0;
+  pointer-events: auto;
+  filter: brightness(0.66) saturate(0.85);
+  transition: filter 0.25s;
+}
+
+.a-cloche--elue,
+.a-cloche--elue:hover {
+  filter: none;
+}
+
+.a-cloche--elue .cloche__halo {
+  opacity: 1;
+}
+
+.a-cloche .cloche {
+  position: relative;
+}
+
+.a-cloche:focus-visible {
+  outline: none;
+}
+
+.a-cloche:focus-visible .a-cloche__plaque {
+  outline: 3px solid #ffd27a;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .a-cloche:hover {
+    filter: brightness(0.88);
   }
 }
 
-.vignette {
+/* La plaque de chêne sous chaque cloche : le nom, lisible à toute taille. */
+.a-cloche__plaque {
+  display: block;
+  width: max-content;
+  max-width: 158px;
+  margin: 4px auto 0;
+  padding: 5px 12px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3b2a1c, #23180f);
+  box-shadow: inset 0 1px 0 #6a4b30, 0 6px 10px #0008;
+  font: 600 20px/1.1 var(--texte);
+  color: var(--parchemin);
+  text-align: center;
+}
+
+.a-cloche--elue .a-cloche__plaque {
+  color: #2a1a0b;
+  background: linear-gradient(180deg, var(--bronze-clair), var(--bronze));
+  box-shadow: inset 0 1px 0 #fff6, 0 6px 14px #000a;
+}
+
+/* ─── Le pupitre ─────────────────────────────────────────────────────────── */
+
+.feuille {
+  position: relative;
+  padding: 30px 40px 26px;
+  border-radius: 3px;
+  background: #d9c9a5;
+  background-image: repeating-linear-gradient(180deg, transparent 0 39px, #6e5a3a22 39px 40px);
+  box-shadow: 0 0 0 12px #3a2919, 0 0 0 14px #1a120b, 0 30px 40px #000b;
+  color: var(--encre-feuille);
+}
+
+.portee {
+  position: absolute;
+  right: 36px;
+  top: 24px;
+  width: 300px;
+  height: 96px;
+}
+
+.portee line { stroke: #3a2a1a; stroke-width: 1.2; }
+.portee__tete { fill: #24170c; }
+.portee .portee__hampe { stroke: #24170c; stroke-width: 1.6; }
+
+.feuille__titre {
+  margin: 0;
+  max-width: calc(100% - 320px);
+  font: 900 72px/1 var(--titre);
+  color: #3a210f;
+  overflow-wrap: anywhere;
+}
+
+.feuille__ligne {
+  margin: 8px 0 0;
+  font: italic 400 25px var(--texte);
+  color: #4b3a26;
+}
+
+.feuille__regle {
+  margin: 4px 0 0;
+  font: italic 400 20px var(--texte);
+  color: #7a3b1d;
+}
+
+.feuille__ecoute {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.preecoute,
+.feuille__lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #3a2919;
+  color: var(--bronze-clair);
+  font: 700 20px var(--texte);
+}
+
+.preecoute--joue {
+  background: var(--bronze);
+  color: #2a1a0b;
+}
+
+.partage {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.partage__choix {
+  position: relative;
+  flex: 1;
+  padding: 12px 14px 12px;
+  border-radius: 4px;
+  text-align: left;
+  font: 700 22px/1.1 var(--texte);
+  color: #3a2a1a;
+  background: #c8b48b;
+  box-shadow: inset 0 -3px 0 #a08b62;
+}
+
+.partage__nom,
+.partage__part {
+  display: block;
+  padding-right: 46px;
+}
+
+.partage__part {
+  margin-top: 4px;
+  font: italic 400 17px var(--texte);
+  color: #5d4a30;
+}
+
+/* Le niveau : un jeton de bronze, le chiffre qui dit vraiment l'effort. */
+.partage__niveau {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffe3a3, #c3923f 45%, #6b4515 100%);
+  font: 800 22px var(--texte);
+  color: #2a1a0b;
+  box-shadow: 0 2px 4px #0006;
+}
+
+.partage__meme {
+  position: absolute;
+  right: 6px;
+  bottom: -2px;
+  font: italic 400 13px var(--texte);
+  color: #5d4a30;
+}
+
+.partage__choix--actif {
+  background: #3a2919;
+  color: var(--bronze-clair);
+  box-shadow: inset 0 3px 0 #000, 0 0 0 2px var(--bronze);
+}
+
+.partage__choix--actif .partage__part,
+.partage__choix--actif .partage__meme {
+  color: #d9c49a;
+}
+
+.feuille__lecture {
+  margin: 16px 0 0;
+  font: italic 400 20px var(--texte);
+  color: #4b3a26;
+}
+
+.feuille__record {
+  color: #7a3b1d;
+  font-weight: 600;
+}
+
+.feuille__vitesse {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font: 600 22px var(--texte);
+  color: #3a2a1a;
+}
+
+.feuille__vitesse span {
+  margin-right: auto;
+}
+
+.feuille__vitesse button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #3a2919;
+  color: var(--bronze-clair);
+  font-size: 26px;
+}
+
+.feuille__vitesse button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.feuille__vitesse output {
+  min-width: 70px;
+  text-align: center;
+  font: 800 26px var(--texte);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── L'horloge : la latence ─────────────────────────────────────────────── */
+
+.a-horloge {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  width: 84px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 0 18px;
+  border-radius: 12px;
+  text-align: center;
+  color: var(--parchemin);
+}
+
+.a-horloge .cadran {
+  width: 230px;
+}
+
+.a-horloge__texte {
+  display: block;
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: rgba(20, 13, 8, 0.72);
+  box-shadow: inset 0 0 0 2px #c2603a;
+  font: italic 400 21px/1.3 var(--texte);
+}
+
+.a-horloge__texte b {
+  display: block;
+  margin-bottom: 4px;
+  font: normal 900 34px/1.05 var(--titre);
+  color: #f2b48e;
+}
+
+.a-horloge--calee .a-horloge__texte {
+  box-shadow: inset 0 0 0 2px var(--vdg);
+}
+
+.a-horloge--calee .a-horloge__texte b {
+  color: #b9dccb;
+}
+
+/* ─── Le registre, les réglages, l'aide ──────────────────────────────────── */
+
+.a-registre,
+.a-reglages {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--parchemin);
+}
+
+@media (hover: hover) {
+  .a-registre:hover,
+  .a-reglages:hover {
+    background: rgba(20, 13, 8, 0.4);
+  }
+}
+
+.a-registre__cuir {
+  flex: none;
+  width: 110px;
+  height: 140px;
+  padding: 16px 10px;
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(90deg, #2d150d, #6b2c1a 18%, #5a2416);
+  box-shadow: inset 6px 0 0 #1a0b06, 0 10px 18px #0009;
+  text-align: center;
+  color: var(--bronze-clair);
+}
+
+.a-registre__cuir b {
+  display: block;
+  font: 700 24px var(--titre);
+}
+
+.a-registre__cuir i {
+  display: block;
+  margin-top: 10px;
+  font: italic 400 16px/1.2 var(--texte);
+  color: #e8c99a;
+}
+
+.a-reglages__rouage {
+  flex: none;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #241a12 0 18%, transparent 19%),
+    repeating-conic-gradient(#8a6430 0 15deg, transparent 15deg 30deg),
+    radial-gradient(circle, #b98a44 0 58%, transparent 59%);
+  -webkit-mask-image: radial-gradient(circle, #000 0 70%, transparent 71%);
+  mask-image: radial-gradient(circle, #000 0 70%, transparent 71%);
+  filter: drop-shadow(0 8px 10px #0009);
+}
+
+.a-registre__texte b,
+.a-reglages__texte b {
+  display: block;
+  font: 800 28px/1.15 var(--texte);
+  color: var(--bronze-clair);
+}
+
+.a-registre__texte span,
+.a-reglages__texte span {
+  display: block;
+  font: italic 400 21px/1.3 var(--texte);
+}
+
+.a-aide {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: rgba(20, 13, 8, 0.55);
+  font: italic 400 20px/1.5 var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.a-aide strong {
+  color: var(--parchemin);
+  font-weight: 600;
+}
+
+/* ─── La corde ───────────────────────────────────────────────────────────── */
+
+.a-corde {
+  height: 1080px;
   padding: 0;
-  border: 0;
-  background: none;
-  color: var(--encre-lo);
-  font-family: inherit;
-  cursor: pointer;
-  scroll-snap-align: start;
-  /* La pochette fait 84 px de côté : la règle des 44 px est doublée, et la
-     zone de frappe est l'image entière. */
-  -webkit-tap-highlight-color: transparent;
 }
 
-.vignette .jaquette {
-  /* Assez éteinte pour que la choisie ressorte, assez vive pour qu'un rayon de
-     vingt-huit pochettes reste lisible. À 0,55, la grille du bureau formait un
-     mur terne où l'on ne distinguait plus les motifs. */
-  opacity: 0.74;
-  transition: opacity 0.15s, transform 0.15s;
+.a-corde__chanvre {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 18px;
+  height: 820px;
+  margin-left: -9px;
+  border-radius: 9px;
+  background: repeating-linear-gradient(162deg, #d8c08a 0 7px, #8b7345 7px 12px);
+  box-shadow: 4px 0 6px #0006;
 }
 
-.vignette__titre {
-  font-size: 0.6rem;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
+.a-corde__poignee {
+  position: absolute;
+  left: 50%;
+  top: 800px;
+  width: 64px;
+  height: 150px;
+  margin-left: -32px;
+  border-radius: 30px;
+  background: linear-gradient(90deg, #5e3e1a, #c99a52 35%, #f0cf86 45%, #a37635 70%, #4a3015);
+  box-shadow: 0 12px 20px #0009;
+  transition: transform 0.15s;
+}
+
+.a-corde:hover .a-corde__poignee,
+.a-corde:focus-visible .a-corde__poignee {
+  transform: translateY(10px);
+}
+
+.a-corde__mot {
+  position: absolute;
+  right: 20px;
+  top: 955px;
+  white-space: nowrap;
+  font: 900 64px/1 var(--titre);
+  color: var(--bronze-clair);
+  text-shadow: 0 3px 0 #000a;
+}
+
+.a-corde__aide {
+  position: absolute;
+  right: 20px;
+  top: 1022px;
+  white-space: nowrap;
+  font: italic 400 20px var(--texte);
+  color: #cdb995;
+}
+
+.a-corde:focus-visible {
+  outline: none;
+}
+
+.a-corde:focus-visible .a-corde__mot {
+  outline: 3px solid #ffd27a;
+  outline-offset: 6px;
+}
+
+/* ─── En lançant : le pupitre s'efface, les cloches restent ──────────────── */
+
+.app--transition .a-pupitre {
+  animation: pupitre-part 0.26s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.app--transition .a-enseigne,
+.app--transition .a-registre,
+.app--transition .a-reglages,
+.app--transition .a-aide,
+.app--transition .a-cloche__plaque,
+.app--transition .a-horloge__texte {
+  animation: fondre 0.26s ease-in forwards;
+}
+
+@keyframes pupitre-part {
+  to { transform: translateY(60%); opacity: 0; }
+}
+
+@keyframes fondre {
+  to { opacity: 0; }
+}
+
+/* ─── L'accueil tenu droit : la cabine en colonne ────────────────────────── */
+
+.accueil--portrait .scene {
+  position: relative;
+  overflow: visible;
+  min-height: 100dvh;
+}
+
+.accueil--portrait .scene__cadre {
+  position: relative;
+  /* `zoom` et non `transform` : la mise en page suit, et la page défile. */
+  transform: none !important;
+  zoom: var(--echelle);
+  height: auto !important;
+  min-height: calc(100dvh / var(--echelle));
+  overflow: visible;
+}
+
+.accueil--portrait .decor {
+  position: fixed;
+}
+
+.accueil--portrait .scene__centre {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  height: auto !important;
+  padding: 40px 40px 60px;
+}
+
+.accueil--portrait .a-enseigne__planche {
+  margin-top: 40px;
+}
+
+.accueil--portrait .a-cloches {
+  position: relative;
+  inset: auto;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  order: 1;
+}
+
+.accueil--portrait .a-cloche {
+  position: relative;
+  width: 230px;
+}
+
+.accueil--portrait .a-cloche__plaque {
+  max-width: 250px;
+  font-size: 36px;
+}
+
+.accueil--portrait .a-pupitre { order: 2; }
+.accueil--portrait .a-corde { order: 3; }
+.accueil--portrait .a-horloge { order: 4; }
+.accueil--portrait .a-registre { order: 5; }
+.accueil--portrait .a-reglages { order: 6; }
+.accueil--portrait .a-aide { order: 7; }
+
+.accueil--portrait .portee {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 110px;
+  margin-bottom: 8px;
+}
+
+.accueil--portrait .feuille__titre {
+  max-width: none;
+}
+
+.accueil--portrait .partage {
+  flex-direction: column;
+}
+
+.accueil--portrait .a-corde {
+  height: auto;
+  padding: 26px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--bronze-clair), var(--bronze));
+  box-shadow: 0 8px 0 var(--bronze-sombre), 0 14px 24px #000a;
+  color: #2a1a0b;
+}
+
+.accueil--portrait .a-corde__chanvre,
+.accueil--portrait .a-corde__poignee {
+  display: none;
+}
+
+.accueil--portrait .a-corde__mot,
+.accueil--portrait .a-corde__aide {
+  position: static;
+  display: block;
+  color: #2a1a0b;
+  text-shadow: none;
+}
+
+.accueil--portrait .a-corde__mot {
+  font-size: 90px;
+}
+
+.accueil--portrait .a-corde__aide {
+  font-size: 28px;
+}
+
+.accueil--portrait .a-horloge {
+  flex-direction: row;
+  text-align: left;
+}
+
+.accueil--portrait .a-horloge .cadran {
+  flex: none;
+  width: 180px;
+}
+
+.accueil--portrait .a-horloge__texte {
+  font-size: 38px;
+}
+
+.accueil--portrait .a-registre__texte span,
+.accueil--portrait .a-reglages__texte span,
+.accueil--portrait .a-aide {
+  font-size: 38px;
+}
+
+.accueil--portrait .a-registre__texte b,
+.accueil--portrait .a-reglages__texte b {
+  font-size: 50px;
+}
+
+/* Sur un téléphone, un pixel de scène vaut un tiers de pixel : ce qui se lit
+   doit faire au moins quarante pixels de scène. */
+.accueil--portrait .a-enseigne__nom { font-size: 150px; }
+.accueil--portrait .a-enseigne__devise { max-width: none; font-size: 42px; }
+.accueil--portrait .feuille { padding: 40px 44px 36px; }
+.accueil--portrait .feuille__titre { font-size: 110px; }
+.accueil--portrait .feuille__ligne { font-size: 40px; }
+.accueil--portrait .feuille__regle,
+.accueil--portrait .feuille__lecture { font-size: 36px; }
+.accueil--portrait .partage__choix { padding: 22px 24px; }
+.accueil--portrait .partage__nom { font-size: 44px; padding-right: 90px; }
+.accueil--portrait .partage__part { font-size: 34px; padding-right: 90px; }
+.accueil--portrait .partage__niveau { width: 72px; height: 72px; margin-top: -36px; font-size: 38px; }
+.accueil--portrait .partage__meme { font-size: 26px; }
+.accueil--portrait .feuille__vitesse { font-size: 42px; }
+.accueil--portrait .feuille__vitesse button { width: 120px; height: 120px; font-size: 56px; }
+.accueil--portrait .feuille__vitesse output { font-size: 44px; min-width: 130px; }
+.accueil--portrait .preecoute,
+.accueil--portrait .feuille__lien { min-height: 120px; padding: 0 40px; font-size: 40px; border-radius: 60px; }
+.accueil--portrait .a-horloge__texte b { font-size: 54px; }
+.accueil--portrait .a-registre__cuir,
+.accueil--portrait .a-reglages__rouage { width: 150px; }
+.accueil--portrait .a-registre,
+.accueil--portrait .a-reglages,
+.accueil--portrait .a-horloge { min-height: 150px; }
+
+/* ============================ LES FENÊTRES =============================== */
+
+.fenetre__voile {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: max(12px, calc(30 * var(--u)));
+  background: rgba(12, 8, 4, 0.62);
+}
+
+.fenetre {
+  width: min(100%, max(320px, calc(980 * var(--u))));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: max(18px, calc(40 * var(--u))) max(18px, calc(50 * var(--u)));
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2e2116, #241911);
+  color: var(--parchemin);
+  font-size: max(16px, calc(22 * var(--u)));
+  line-height: 1.4;
+  box-shadow: 0 0 0 3px var(--bronze-sombre), 0 0 0 5px #120c07, 0 40px 80px #000d;
+  overscroll-behavior: contain;
+}
+
+.fenetre__titre {
+  margin: 0 0 0.4em;
+  font: 900 max(34px, calc(60 * var(--u)))/1 var(--titre);
+  color: var(--bronze-clair);
+}
+
+.fenetre__texte {
+  max-width: 62ch;
+  margin: 0 0 1em;
+}
+
+.fenetre__section {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 1.4em 0 0.6em;
+  font: 700 1.3em var(--titre);
+  color: var(--bronze-clair);
+}
+
+.fenetre__section span {
+  font: italic 400 0.65em var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.fenetre__pied {
+  display: flex;
+  justify-content: flex-end;
+  margin: 1.4em 0 0;
+}
+
+.fenetre__fermer,
+.fenetre__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0.4em 1em;
+  border-radius: 4px;
+  background: #3d2b1b;
+  color: var(--bronze-clair);
+  font: 700 1em var(--texte);
+}
+
+/* ─── Le registre : les bandes ───────────────────────────────────────────── */
+
+.registre__liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr));
+  gap: 0.25em 1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registre__ligne {
+  display: flex;
+  align-items: center;
+}
+
+.registre__air {
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.6em;
+  flex: 1;
+  min-height: 44px;
+  padding: 0.3em 0.5em;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.registre__clochette {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 1.4em;
+  height: 1.5em;
+  background: linear-gradient(90deg, #5e3e1a, #c99a52 35%, #f0cf86 45%, #8a5c26 75%, #3f2810);
+  clip-path: path('M7 2 C7 0 15 0 15 2 C16 7 16 12 17 15 C17.5 18 20 20 22 22 L0 22 C2 20 4.5 18 5 15 C6 12 6 7 7 2 Z');
+  transform: scale(0.95);
+}
+
+.registre__titre {
+  font-weight: 600;
+  color: var(--parchemin);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.vignette--choisie {
-  color: var(--encre);
+.registre__sous {
+  font: italic 400 0.8em var(--texte);
+  color: var(--parchemin-lo);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.vignette--choisie .jaquette {
-  opacity: 1;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px -8px var(--teinte);
-}
-
-.vignette:active .jaquette {
-  transform: scale(0.96);
+.registre__air--elu {
+  background: rgba(240, 207, 134, 0.16);
+  box-shadow: inset 0 0 0 2px var(--bronze);
 }
 
 @media (hover: hover) {
-  .vignette:hover .jaquette {
-    opacity: 0.95;
+  .registre__air:hover {
+    background: rgba(240, 207, 134, 0.1);
   }
 }
 
-/* Le retrait d'un morceau apporté.
-   En petit sous la pochette, et non en croix posée dessus : la pochette entière
-   est la zone de frappe qui lance le morceau, et coller une croix dans un coin
-   ferait supprimer ce qu'on voulait jouer. */
-.vignette__retirer {
-  display: block;
+.registre__retirer {
+  min-height: 44px;
+  padding: 0 0.6em;
+  font: italic 400 0.8em var(--texte);
+  color: var(--vdg-clair);
+}
+
+.registre__recherche {
   width: 100%;
-  min-height: 28px;
-  margin-top: 0.15rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--encre-lo);
-  font-family: inherit;
-  font-size: 0.58rem;
-  letter-spacing: 0.06em;
-  text-decoration: underline;
-  text-decoration-color: var(--trait);
-  text-underline-offset: 2px;
-  cursor: pointer;
+  min-height: 44px;
+  margin-bottom: 0.6em;
+  padding: 0 0.7em;
+  border: 1px solid rgba(240, 207, 134, 0.35);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--parchemin);
+  font: inherit;
 }
 
-@media (hover: hover) {
-  .vignette__retirer:hover {
-    color: var(--signal);
-  }
-}
-
-/* ============================ L'APPORT ================================== */
-
-/*
- * En pointillés, et volontairement.
- *
- * C'est un emplacement vide qui attend quelque chose — la convention de tous
- * les dépôts de fichiers, et elle se lit sans légende. Le bouton plein l'aurait
- * mis au même rang que « Lancer », alors qu'il n'est pas sur le chemin normal.
- */
 .apport {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.4em;
 }
 
 .apport__bouton {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  min-height: 52px;
-  border: 1px dashed color-mix(in srgb, var(--neon-2) 45%, transparent);
-  border-radius: 8px;
-  color: var(--encre-mid);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
+  gap: 0.6em;
+  min-height: 56px;
+  border: 2px dashed rgba(240, 207, 134, 0.45);
+  border-radius: 6px;
+  color: var(--parchemin);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .apport__kana {
-  font-family: var(--kana);
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  color: var(--neon-2);
+  display: none;
 }
 
-/* Pendant l'analyse, le contour respire : c'est la seule chose qui dise que le
-   fil séparé travaille encore, l'écran restant par ailleurs immobile. */
 .apport__bouton--occupe {
   cursor: progress;
   animation: attente 1.4s ease-in-out infinite;
 }
 
 @keyframes attente {
-  0%, 100% { border-color: color-mix(in srgb, var(--neon-2) 25%, transparent); }
-  50% { border-color: var(--neon-2); }
+  0%, 100% { border-color: rgba(240, 207, 134, 0.25); }
+  50% { border-color: var(--bronze-clair); }
 }
 
 .apport__echec {
   margin: 0;
-  padding: 0.5rem 0.7rem;
-  border-left: 2px solid var(--signal);
-  background: color-mix(in srgb, var(--signal) 12%, transparent);
-  color: var(--encre-mid);
-  font-size: 0.7rem;
-  line-height: 1.4;
+  padding: 0.5em 0.7em;
+  border-left: 3px solid var(--vdg);
+  background: rgba(111, 161, 144, 0.14);
 }
 
 .apport__note {
   margin: 0;
-  color: var(--encre-lo);
-  font-size: 0.64rem;
-  line-height: 1.4;
+  font: italic 400 0.85em var(--texte);
+  color: var(--parchemin-lo);
 }
 
-/* Le champ de recherche du répertoire personnel.
-   Il n'apparaît que là : les quarante bandes du catalogue se parcourent à
-   l'œil, quatre cents non. */
-.rayon__recherche {
-  width: 100%;
-  min-height: 44px;
-  margin-bottom: 0.55rem;
-  padding: 0 0.7rem;
-  border: 1px solid var(--trait);
-  border-radius: 8px;
-  background: rgba(253, 247, 255, 0.04);
-  color: var(--encre);
-  font-family: inherit;
-  font-size: 0.78rem;
-}
-
-.rayon__recherche::placeholder {
-  color: var(--encre-lo);
-}
-
-.rayon__recherche:focus {
-  outline: none;
-  border-color: var(--teinte);
-}
-
-.rayon__vide,
-.rayon__reste {
-  margin: 0.3rem 0 0;
-  color: var(--encre-lo);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-}
-
-/* ============================ LE TIROIR ================================= */
-
-/*
- * La latence, le défilement et le volume se règlent une fois.
- *
- * Ils occupaient un tiers de l'écran d'accueil à chaque visite. Repliés, ils
- * restent à un geste — et le tiroir s'annonce lui-même quand la latence n'a
- * jamais été mesurée, ce qui est le seul cas où il faut vraiment l'ouvrir.
- */
-.tiroir {
-  border-top: 1px solid var(--trait);
-  padding-top: 0.7rem;
-}
-
-.tiroir__titre {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
-  color: var(--encre-mid);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.tiroir__alerte {
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ambre) 20%, transparent);
-  color: var(--ambre);
-  font-size: 0.6rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-
-.tiroir[open] .tiroir__titre {
-  color: var(--encre);
-}
-
-/* ============================ LES CRÉDITS ============================== */
-
-.credits {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin: 0.7rem 0 0;
-  padding: 0.7rem 0 0;
-  border-top: 1px dashed var(--trait);
-}
-
-.credits__ligne {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
-  color: var(--encre-lo);
-  font-size: 0.68rem;
-}
-
-.credits__auteur {
-  color: var(--encre-mid);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.credits__source {
-  font-family: var(--chiffres);
-  font-size: 0.62rem;
-  opacity: 0.75;
-}
-
-/* Le crédit ne grossit pas — c'est une mention légale, elle ne doit pas peser
-   autant qu'un titre — mais il se touche, donc il a droit à ses 44 px de haut,
-   dans le document et non dans un ::after invisible qui débordait la ligne. */
-.credit__lien {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--encre-mid);
-  text-decoration-color: var(--trait);
-  text-underline-offset: 2px;
-}
-
-/* ============================ LES RÉGLAGES ============================== */
-
-.reglages {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--trait);
-}
-
-.calibrer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--trait);
-  border-radius: 3px;
-  color: var(--encre-mid);
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.calibrer .mono {
-  color: var(--phosphore);
-  text-transform: none;
-}
-
-.calibrer--urgent {
-  border-color: color-mix(in srgb, var(--ambre) 55%, transparent);
-  color: var(--ambre);
-}
-
-.calibrer--urgent .mono {
-  color: var(--ambre);
-}
+/* ─── Les réglages ───────────────────────────────────────────────────────── */
 
 .potard {
   display: grid;
-  grid-template-columns: 5.5rem 1fr 3rem;
+  grid-template-columns: 6em 1fr 3em;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.7em;
   min-height: 44px;
-  color: var(--encre-mid);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .potard output {
-  color: var(--encre);
-  font-size: 0.76rem;
   text-align: right;
-  text-transform: none;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Le curseur natif fait 4 px de haut : on lui donne le pouce que la règle
-   demande, sans changer l'épaisseur du trait dessiné. */
 input[type='range'] {
   appearance: none;
   width: 100%;
@@ -1159,33 +1612,547 @@ input[type='range'] {
 }
 
 input[type='range']::-webkit-slider-runnable-track {
-  height: 3px;
+  height: 4px;
   border-radius: 999px;
-  background: var(--trait);
+  background: rgba(240, 207, 134, 0.35);
 }
 
 input[type='range']::-moz-range-track {
-  height: 3px;
+  height: 4px;
   border-radius: 999px;
-  background: var(--trait);
+  background: rgba(240, 207, 134, 0.35);
 }
 
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 26px;
-  margin-top: -11px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--encre), var(--encre-lo));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffe3a3, #c3923f 45%, #6b4515 100%);
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 12px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border: 0;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--encre), var(--encre-lo));
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffe3a3, #c3923f 45%, #6b4515 100%);
+}
+
+.qualite {
+  margin: 1em 0;
+  padding: 0;
+  border: 0;
+}
+
+.qualite legend {
+  padding: 0;
+  margin-bottom: 0.4em;
+  font-weight: 600;
+}
+
+.qualite__choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.qualite__bouton {
+  min-height: 44px;
+  padding: 0 1em;
+  border-radius: 4px;
+  background: #3d2b1b;
+  color: var(--parchemin);
+  font-weight: 600;
+}
+
+.qualite__bouton--actif {
+  background: linear-gradient(180deg, var(--bronze-clair), var(--bronze));
+  color: #2a1a0b;
+}
+
+.qualite__note {
+  margin: 0.5em 0 0;
+  font: italic 400 0.85em var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.credits {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits__ligne {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 44px;
+  border-bottom: 1px solid rgba(234, 217, 180, 0.12);
+  font-size: 0.85em;
+}
+
+.credits__source {
+  color: var(--parchemin-lo);
+}
+
+.credits__lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bronze-clair);
+}
+
+/* ─── L'horloge à mettre à l'heure ───────────────────────────────────────── */
+
+.calibration__cible {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+  width: 100%;
+  margin: 1em 0;
+  padding: 1.2em;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  touch-action: none;
+}
+
+.calibration__coups {
+  display: flex;
+  gap: 0.6em;
+}
+
+.calibration__coups i {
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 50%;
+  background: #3d2b1b;
+  box-shadow: inset 0 0 0 3px var(--bronze-sombre);
+}
+
+.calibration__coups i.sonne {
+  background: var(--bronze);
+}
+
+.calibration__coups i.compte {
+  background: var(--bronze);
+  box-shadow: inset 0 0 0 5px var(--vdg);
+}
+
+.calibration__pastille {
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  background: #3d2b1b;
+}
+
+.calibration__pastille.bat {
+  animation: battre 0.5s ease-out both;
+}
+
+@keyframes battre {
+  from { background: var(--bronze-clair); transform: scale(1.6); }
+  to { background: #3d2b1b; transform: scale(1); }
+}
+
+.calibration__compte {
+  font: 800 1.3em var(--texte);
+}
+
+.calibration__echec {
+  margin: 1em 0;
+  padding: 0.8em 1em;
+  border-left: 3px solid var(--vdg);
+  background: rgba(111, 161, 144, 0.14);
+}
+
+.calibration__echec p {
+  margin: 0 0 0.6em;
+}
+
+.ecran__texte {
+  margin: 0;
+}
+
+.ecran__note {
+  margin: 0;
+  font: italic 400 0.85em var(--texte);
+  color: var(--parchemin-lo);
+}
+
+/* ============================ LE RÉSULTAT ================================ */
+
+.resultat__piste {
+  filter: brightness(0.45) saturate(0.8);
+}
+
+html[data-palier='bas'] .resultat__piste {
+  filter: none;
+  opacity: 0.4;
+}
+
+.volee {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+/* La volée ne capte aucun clic : le registre de fin reste à portée. */
+.volee,
+.volee * {
+  pointer-events: none !important;
+}
+
+.volee__ciel {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.volee__rais {
+  position: absolute;
+  inset: -200px;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 75%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 75%);
+  background: repeating-linear-gradient(118deg, rgba(255, 220, 160, 0) 0 70px,
+    rgba(255, 225, 170, 0.1) 70px 150px, rgba(255, 220, 160, 0) 150px 240px);
+}
+
+.volee__cloche {
+  position: absolute;
+  left: 980px;
+  top: -40px;
+  width: 760px;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+
+.volee__pigeons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.volee__titre {
+  position: absolute;
+  left: 100px;
+  top: 590px;
+  margin: 0;
+  font: 900 176px/0.86 var(--titre);
+  color: #fff0c4;
+  text-shadow: 0 6px 0 #6b4515, 0 14px 30px #0009;
+}
+
+.volee__sous {
+  position: absolute;
+  left: 120px;
+  top: 930px;
+  margin: 0;
+  font: italic 600 36px var(--texte);
+  color: #fde9c0;
+  text-shadow: 0 2px 6px #000a;
+}
+
+.scene--portrait .volee__cloche {
+  left: 290px;
+  top: 0;
+  width: 500px;
+}
+
+.scene--portrait .volee__titre {
+  left: 40px;
+  right: 40px;
+  top: 600px;
+  font-size: 150px;
+  text-align: center;
+}
+
+.scene--portrait .volee__sous {
+  left: 60px;
+  right: 60px;
+  top: 790px;
+  font-size: 40px;
+  text-align: center;
+}
+
+/* Le registre des sonneries : au centre, ou à droite après la volée. */
+.registre-fin {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  top: 50%;
+  width: min(calc(100vw - 24px), max(340px, calc(680 * var(--u))));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  translate: -50% -50%;
+  padding: max(16px, calc(34 * var(--u))) max(16px, calc(44 * var(--u)));
+  border-radius: 8px;
+  background: linear-gradient(180deg, #33241a, #241911);
+  color: var(--parchemin);
+  font-size: max(15px, calc(22 * var(--u)));
+  box-shadow: 0 0 0 3px #7d5a33, 0 40px 80px #000d;
+  animation: registre-arrive 0.38s ease-out both;
+}
+
+.resultat--parfait .registre-fin {
+  left: auto;
+  right: max(12px, calc(70 * var(--u)));
+  top: max(12px, calc(110 * var(--u)));
+  translate: none;
+  width: min(calc(100vw - 24px), max(340px, calc(600 * var(--u))));
+  animation-delay: 2.6s;
+}
+
+@keyframes registre-arrive {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: none; }
+}
+
+html[data-mouvement='reduit'] .registre-fin {
+  animation: none;
+}
+
+@media (orientation: portrait) {
+  .resultat--parfait .registre-fin {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 12px;
+    max-height: 58dvh;
+    translate: -50% 0;
+  }
+}
+
+.registre-fin__tete {
+  margin: 0;
+  font: italic 400 1.05em var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.registre-fin .arcade-fin {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--parchemin);
+  background: none;
+}
+
+.registre-fin .arcade-fin-verdict {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 3.4em;
+  height: 3.4em;
+  margin: 0 0 0 0.6em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffe3a3, #c3923f 45%, #6b4515 100%);
+  box-shadow: 0 8px 20px #000a, inset 0 -6px 10px #0006;
+  font: 800 2em/1 var(--texte);
+  color: #3a210f;
+  text-shadow: 0 2px 0 #ffe6ad;
+  letter-spacing: 0;
+}
+
+.registre-fin .arcade-fin-chiffre {
+  grid-column: 1;
+  margin: 0.1em 0 0;
+  font: 800 2.6em/1 var(--texte);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--bronze-clair);
+}
+
+.registre-fin .arcade-fin-lignes {
+  grid-column: 1;
+  margin: 0.5em 0 0;
+  font-size: 0.95em;
+  opacity: 1;
+}
+
+.registre-fin .arcade-fin-lignes li:first-child {
+  font: 900 1.9em/1.05 var(--titre);
+  color: var(--bronze-clair);
+}
+
+.registre-fin .arcade-fin-libre,
+.registre-fin .arcade-fin-actions,
+.registre-fin .arcade-fin-pied {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+
+.registre-fin .arcade-fin-actions {
+  justify-content: flex-start;
+  margin-top: 1.2em;
+}
+
+.registre-fin .arcade-fin-action,
+.registre-fin .arcade-fin-actions .arcade-lien {
+  min-height: 44px;
+  padding: 0 1em;
+  border: 0;
+  border-radius: 4px;
+  background: #4a3220;
+  color: var(--bronze-clair);
+  font: 800 1em var(--texte);
+}
+
+.registre-fin .arcade-fin-action.est-premiere {
+  background: linear-gradient(180deg, var(--bronze-clair), var(--bronze));
+  color: #2a1a0b;
+}
+
+.registre-fin .arcade-fin-pied {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1em;
+  font-size: 0.75em;
+  color: var(--parchemin-lo);
+}
+
+.registre-fin .arcade-fin-pied a {
+  color: inherit;
+}
+
+.frise {
+  margin: 1em 0 0;
+}
+
+.frise__titre {
+  margin-bottom: 0.4em;
+  font: italic 400 0.95em var(--texte);
+  color: var(--parchemin-lo);
+}
+
+.frise__bande {
+  position: relative;
+  height: 34px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #4a3826 0 2px, transparent 2px 6.25%), #2e2117;
+  box-shadow: inset 0 0 0 2px #5a4330;
+}
+
+/* Le trou est vert-de-gris, comme la marque laissée sur le guide. */
+.frise__trou {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--vdg-clair);
+  box-shadow: 0 0 0 2px #0e1d18;
+}
+
+.resultat__detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3em 1.6em;
+  margin: 1em 0 0;
+}
+
+.resultat__detail > div {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid rgba(234, 217, 180, 0.2);
+}
+
+.resultat__detail dt {
+  color: var(--parchemin-lo);
+}
+
+.resultat__detail dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ============================ LE PIED ==================================== */
+
+.pied {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: max(6px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.accueil--portrait ~ .pied {
+  position: static;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 12px 16px 20px;
+}
+
+.pied__liens {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pied .arcade-lien,
+.hub-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  border: 1px solid rgba(240, 207, 134, 0.3);
+  border-radius: 4px;
+  background: rgba(20, 13, 8, 0.6);
+  color: var(--parchemin-lo);
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.signature {
+  margin: 0;
+  color: var(--parchemin-lo);
+}
+
+.signature__nom {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--parchemin);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .hub-lien:hover,
+  .signature__nom:hover {
+    color: var(--bronze-clair);
+  }
+}
+
+/* ============================ L'ÉDITEUR ================================== */
+
+/* L'éditeur de carte garde la borne d'avant ; ces quatre règles sont les
+   seules qu'il emprunte à la feuille principale. */
+.editeur .ecran,
+.ecran {
+  flex: 1;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
 .notice {
@@ -1195,754 +2162,29 @@ input[type='range']::-moz-range-thumb {
   line-height: 1.7;
 }
 
-.notice strong {
-  color: var(--encre-mid);
-  font-weight: 600;
+.palier__sigle {
+  font-family: var(--chiffres);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
 }
 
-/* ============================ L'ÉDITEUR ================================ */
-
-/*
- * Le bouton qui y mène : en creux, sous « Lancer ».
- *
- * Écrire une carte n'est pas sur le chemin de qui vient jouer, et un second
- * bouton plein à côté du départ ferait hésiter à chaque visite. En contour, il
- * se trouve quand on le cherche et ne dispute rien au reste.
- */
-.editer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 48px;
-  border: 1px solid color-mix(in srgb, var(--teinte) 45%, transparent);
-  border-radius: 8px;
-  background: none;
-  color: var(--encre-mid);
-  font-family: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.editer__kana {
-  font-family: var(--kana);
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  color: var(--teinte);
-}
-
-.editer:active { transform: translateY(1px); }
-
-@media (hover: hover) {
-  .editer:hover {
-    color: var(--encre);
-    border-color: var(--teinte);
-  }
-}
-
-/* La vitesse, réglable sans quitter la partie.
-   Discrète : c'est un réglage qu'on cherche une fois par morceau, pas une
-   commande de jeu — elle ne doit pas disputer l'attention à la piste. */
-.jeu__vitesse {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-left: auto;
-  color: var(--encre-mid);
-  font-size: 0.7rem;
-}
-
-/* Quarante-quatre pixels dans le document, pas seulement sous le pouce : la
-   zone débordante que ce bouton avait avant (30 px de bouton, 44 de zone
-   sensible) satisfaisait le doigt et personne d'autre — ni l'œil qui cherche
-   la cible, ni l'audit qui mesure les rectangles. */
-.jeu__cran {
+.vitesse__cran {
   width: 44px;
   height: 44px;
   border: 1px solid var(--trait);
-  border-radius: 8px;
-  background: none;
-  color: var(--encre-mid);
-  font-family: var(--chiffres);
-  font-size: 0.9rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.jeu__vitesse output {
-  min-width: 2.6rem;
-  text-align: center;
-  color: var(--encre);
-  /* Un bref éclat à chaque changement : on règle en regardant la piste, et le
-     chiffre doit se signaler sans qu'on ait à le fixer. */
-  animation: cran 0.35s ease-out;
-}
-
-@keyframes cran {
-  from { color: var(--phosphore); transform: scale(1.25); }
-  to { color: var(--encre); transform: none; }
-}
-
-/*
- * Le bandeau de calage.
- *
- * Ambre et non magenta : ce n'est pas une erreur, c'est un réglage qui manque.
- * Le lien fait ses 44 px comme tout ce qui se touche.
- */
-.alerte-calage {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--ambre) 35%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--ambre) 12%, transparent);
-  color: var(--encre-mid);
-  font-size: 0.76rem;
-}
-
-.alerte-calage__lien {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ambre);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* La zone de reprise, quand le métronome n'a rien pu mesurer. */
-.calibration__echec {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 1.4rem;
-  border: 1px solid color-mix(in srgb, var(--ambre) 35%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--ambre) 10%, transparent);
-  text-align: center;
-}
-
-.calibration__echec p {
-  margin: 0;
   color: var(--encre);
-}
-
-/* ============================ CALIBRATION =============================== */
-
-.ecran__titre {
-  margin: 0;
-  font-size: clamp(1.3rem, 5vw, 1.7rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.ecran__texte {
-  margin: 0;
-  color: var(--encre-mid);
-  line-height: 1.55;
-}
-
-.ecran__note {
-  margin: auto 0 0;
-  color: var(--encre-lo);
-  font-size: 0.78rem;
-  line-height: 1.6;
-}
-
-.ecran__retour {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 1px solid var(--trait);
-  border-radius: 3px;
-  color: var(--encre-mid);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.ecran__retour--plat {
-  border-color: transparent;
-}
-
-@media (hover: hover) {
-  .ecran__retour:hover {
-    color: var(--encre);
-    border-color: var(--phosphore);
-  }
-}
-
-.calibration__cible {
-  flex: 1;
-  min-height: 230px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.2rem;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  background:
-    radial-gradient(60% 60% at 50% 45%, var(--phosphore-bas), transparent 70%),
-    var(--chassis-creux);
-  touch-action: none;
-}
-
-.calibration__pastille {
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  border: 2px solid var(--trait);
-}
-
-.calibration__pastille.bat {
-  animation: bat 0.28s ease-out;
-  border-color: var(--phosphore);
-}
-
-@keyframes bat {
-  from {
-    transform: scale(1.22);
-    background: var(--phosphore);
-  }
-  to {
-    transform: scale(1);
-    background: transparent;
-  }
-}
-
-.calibration__compte {
-  color: var(--encre-mid);
   font-family: var(--chiffres);
-  font-size: 0.82rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
-/* ============================ JEU ======================================= */
+/* ============================ MOUVEMENT RÉDUIT =========================== */
 
-/*
- * Le passage du meuble à l'écran.
- *
- * Le menu coulisse vers le haut, la piste monte du bas, et le tube fait son
- * flash de mise sous tension : une ligne qui s'ouvre en plein écran, comme un
- * téléviseur cathodique qu'on allume. C'est le même geste que le rideau du
- * cadre commun, à l'échelle du jeu.
- */
-.app--transition .menu {
-  animation: coulisse-menu 0.26s cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-
-@keyframes coulisse-menu {
-  to { transform: translateY(-6%); opacity: 0; }
-}
-
-.jeu {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-}
-
-/* Le flash de mise sous tension, au montage de l'écran de jeu. */
-.jeu::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  background: var(--phosphore);
-  pointer-events: none;
-  animation: sous-tension 0.26s ease-out forwards;
-}
-
-@keyframes sous-tension {
-  0% { opacity: 0.9; transform: scaleY(0.02); }
-  40% { opacity: 0.5; transform: scaleY(1); }
-  100% { opacity: 0; transform: scaleY(1); }
-}
-
-.jeu__bandeau {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.4rem clamp(0.6rem, 3vw, 1.2rem);
-  padding-top: max(0.4rem, env(safe-area-inset-top));
-  min-width: 0;
-  border-bottom: 1px solid var(--trait);
-}
-
-.jeu__sortie {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 0.7rem;
-  color: var(--encre-lo);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.jeu__titre {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.86rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.jeu__titre span {
-  color: var(--encre-lo);
-  font-weight: 400;
-  font-family: var(--chiffres);
-  font-size: 0.72rem;
-}
-
-/*
- * La barre de progression.
- *
- * Trois pixels de haut, et c'est assez : un morceau de trois minutes ne disait
- * jamais s'il était à son tiers ou à sa fin, et l'on jouait sans savoir
- * combien il en restait.
- */
-.jeu__progression {
-  flex: 1;
-  min-width: 40px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--trait);
-  overflow: hidden;
-}
-
-.jeu__progression-barre {
-  height: 100%;
-  background: var(--phosphore);
-  transition: width 0.15s linear;
-}
-
-/* Le score, au coin bas gauche de la scène. `pointer-events: none` : il est
-   posé sur les voies, et il leur volerait chaque frappe. */
-.jeu__points {
-  position: absolute;
-  left: max(0.8rem, env(safe-area-inset-left));
-  bottom: max(0.8rem, env(safe-area-inset-bottom));
-  z-index: 2;
-  margin: 0;
-  font-family: var(--chiffres);
-  font-size: 1.02rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-/* Les crans de vitesse, au coin bas droit. Ils gardent leurs 44 px (tâche
-   1.7) ; ce qui change est qu'ils ne partagent plus une ligne avec la sortie,
-   le titre et le score. */
-.jeu__vitesse--flottante {
-  position: absolute;
-  right: max(0.6rem, env(safe-area-inset-right));
-  bottom: max(0.6rem, env(safe-area-inset-bottom));
-  z-index: 2;
-  margin-left: 0;
-  gap: 0.3rem;
-  padding: 0.2rem;
-  border-radius: 10px;
-  background: var(--creux);
-}
-
-/* Le bouton de son du cadre commun tient déjà ses 44 px ; ce qu'il lui faut
-   ici, c'est de ne pas se laisser écraser par le titre sur un écran étroit. */
-.jeu__son {
-  flex: none;
-}
-
-/*
- * La série, en haut au centre de la scène.
- *
- * Le seul chiffre du jeu qui raconte quelque chose s'affichait en gris de
- * douze pixels, collé au score. Il prend maintenant la place et la graisse de
- * ce qu'il dit, et un cran de couleur tous les dix — comme le multiplicateur
- * de points qu'il commande.
- */
-.serie {
-  position: absolute;
-  top: 0.6rem;
-  left: 50%;
-  z-index: 2;
-  transform: translateX(-50%);
-  margin: 0;
-  font-family: var(--cri);
-  font-size: 1.4rem;
-  color: var(--phosphore);
-  pointer-events: none;
-  animation: monte-serie 0.18s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-.serie--cran-1 { font-size: 1.7rem; color: var(--neon-2); }
-.serie--cran-2 { font-size: 2rem; color: var(--ambre); }
-.serie--cran-3,
-.serie--cran-4 { font-size: 2.4rem; color: var(--neon); }
-
-@keyframes monte-serie {
-  from { transform: translateX(-50%) scale(1.3); }
-  to { transform: translateX(-50%) scale(1); }
-}
-
-/* La cassure : le chiffre tombe et s'efface. Moins cher qu'un message, et
-   compris sans lire. */
-.serie--casse {
-  animation: casse 0.2s ease-in forwards;
-}
-
-@keyframes casse {
-  to { transform: translateX(-50%) translateY(24px) rotate(8deg); opacity: 0; }
-}
-
-.jeu__scene {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
-.jeu__toile {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/*
- * Le décompte d'entrée.
- *
- * En phosphore et en Bungee : c'est la première fois que le tube parle, et
- * c'est la graisse qui crie. Il se pose par-dessus la piste et ne prend aucun
- * clic — les voies sont dessous, et la première frappe tombe souvent sur le
- * « 1 ».
- */
-.decompte {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  font-family: var(--cri);
-  font-size: clamp(3rem, 18vw, 6rem);
-  color: var(--phosphore);
-  text-shadow: 0 0 24px var(--phosphore);
-  pointer-events: none;
-  animation: compte 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-@keyframes compte {
-  from { opacity: 0; transform: scale(1.6); }
-  to { opacity: 0.92; transform: scale(1); }
-}
-
-/*
- * Le verdict, posé sur la colonne frappée.
- *
- * `left` et `top` viennent du composant : la colonne dépend de la voie, la
- * hauteur de `LIGNE` (`rendu/piste.ts`). Les écrire ici en dur les ferait
- * mentir le jour où la ligne de frappe bouge.
- */
-.annonce {
-  position: absolute;
-  transform: translateX(-50%);
-  margin: 0;
-  font-family: var(--cri);
-  font-size: clamp(0.85rem, 3.2vw, 1.3rem);
-  letter-spacing: 0.06em;
-  color: var(--phosphore);
-  text-shadow: 0 0 12px var(--phosphore);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: frappe 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-.annonce--ratee {
-  color: var(--ambre);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--ambre) 40%, transparent);
-}
-
-@keyframes frappe {
-  0% { opacity: 0; transform: translate(-50%, 8px) scale(1.35); }
-  20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -14px) scale(1); }
-}
-
-.jeu__attente {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  color: var(--encre-lo);
-  font-family: var(--chiffres);
-  font-size: 0.8rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
-.jeu__attente--panne {
-  color: var(--signal);
-  padding: 2rem;
-  text-align: center;
-  line-height: 1.6;
-}
-
-/* ─── Les quatre colonnes ────────────────────────────────────────────────── */
-
-.voies {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-
-/*
- * `touch-action: none` : sans lui, le navigateur attend de savoir si le doigt
- * va glisser avant de livrer l'évènement, et ce délai suffit à faire rater
- * toutes les notes.
- */
-.voies__zone {
-  position: relative;
-  height: 100%;
-  padding: 0;
-  touch-action: none;
-  -webkit-touch-callout: none;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.voies__touche {
-  position: absolute;
-  left: 50%;
-  bottom: max(0.8rem, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  color: var(--encre-lo);
-  font-family: var(--chiffres);
-  font-size: 0.74rem;
-}
-
-/* Le repère de touche ne sert qu'au clavier : au doigt, il désigne une cible
-   qui n'existe pas, puisque c'est toute la colonne qui répond. */
-@media (pointer: coarse) {
-  .voies__touche {
-    display: none;
-  }
-}
-
-/* ============================ RÉSULTAT ================================== */
-
-/*
- * L'écran de fin vient du cadre commun : sa mise en page n'est pas ici. Ce
- * qui reste au jeu, c'est sa couleur — le rang porte la teinte du morceau, et
- * le S la garde du tube plutôt que celle de la pochette, parce qu'un S doit se
- * distinguer d'un A sans qu'on ait à lire la lettre.
- */
-.resultat .arcade-fin-verdict {
-  color: var(--teinte);
-  font-weight: 700;
-  text-shadow: 0 0 40px color-mix(in srgb, var(--teinte) 40%, transparent);
-}
-
-/*
- * Le « tout parfait » : le rang s'écrit dans un blanc qui sature le tube, puis
- * redescend sur sa couleur.
- *
- * Le rapport le voulait lettre à lettre. `<EcranFin>` prend son verdict en
- * chaîne de caractères et non en nœud : le jeu ne peut pas en découper les
- * lettres sans réécrire l'écran de fin du cadre commun, ce qui coûterait plus
- * que l'effet ne rapporte. La saturation porte donc sur le mot entier — c'est
- * la même idée, à une lettre près.
- */
-.resultat--parfait .arcade-fin-verdict {
-  animation: saturer 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-@keyframes saturer {
-  0% { color: #fff; text-shadow: 0 0 48px #fff, 0 0 90px #fff; }
-  55% { color: #fff; text-shadow: 0 0 36px #fff; }
-  100% { text-shadow: 0 0 40px color-mix(in srgb, var(--phosphore) 40%, transparent); }
-}
-
-.resultat--S .arcade-fin-verdict {
-  color: var(--phosphore);
-  text-shadow: 0 0 40px color-mix(in srgb, var(--phosphore) 40%, transparent);
-}
-
-/*
- * La frise des ratés.
- *
- * Une bande, et un trait par note perdue à l'endroit du morceau où elle est
- * tombée. Quatre traits groupés disent « ce passage-là » ; quatre traits
- * répartis disent « de l'inattention ». Le tableau de comptes ne pouvait
- * dire ni l'un ni l'autre.
- */
-.frise {
-  margin: 0 0 1.2rem;
-}
-
-.frise__titre {
-  margin-bottom: 0.45rem;
-  color: var(--encre-lo);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.frise__bande {
-  position: relative;
-  height: 34px;
-  border: 1px solid var(--trait);
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0,
-      transparent 11px,
-      var(--trait) 11px,
-      var(--trait) 12px
-    ),
-    var(--chassis-creux);
-}
-
-/* La cicatrice est ambre, comme le trou qui brûle sur la piste : c'est la
-   même faute, vue après coup. */
-.frise__trou {
-  position: absolute;
-  top: -1px;
-  bottom: -1px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--ambre);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--ambre) 70%, transparent);
-}
-
-.resultat__detail {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 0.4rem 1.4rem;
-  width: 100%;
-  margin: 0;
-  padding: 1rem 0 0;
-  border-top: 1px solid var(--trait);
-  text-align: left;
-}
-
-.resultat__detail > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-
-.resultat__detail dt {
-  color: var(--encre-lo);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-}
-
-.resultat__detail dd {
-  margin: 0;
-  font-family: var(--chiffres);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ============================ PIED ====================================== */
-
-.pied {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* Trois éléments au lieu de deux depuis le renvoi vers ToMaiMai : sur un
-     téléphone étroit ils ne tiennent plus sur une ligne, et un pied qui déborde
-     pousse une cible hors de l'écran. Le repli sur deux lignes est le
-     comportement voulu, pas un accident. */
-  flex-wrap: wrap;
-  gap: 1rem;
-  width: min(560px, 100%);
-  margin: 0 auto;
-  padding: 0.8rem clamp(1rem, 4vw, 1.75rem);
-  padding-bottom: max(0.8rem, env(safe-area-inset-bottom));
-}
-
-/* Les deux renvois — l'arcade et ToMaiMai — voyagent ensemble, pour que le pied
-   reste une balance entre « où aller » d'un côté et la signature de l'autre. */
-.pied__liens {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.hub-lien {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--trait);
-  border-radius: 3px;
-  color: var(--encre-lo);
-  text-decoration: none;
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.signature {
-  margin: 0;
-  color: var(--encre-lo);
-  font-size: 0.76rem;
-}
-
-.signature__nom {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--encre-mid);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .hub-lien:hover,
-  .signature__nom:hover {
-    color: var(--phosphore);
-    border-color: var(--phosphore);
-  }
-}
-
-/* Qui a coupé les animations reçoit l'état final, pas le trajet. Le jeu
-   lui-même n'en dépend pas : le canvas n'est pas une animation CSS. */
-@media (prefers-reduced-motion: reduce) {
-  .menu__gauche > *,
-  .menu__droite > *,
-  .calibration__pastille.bat,
-  .annonce,
-  .decompte,
-  .serie,
-  .app--transition .menu,
-  .jeu::before,
-  .resultat--parfait .arcade-fin-verdict,
-  .del--ambre {
-    animation-duration: 0.01ms;
-    animation-delay: 0s;
-  }
+/* Qui a coupé les animations reçoit l'état final, pas le trajet. Les notes
+   défilent toujours : c'est le jeu. */
+html[data-mouvement='reduit'] .decompte,
+html[data-mouvement='reduit'] .calibration__pastille.bat,
+html[data-mouvement='reduit'] .app--transition .a-pupitre,
+html[data-mouvement='reduit'] .apport__bouton--occupe {
+  animation-duration: 0.01ms;
+  animation-delay: 0s;
 }

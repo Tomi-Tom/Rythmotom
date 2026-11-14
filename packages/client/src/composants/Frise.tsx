@@ -31,7 +31,7 @@ export function Frise({ ratees, duree }: Props) {
   return (
     <figure className="frise">
       <figcaption className="frise__titre mono">
-        {ratees.length === 0 ? 'aucun trou dans le morceau' : `où ça a lâché`}
+        {ratees.length === 0 ? 'aucun trou dans la mélodie' : 'où la mélodie s’est tue'}
       </figcaption>
 
       {/*

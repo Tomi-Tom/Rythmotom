@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { calibrer, type Calibration } from '@rythmotom/engine';
 
 import { Synthe } from '../audio/synthe.js';
+import { Fenetre } from '../clocher/Fenetre.js';
 
 /** Le métronome bat à 100 : une période de 600 ms, confortable et sans hâte. */
 const TEMPO = 100;
@@ -144,26 +145,28 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
   const reste = Math.max(0, MESURES - frappes);
 
   return (
-    <section className="ecran calibration">
-      <button type="button" className="ecran__retour" onClick={onQuitter}>← Retour</button>
-
-      <h2 className="ecran__titre">Se mettre à l’heure</h2>
+    <Fenetre titre="Mettre l’horloge à l’heure" onFermer={onQuitter} className="fenetre--calibration">
       <p className="ecran__texte">
-        Tapez l’écran, ou <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> —
-        <strong> sur chaque clic</strong>. Les quatre premiers ne comptent pas :
+        La cloche bat douze coups. Frappez <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>,
+        ou le cadran, <strong>sur chaque coup</strong>. Les quatre premiers ne comptent pas&nbsp;:
         ils sont là pour trouver le tempo.
       </p>
 
       {echec !== null ? (
         <div className="calibration__echec" role="alert">
-          <p>{echec} On recommence ?</p>
-          <button type="button" className="calibrer" onClick={recommencer}>Recommencer</button>
+          <p>{echec} On recommence&nbsp;?</p>
+          <button type="button" className="fenetre__action" onClick={recommencer}>Recommencer</button>
         </div>
       ) : (
         <button type="button" className="calibration__cible" onPointerDown={taper}>
+          <span className="calibration__coups" aria-hidden="true">
+            {Array.from({ length: MESURES }, (_, i) => (
+              <i key={i} className={i < frappes ? 'compte' : battement >= i ? 'sonne' : ''} />
+            ))}
+          </span>
           <span className={`calibration__pastille ${battement >= 0 ? 'bat' : ''}`} key={battement} />
           <span className="calibration__compte">
-            {battement < 0 ? 'on écoute…' : reste > 0 ? `encore ${reste}` : 'on y est'}
+            {battement < 0 ? 'On écoute…' : reste > 0 ? `Encore ${reste}` : 'C’est noté'}
           </span>
         </button>
       )}
@@ -172,6 +175,6 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
         Entre votre doigt et le haut-parleur, il y a le navigateur, le système et parfois
         un casque sans fil. Sans ce réglage, le jeu est faux — et l’on croit que c’est soi.
       </p>
-    </section>
+    </Fenetre>
   );
 }

@@ -1,0 +1,51 @@
+/**
+ * Le retour d'une frappe : ce qui se décide sans navigateur.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { COMPTE_NEUF, VERDICT, compter, toutParfait } from '@rythmotom/engine';
+
+import { MOTS, SALVE, franchitSalve, sansUneFausseNote } from './retour.js';
+
+describe('les mots du clocher', () => {
+  it('nomme chaque verdict, sauf la frappe dans le vide', () => {
+    expect(MOTS[VERDICT.PARFAIT]).toBe('Parfait');
+    expect(MOTS[VERDICT.MANQUEE]).toBe('Raté');
+    expect(MOTS[VERDICT.LACHEE]).toBe('Lâché');
+    expect(MOTS[VERDICT.DANS_LE_VIDE]).toBe('');
+  });
+});
+
+describe('la salve', () => {
+  it('part une fois à cinquante, puis à cent', () => {
+    expect(SALVE).toBe(50);
+    expect(franchitSalve(49, 50)).toBe(true);
+    expect(franchitSalve(50, 51)).toBe(false);
+    expect(franchitSalve(99, 100)).toBe(true);
+  });
+
+  it('ne part pas quand la série casse', () => {
+    expect(franchitSalve(60, 0)).toBe(false);
+  });
+});
+
+describe('sans une fausse note', () => {
+  const jouer = (...v: (typeof VERDICT)[keyof typeof VERDICT][]) => v.reduce(compter, COMPTE_NEUF);
+
+  it('compte une corde tenue jusqu’au bout comme juste', () => {
+    const c = jouer(VERDICT.PARFAIT, VERDICT.PARFAIT, VERDICT.TENUE);
+    expect(sansUneFausseNote(c)).toBe(true);
+    // Le moteur, lui, ne le dit pas : c'est la raison de cette fonction.
+    expect(toutParfait(c)).toBe(false);
+  });
+
+  it('refuse un « bien », une corde lâchée, une note manquée', () => {
+    expect(sansUneFausseNote(jouer(VERDICT.PARFAIT, VERDICT.BIEN))).toBe(false);
+    expect(sansUneFausseNote(jouer(VERDICT.PARFAIT, VERDICT.LACHEE))).toBe(false);
+    expect(sansUneFausseNote(jouer(VERDICT.PARFAIT, VERDICT.MANQUEE))).toBe(false);
+  });
+
+  it('ignore les frappes dans le vide, qui ne sont pas des notes', () => {
+    expect(sansUneFausseNote(jouer(VERDICT.PARFAIT, VERDICT.DANS_LE_VIDE))).toBe(true);
+  });
+});

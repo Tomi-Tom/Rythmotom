@@ -48,7 +48,9 @@ for (const chemin of fichiers(RACINE)) {
 
     // `Date.now()` ne mesure rien d'utile ici : il saute quand l'horloge du
     // système est ajustée, et sa résolution est réduite par les navigateurs.
-    if (/\bDate\.now\b|\bnew Date\b/.test(nue)) {
+    // `lib/qualite/` date sa mémoire du palier (trente jours) : c'est un
+    // calendrier, pas le temps du jeu, et rien n'y est jugé.
+    if (/\bDate\.now\b|\bnew Date\b/.test(nue) && !relatif.startsWith('lib/qualite/')) {
       console.log(`  ÉCHEC ${relatif}:${i + 1} — Date : ni monotone, ni précise`);
       fautes += 1;
     }

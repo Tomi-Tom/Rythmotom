@@ -1,5 +1,5 @@
 /**
- * L'écran de jeu.
+ * L'écran de jeu : la cabine du carillonneur.
  *
  * ─── DEUX HORLOGES, ET UNE SEULE FAIT AUTORITÉ ──────────────────────────────
  *
@@ -12,20 +12,22 @@
  * Un tap est jugé sur la position lue **dans le gestionnaire d'évènement**, au
  * plus près du geste.
  *
+ * ─── LE RETOUR PART DU GESTIONNAIRE, PAS DE REACT ───────────────────────────
+ *
+ * La touche s'enfonce, le verdict s'écrit sur son couloir, la cloche balance,
+ * la série et le score changent — tout cela dans le gestionnaire de touche
+ * lui-même, par `clocher/retour.ts`. Le navigateur peint le geste à l'image
+ * suivante. React ne rend cet écran qu'au montage, au décompte et quand la
+ * vitesse change : plus jamais à chaque note, ni à chaque image.
+ *
  * ─── LE MENEUR CACHE LA SORTE DU MORCEAU ────────────────────────────────────
  *
  * Cet écran ne sait pas s'il joue une partition synthétisée ou un fichier : il
  * demande une position, annonce les frappes et les ratés, et le meneur décide
  * de ce que cela produit — une note qui sonne, ou une musique qui recule.
- *
- * ─── L'ÉTAT DE LA PARTIE VIT DANS DES RÉFÉRENCES ────────────────────────────
- *
- * Les notes jugées, la série, le curseur changent plusieurs fois par seconde et
- * n'ont aucune raison de provoquer un rendu React. Seul le bandeau passe par un
- * état, et il est rafraîchi à la frappe, pas à l'image.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   COMPTE_NEUF, VERDICT, VITESSES, anticipationDe, compter, corriger, echues, juger, jugerQueue,
@@ -33,20 +35,22 @@ import {
   precisionDe, rangDe, viser,
   type Calibration, type Compte, type Difficulte, type NoteDeVoie, type Rang,
 } from '@rythmotom/engine';
+import { BoutonSon } from '@tombp/arcade';
 
 import { serieCassee } from '../audio/bruitages.js';
-import { Bandeau } from '../composants/Bandeau.js';
-import { Annonce } from '../composants/Annonce.js';
 import { Decompte } from '../composants/Decompte.js';
-import { Points } from '../composants/Points.js';
-import { Serie } from '../composants/Serie.js';
 import { Voies } from '../composants/Voies.js';
+import { Cadran } from '../clocher/Cadran.js';
+import { creerRetour, type Retour } from '../clocher/retour.js';
+import { Cloches, Decor, Scene, densite, preparer, useGeometrie } from '../clocher/Scene.js';
 import {
-  couleurDe, dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
+  dureeDe, meneurDe, mesureDe, sousTitreDe, titreDe,
   type Epreuve, type Meneur,
 } from '../lib/epreuve.js';
-import { libelleDe } from '../lib/presentation.js';
-import { dessiner, type Cicatrice, type Eclat } from '../rendu/piste.js';
+import { useQualite } from '../lib/qualite/index.js';
+import {
+  affaissementDe, creerSprites, dessiner, intensiteRespirationDe, type Cicatrice, type Sprites,
+} from '../rendu/piste.js';
 import { clorreLesTenues } from './Jeu.logique.js';
 
 /** Combien de temps on laisse tourner après la dernière note. */
@@ -55,8 +59,14 @@ const QUEUE = 1.6;
 /** Les temps du décompte d'entrée. Quatre : une mesure, celle du morceau. */
 const BATTEMENTS = 4;
 
-/** En dessous, il n'y avait pas de série à casser : le même seuil que `Serie`. */
+/** En dessous, il n'y avait pas de série à casser. */
 const SERIE_AUDIBLE = 5;
+
+/** Les touches : D F J K, ou les flèches. */
+const TOUCHES: Readonly<Record<string, number>> = {
+  d: 0, f: 1, j: 2, k: 3, D: 0, F: 1, J: 2, K: 3,
+  ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3,
+};
 
 /** Sonne la chute si une série digne de ce nom vient de tomber. */
 function sonnerLaCassure(avant: number, apres: number): void {
@@ -74,13 +84,7 @@ export interface Resultat {
   readonly compte: Compte;
   readonly precision: number;
   readonly rang: Rang;
-  /**
-   * Les instants, en secondes, des notes manquées ou lâchées.
-   *
-   * Le compte dit combien ; ceci dit **où**, et c'est ce que l'écran de
-   * résultat met en frise. L'information existait déjà — `ratees` sert au
-   * dessin de la piste — elle n'était simplement pas rendue à la fin.
-   */
+  /** Les instants, en secondes, des notes manquées ou lâchées : la frise de fin. */
   readonly ratees: readonly number[];
   /** La durée du morceau, pour situer les ratés dessus. */
   readonly duree: number;
@@ -98,40 +102,49 @@ interface Props {
   readonly onAnticipation: (a: number) => void;
 }
 
+const quatre = <T,>(): (T | null)[] => [null, null, null, null];
+
 export function Jeu({
   epreuve, difficulte, calibration, anticipation, volume, onFini, onQuitter, onAnticipation,
 }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const g = useGeometrie();
+  const { palier } = useQualite();
+
   /*
-   * La vitesse se règle **en jouant**.
-   *
-   * C'est le seul moment où l'on sait si elle convient : une carte paraît
-   * lisible à l'arrêt et devient un mur dès que ça défile. Il fallait jusqu'ici
-   * quitter la partie, changer au menu, relancer — donc réécouter l'intro à
-   * chaque essai, ce qui décourage de chercher le bon réglage.
-   *
-   * La valeur vit dans un état local *et* dans la référence lue par la boucle :
-   * l'état sert à l'affichage, la référence à ne pas relancer l'audio. Faire
-   * dépendre l'effet principal de l'anticipation redémarrait le morceau à
-   * chaque cran.
+   * La vitesse se règle **en jouant** : c'est le seul moment où l'on sait si
+   * elle convient. La valeur vit dans un état (l'affichage) *et* dans la
+   * référence lue par la boucle (le défilement), pour ne pas relancer l'audio.
    */
   const [vue, setVue] = useState(anticipation);
-  const [compte, setCompte] = useState<Compte>(COMPTE_NEUF);
-  const [annonce, setAnnonce] = useState<
-    { texte: string; voie: number; cle: number } | null
-  >(null);
   const [etape, setEtape] = useState<'chargement' | 'pret'>('chargement');
-  /*
-   * La part du morceau déjà jouée, et le battement du décompte.
-   *
-   * Tenues à l'image comme le compte et l'annonce : la boucle de dessin est la
-   * seule à connaître la position de l'horloge audio, et React ne saurait pas
-   * la lire autrement.
-   */
-  const [progression, setProgression] = useState(0);
   /** Le battement du décompte : 0 à 3 pendant l'entrée, 4 dès qu'on joue. */
   const [battement, setBattement] = useState(BATTEMENTS);
   const [panne, setPanne] = useState<string | null>(null);
+
+  // ─── Ce que le retour et la boucle touchent sans passer par React ─────────
+  const notesRef = useRef<HTMLCanvasElement>(null);
+  const eclatsRef = useRef<HTMLCanvasElement>(null);
+  const raisRef = useRef<HTMLCanvasElement | null>(null);
+  const lueurRef = useRef<HTMLDivElement>(null);
+  const pigeonsRef = useRef<HTMLDivElement>(null);
+  const salveRef = useRef<HTMLParagraphElement>(null);
+  const serieRef = useRef<HTMLDivElement>(null);
+  const serieNombreRef = useRef<HTMLElement>(null);
+  const serieMultRef = useRef<HTMLElement>(null);
+  const scoreRef = useRef<HTMLElement>(null);
+  const poulsRef = useRef<HTMLDivElement>(null);
+  const aiguilleRef = useRef<SVGGElement>(null);
+  const avanceRef = useRef<SVGPathElement>(null);
+  const clochesRef = useRef<(HTMLElement | null)[]>(quatre());
+  const touchesRef = useRef<(HTMLElement | null)[]>(quatre());
+  const verdictsRef = useRef<(HTMLElement | null)[]>(quatre());
+  const flashsRef = useRef<(HTMLElement | null)[]>(quatre());
+  const anneauxRef = useRef<(HTMLElement | null)[]>(quatre());
+
+  const retourRef = useRef<Retour | null>(null);
+  const dessinRef = useRef<{ sprites: Sprites; resolution: number } | null>(null);
+  const geoRef = useRef(g);
+  geoRef.current = g;
 
   const etat = useRef({
     anticipation,
@@ -139,36 +152,52 @@ export function Jeu({
     notes: [] as readonly NoteDeVoie[],
     jugees: new Set<number>(),
     /*
-     * Les notes manquées, distinctes de celles qu'on a frappées.
-     *
-     * Une note touchée disparaît, remplacée par son éclat : c'est le geste qui
-     * l'a fait partir, et le voir s'évaporer est la récompense. Une note
-     * **manquée** doit au contraire continuer sa course et sortir de l'écran par
-     * le bas. Les deux étaient confondues dans `jugees`, si bien que rater
-     * faisait littéralement disparaître la note sous les yeux du joueur — on ne
-     * voyait pas ce qu'on avait laissé passer, et une rafale ratée effaçait un
-     * bout de la piste.
+     * Les notes manquées, distinctes de celles qu'on a frappées : une note
+     * touchée disparaît, une note **manquée** continue sa course et sort par
+     * le bas — on voit ce qu'on a laissé passer.
      */
     ratees: new Set<number>(),
     curseur: 0,
     compte: COMPTE_NEUF,
-    eclats: [] as Eclat[],
-    /** Les marques ambrées que les notes manquées laissent sur la ligne. */
+    /** Les marques vert-de-gris que les notes manquées laissent sur leur guide. */
     cicatrices: [] as Cicatrice[],
-    /** L'instant de la dernière manque : il couche l'onde un tiers de seconde. */
+    /** L'instant de la dernière manque : la lumière baisse un tiers de seconde. */
     derniereManque: null as number | null,
     enfoncees: [false, false, false, false],
     tenues: [null, null, null, null] as (EnCours | null)[],
     onde: null as Uint8Array<ArrayBuffer> | null,
-    /* Les deux images précédentes du tracé, pour la rémanence du phosphore. */
-    ondePrecedente: null as Uint8Array<ArrayBuffer> | null,
-    ondeAvantPrecedente: null as Uint8Array<ArrayBuffer> | null,
+    lumiere: 1,
     fini: false,
   });
 
-  // La boucle lit cette référence à chaque image ; l'état, lui, sert à
-  // l'affichage. Les deux doivent rester d'accord.
+  // La boucle lit cette référence à chaque image ; l'état sert à l'affichage.
   etat.current.anticipation = vue;
+
+  // ─── Le retour et les sprites suivent la taille de l'écran ────────────────
+  const d = densite(palier);
+  useLayoutEffect(() => {
+    const resolution = g.echelle * d;
+    dessinRef.current = { sprites: creerSprites(g.k, resolution), resolution };
+    retourRef.current = creerRetour({
+      touches: touchesRef.current, verdicts: verdictsRef.current, flashs: flashsRef.current,
+      anneaux: anneauxRef.current, cloches: clochesRef.current,
+      serie: serieRef.current, serieNombre: serieNombreRef.current, serieMult: serieMultRef.current,
+      score: scoreRef.current, salveTexte: salveRef.current, lueur: lueurRef.current,
+      pigeons: pigeonsRef.current, eclats: eclatsRef.current,
+    }, g, resolution);
+    retourRef.current.compte(etat.current.compte, etat.current.compte);
+  }, [g, d]);
+
+  /** Applique un verdict au compte, et le montre tout de suite. */
+  const compterEtMontrer = (voie: number, verdict: (typeof VERDICT)[keyof typeof VERDICT]) => {
+    const e = etat.current;
+    const avant = e.compte;
+    e.compte = compter(avant, verdict);
+    sonnerLaCassure(avant.serie, e.compte.serie);
+    const r = retourRef.current;
+    r?.verdict(voie, verdict);
+    r?.compte(e.compte, avant);
+  };
 
   const frapper = useCallback((voie: number) => {
     const e = etat.current;
@@ -181,9 +210,7 @@ export function Jeu({
     const cible = viser(e.notes, e.jugees, voie, instant);
 
     if (cible === null) {
-      e.compte = compter(e.compte, VERDICT.DANS_LE_VIDE);
-      e.eclats.push({ voie, quand: brut, qualite: 0 });
-      setCompte(e.compte);
+      compterEtMontrer(voie, VERDICT.DANS_LE_VIDE);
       return;
     }
 
@@ -192,23 +219,13 @@ export function Jeu({
 
     const verdict = juger(note.instant - instant);
     e.jugees.add(cible);
-    const serieAvant = e.compte.serie;
-    e.compte = compter(e.compte, verdict);
-    sonnerLaCassure(serieAvant, e.compte.serie);
-
     const voix = meneur.frapper(note);
     if (note.tenue) e.tenues[voie] = { indice: cible, fin: note.fin, voix };
+    compterEtMontrer(voie, verdict);
 
-    e.eclats.push({
-      voie, quand: brut,
-      qualite: verdict === VERDICT.PARFAIT ? 1 : verdict === VERDICT.BIEN ? 0.7 : 0.4,
-    });
-    setCompte(e.compte);
-    setAnnonce({ texte: libelleDe(verdict), voie, cle: performance.now() });
-
-    // Le même retour haptique que Bataillotom : huit millisecondes, assez pour
-    // sentir que le geste a été pris, trop court pour être un buzz.
+    // Huit millisecondes : assez pour sentir que le geste a été pris.
     navigator.vibrate?.(8);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calibration]);
 
   /** Le doigt se lève : s'il tenait une note, c'est ici qu'on juge la queue. */
@@ -222,26 +239,20 @@ export function Jeu({
     tenue.voix?.relacher(e.meneur.maintenant());
 
     const verdict = jugerQueue(tenue.fin, corriger(brut, calibration));
-    const serieAvant = e.compte.serie;
-    e.compte = compter(e.compte, verdict);
-    sonnerLaCassure(serieAvant, e.compte.serie);
     if (verdict === VERDICT.LACHEE) {
       e.meneur.rater();
-      /*
-       * Une tenue lâchée trop tôt reste à l'écran jusqu'à sa fin.
-       *
-       * Sans cela, le ruban s'évanouissait à l'instant où le doigt se levait :
-       * on lâchait une tenue de deux secondes et la moitié restante
-       * disparaissait d'un coup, ce qui ressemble à un bogue d'affichage bien
-       * plus qu'à une sanction. Elle finit maintenant sa course en rouge, et
-       * l'on voit exactement quelle longueur on n'a pas tenue.
-       */
+      // Lâchée trop tôt, la corde finit sa course en vert-de-gris : on voit la
+      // longueur exacte qu'on n'a pas tenue.
       e.ratees.add(tenue.indice);
     }
-    e.eclats.push({ voie, quand: brut, qualite: verdict === VERDICT.TENUE ? 0.9 : 0 });
-    setCompte(e.compte);
-    setAnnonce({ texte: libelleDe(verdict), voie, cle: performance.now() });
+    compterEtMontrer(voie, verdict);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calibration]);
+
+  const enfoncer = useCallback((voie: number, oui: boolean) => {
+    etat.current.enfoncees[voie] = oui;
+    retourRef.current?.enfoncer(voie, oui);
+  }, []);
 
   // ─── Montage : le son, puis la boucle de dessin ────────────────────────────
   useEffect(() => {
@@ -263,17 +274,31 @@ export function Jeu({
     e.ratees = new Set();
     e.curseur = 0;
     e.compte = COMPTE_NEUF;
-    e.eclats = [];
     e.cicatrices = [];
     e.derniereManque = null;
-    e.ondePrecedente = null;
-    e.ondeAvantPrecedente = null;
     e.tenues = [null, null, null, null];
     e.fini = false;
-    e.onde = new Uint8Array(meneur.analyseur().frequencyBinCount);
+    e.onde = new Uint8Array(meneur.analyseur().fftSize);
+    retourRef.current?.compte(COMPTE_NEUF, COMPTE_NEUF);
+
+    /*
+     * Le banc d'essai : avec `?banc` dans l'adresse, la position et les notes
+     * sont lisibles depuis la console. C'est ce qui permet à un automate de
+     * jouer une partie juste pour mesurer le rendu et capturer la fin parfaite ;
+     * sans le paramètre, rien n'est exposé.
+     */
+    if (new URLSearchParams(window.location.search).has('banc')) {
+      (window as unknown as { __banc?: unknown }).__banc = {
+        position: () => meneur.position(),
+        notes: () => e.notes,
+        corriger: (t: number) => corriger(t, calibration),
+      };
+    }
 
     let vivant = true;
     let image = 0;
+    let avant: number | null = null;
+    let angle = -1;
 
     void meneur.preparer()
       .then(async (notes) => {
@@ -283,7 +308,7 @@ export function Jeu({
       .then(() => {
         if (!vivant) return;
         // Une demi-seconde avant le premier son : le temps que le contexte
-        // démarre pour de bon, et que l'œil trouve la ligne de frappe.
+        // démarre pour de bon, et que l'œil trouve la traverse.
         meneur.demarrer(ctx.currentTime + 0.5);
         setEtape('pret');
       })
@@ -294,10 +319,14 @@ export function Jeu({
     const duree = dureeDe(epreuve);
     const parMesure = mesureDe(epreuve);
 
-    const boucle = () => {
+    const boucle = (t: number) => {
       image = requestAnimationFrame(boucle);
-      const canvas = canvasRef.current;
-      if (canvas === null) return;
+      const dt = avant === null ? 0 : Math.min(0.1, (t - avant) / 1000);
+      avant = t;
+      const geo = geoRef.current;
+      const dessin = dessinRef.current;
+      const canvas = notesRef.current;
+      if (canvas === null || dessin === null) return;
 
       const position = meneur.position();
 
@@ -306,85 +335,92 @@ export function Jeu({
       const instantJuge = corriger(position, calibration);
       const perdues = echues(e.notes, e.jugees, instantJuge);
       if (perdues.length > 0) {
-        const serieAvant = e.compte.serie;
-        // La dernière perdue donne la colonne : plusieurs notes peuvent échoir
-        // dans la même image, et une seule annonce sort — celle qu'on vient de
-        // manquer en dernier est celle que l'œil cherchera.
-        let derniere = 0;
         for (const i of perdues) {
           e.jugees.add(i);
           e.ratees.add(i);
-          e.compte = compter(e.compte, VERDICT.MANQUEE);
           const note = e.notes[i];
           if (note !== undefined) {
-            derniere = note.voie;
-            e.eclats.push({ voie: note.voie, quand: position, qualite: 0 });
             e.cicatrices.push({ voie: note.voie, quand: position });
+            compterEtMontrer(note.voie, VERDICT.MANQUEE);
           }
         }
         e.derniereManque = position;
-        sonnerLaCassure(serieAvant, e.compte.serie);
         meneur.rater();
-        setCompte(e.compte);
-        setAnnonce({ texte: 'RATÉ', voie: derniere, cle: performance.now() });
       }
 
       /*
        * Le curseur avance sur la **fin** et non sur la tête : une tenue de deux
-       * secondes disparaîtrait de l'écran pendant qu'on la tient encore.
-       *
-       * Le délai est passé d'une demi-seconde à neuf dixièmes pour laisser aux
-       * notes manquées le temps de sortir par le bas. Avec un défilement réglé
-       * au maximum, une demi-seconde après la ligne de frappe ne suffit pas à
-       * franchir les dix-huit derniers pour cent de l'écran, et la note
-       * s'effaçait juste avant le bord — ce qui se voit, et ressemble à un bogue
-       * plutôt qu'à une sortie.
+       * secondes disparaîtrait pendant qu'on la tient encore. Le délai laisse
+       * aux notes manquées le temps de sortir par le bas.
        */
       while (e.curseur < e.notes.length
         && (e.notes[e.curseur] as { fin: number }).fin < position - 0.9) {
         e.curseur += 1;
       }
-      e.eclats = e.eclats.filter((x) => position - x.quand < 0.4);
       e.cicatrices = e.cicatrices.filter((x) => position - x.quand < 2);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const largeur = canvas.clientWidth;
-      const hauteur = canvas.clientHeight;
-      if (canvas.width !== Math.round(largeur * dpr)) {
-        canvas.width = Math.round(largeur * dpr);
-        canvas.height = Math.round(hauteur * dpr);
-      }
-      const c2d = canvas.getContext('2d');
-      if (c2d === null) return;
-      c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      /*
-       * Les tampons glissent avant la relecture : le tracé courant devient le
-       * précédent, et l'avant-précédent est réutilisé pour recevoir la nouvelle
-       * image. Trois tampons tournent en rond — aucune allocation par image,
-       * ce qui compte à soixante images par seconde.
-       */
-      if (e.onde !== null) {
-        const recyclé = e.ondeAvantPrecedente;
-        e.ondeAvantPrecedente = e.ondePrecedente;
-        e.ondePrecedente = e.onde;
-        e.onde = recyclé ?? new Uint8Array(meneur.analyseur().frequencyBinCount);
-        meneur.analyseur().getByteTimeDomainData(e.onde);
-      }
-
       const tenues = new Set<number>();
-      for (const t of e.tenues) if (t !== null) tenues.add(t.indice);
+      for (const tn of e.tenues) if (tn !== null) tenues.add(tn.indice);
 
-      setProgression(duree > 0 ? position / duree : 0);
+      const x0 = (geo.voies[0] as number) - geo.largeurVoie / 2;
+      const largeur = geo.largeurVoie * 4;
+      const c2d = preparer(canvas, largeur, geo.hauteur, dessin.resolution);
+      if (c2d === null) return;
+      dessiner(c2d, {
+        g: geo, x0, position, anticipation: e.anticipation,
+        notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
+        tenues, cicatrices: e.cicatrices, sprites: dessin.sprites,
+      }, largeur);
+
+      retourRef.current?.image(dt);
+
+      // ─── Ce qui vit autour : opacités et rotations, rien qui se repeigne ──
+      const racine = document.documentElement;
+      const vivace = racine.dataset.palier !== 'bas' && racine.dataset.mouvement !== 'reduit';
+      if (position > 0) {
+        const pulsation = (position % parMesure) / parMesure;
+        const souffle = (intensiteRespirationDe(pulsation) - 0.3) / 0.7;
+        if (poulsRef.current !== null) poulsRef.current.style.opacity = souffle.toFixed(2);
+      }
+      /*
+       * La lumière des abat-sons suit ce qui sonne vraiment.
+       *
+       * C'est l'ancien oscilloscope, en lumière : quand vous jouez, le soleil
+       * entre plein ; quand vous ratez, il baisse un tiers de seconde. On lit
+       * l'énergie de la sortie réelle sur l'analyseur — il existe déjà.
+       */
+      const rais = raisRef.current;
+      if (rais !== null) {
+        let cible = 1;
+        if (vivace && e.onde !== null) {
+          meneur.analyseur().getByteTimeDomainData(e.onde);
+          let somme = 0;
+          for (let i = 0; i < e.onde.length; i += 4) {
+            const v = ((e.onde[i] as number) - 128) / 128;
+            somme += v * v;
+          }
+          const rms = Math.sqrt(somme / (e.onde.length / 4));
+          cible = 0.62 + 0.38 * Math.min(1, rms * 5);
+        }
+        cible *= 0.35 + 0.65 * affaissementDe(e.derniereManque, position);
+        e.lumiere += (cible - e.lumiere) * Math.min(1, dt * 10);
+        const o = e.lumiere.toFixed(2);
+        if (rais.style.opacity !== o) rais.style.opacity = o;
+      }
+      // L'horloge du clocher dit où l'on en est.
+      const part = duree > 0 ? Math.max(0, Math.min(1, position / duree)) : 0;
+      const a = Math.round(part * 720) / 2;
+      if (a !== angle) {
+        angle = a;
+        aiguilleRef.current?.setAttribute('transform', `rotate(${a} 100 100)`);
+        const rad = (a * Math.PI) / 180;
+        avanceRef.current?.setAttribute('d', a <= 0 ? '' : `M100 100 L100 12 A88 88 0 ${a > 180 ? 1 : 0} 1 ${(100 + Math.sin(rad) * 88).toFixed(2)} ${(100 - Math.cos(rad) * 88).toFixed(2)} Z`);
+      }
 
       /*
-       * Le décompte, calé sur la mesure du morceau.
-       *
-       * Il ne compte pas depuis le début du fichier mais depuis la **première
-       * note jouable** : Veilleuse laisse huit secondes et demie d'écriture
-       * avant elle, pendant lesquelles l'accompagnement joue déjà. Quatre
-       * temps avant qu'on ait à poser les doigts, pas avant que le son
-       * commence.
+       * Le décompte, calé sur la mesure du morceau, depuis la **première note
+       * jouable** : quatre temps avant qu'on ait à poser les doigts. React ne
+       * rend que quand le chiffre change.
        */
       const premiere = e.notes[0]?.instant;
       if (premiere === undefined) {
@@ -399,30 +435,14 @@ export function Jeu({
         );
       }
 
-      dessiner(c2d, {
-        largeur, hauteur, couleur: couleurDe(epreuve), position,
-        anticipation: e.anticipation,
-        notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
-        tenues,
-        onde: e.onde,
-        ondePrecedente: e.ondePrecedente,
-        ondeAvantPrecedente: e.ondeAvantPrecedente,
-        derniereManque: e.derniereManque,
-        eclats: e.eclats, cicatrices: e.cicatrices, enfoncees: e.enfoncees,
-        pulsation: position > 0 ? ((position % parMesure) / parMesure) : 0,
-      });
-
       if (!e.fini && position > duree + QUEUE) {
         e.fini = true;
         meneur.arreter();
 
-        // Les doigts encore posés au générique : sans cette boucle, une tenue
-        // jamais relâchée n'entrait pas dans `jugees`, et le compte affiché
-        // par l'écran de résultat était faux d'une unité par voie tenue.
+        // Les doigts encore posés au générique comptent : sans cette boucle,
+        // une tenue jamais relâchée faussait le compte d'une unité par voie.
         for (const { indice, verdict } of clorreLesTenues(e.tenues, position, jugerQueue)) {
           e.jugees.add(indice);
-          // Pas de son ici : le morceau est fini, l'écran de résultat arrive,
-          // et une chute qui sonne par-dessus le verdict serait du bruit.
           e.compte = compter(e.compte, verdict);
         }
         e.tenues = [null, null, null, null];
@@ -433,8 +453,8 @@ export function Jeu({
           rang: rangDe(precisionDe(e.compte)),
           ratees: [...e.ratees]
             .map((i) => e.notes[i]?.instant)
-            .filter((t): t is number => t !== undefined)
-            .sort((a, b) => a - b),
+            .filter((x): x is number => x !== undefined)
+            .sort((p, q) => p - q),
           duree,
         });
       }
@@ -449,8 +469,7 @@ export function Jeu({
       e.meneur = null;
     };
     // `anticipation` n'est **pas** une dépendance : elle est lue dans la
-    // référence à chaque image, et l'inscrire ici relancerait le morceau à
-    // chaque cran de vitesse.
+    // référence à chaque image, et l'inscrire ici relancerait le morceau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [epreuve, difficulte, calibration, volume, onFini]);
 
@@ -470,10 +489,6 @@ export function Jeu({
 
   // ─── Le clavier ────────────────────────────────────────────────────────────
   useEffect(() => {
-    const TOUCHES: Readonly<Record<string, number>> = {
-      d: 0, f: 1, j: 2, k: 3,
-      ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3,
-    };
     const bas = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') { onQuitter(); return; }
       // La vitesse : les flèches servent déjà aux quatre voies, donc `-` et `+`.
@@ -483,13 +498,15 @@ export function Jeu({
       const voie = TOUCHES[ev.key];
       if (voie === undefined || ev.repeat) return;
       ev.preventDefault();
-      etat.current.enfoncees[voie] = true;
+      // La touche s'enfonce avant même le jugement : c'est ce que l'œil
+      // attend en premier.
+      enfoncer(voie, true);
       frapper(voie);
     };
     const haut = (ev: KeyboardEvent) => {
       const voie = TOUCHES[ev.key];
       if (voie === undefined) return;
-      etat.current.enfoncees[voie] = false;
+      enfoncer(voie, false);
       relacher(voie);
     };
     window.addEventListener('keydown', bas);
@@ -498,58 +515,134 @@ export function Jeu({
       window.removeEventListener('keydown', bas);
       window.removeEventListener('keyup', haut);
     };
-  }, [frapper, relacher, onQuitter, changerVitesse]);
+  }, [frapper, relacher, enfoncer, onQuitter, changerVitesse]);
+
+  const x0 = (g.voies[0] as number) - g.largeurVoie / 2;
+  const k = g.k;
+  const portrait = g.mode === 'portrait';
 
   return (
     <div className="jeu">
-      <Bandeau
-        titre={titreDe(epreuve)} sousTitre={sousTitreDe(epreuve)}
-        progression={progression}
-        onQuitter={onQuitter}
-      />
-
-      <div className="jeu__scene">
-        <canvas ref={canvasRef} className="jeu__toile" />
-
-        {/* Le score en bas à gauche, la vitesse en bas à droite : ils étaient
-            sur la même ligne que la sortie et le titre, et à 390 px tout se
-            touchait. Aux coins, ils ne croisent ni le pouce ni la piste. */}
-        <Points compte={compte} />
-
-        <Serie compte={compte} />
-
-        <span className="jeu__vitesse jeu__vitesse--flottante">
-          <button
-            type="button" className="jeu__cran"
-            onClick={() => changerVitesse(-1)} aria-label="Ralentir le défilement"
-          >
-            −
-          </button>
-          <output className="mono">×{vitesseDe(vue).toFixed(2).replace(/0$/, '')}</output>
-          <button
-            type="button" className="jeu__cran"
-            onClick={() => changerVitesse(1)} aria-label="Accélérer le défilement"
-          >
-            +
-          </button>
-        </span>
-        {annonce !== null && (
-          <Annonce texte={annonce.texte} voie={annonce.voie} cle={annonce.cle} />
-        )}
-        {panne === null && etape === 'pret' && (
-          <Decompte battement={battement} total={BATTEMENTS} />
-        )}
-        {panne !== null && <p className="jeu__attente jeu__attente--panne">{panne}</p>}
-        {panne === null && etape === 'chargement' && (
-          <p className="jeu__attente">on accorde…</p>
-        )}
-        <Voies
-          onFrappe={frapper}
-          onRelache={relacher}
-          onEnfonce={(voie, oui) => { etat.current.enfoncees[voie] = oui; }}
-          couleur={couleurDe(epreuve)}
+      <Scene g={g}>
+        <Decor g={g} sorte="piste" raisRef={raisRef} />
+        {/* La lueur de la salve : tout le décor, sauf la planche des couloirs. */}
+        <div
+          className="lueur" ref={lueurRef} aria-hidden="true"
+          style={{
+            ['--x' as string]: `${g.planche.x}px`,
+            ['--l' as string]: `${g.planche.l}px`,
+          }}
         />
-      </div>
+        <Cloches g={g} clochesRef={clochesRef} />
+        <div className="flashs" aria-hidden="true">
+          {g.voies.map((x, i) => (
+            <div
+              key={i} className="flash" ref={(el) => { flashsRef.current[i] = el; }}
+              style={{ left: x - 75 * k, width: 150 * k, top: g.haut + 40, height: g.ligne - g.haut - 14 }}
+            />
+          ))}
+        </div>
+        <div
+          className="pouls" ref={poulsRef} aria-hidden="true"
+          style={{
+            left: (g.voies[0] as number) - 74 * k, width: (g.voies[3] as number) - (g.voies[0] as number) + 148 * k,
+            top: g.ligne - 26 * k, height: 52 * k, borderRadius: 26 * k,
+          }}
+        />
+        <canvas
+          ref={notesRef} className="notes" aria-hidden="true"
+          style={{ left: x0, width: g.largeurVoie * 4, height: g.hauteur }}
+        />
+        <canvas
+          ref={eclatsRef} className="eclats" aria-hidden="true"
+          style={{ left: g.planche.x - 120, top: g.ligne - 420, width: g.planche.l + 240, height: 520 }}
+        />
+        <div className="anneaux" aria-hidden="true">
+          {g.voies.map((x, i) => (
+            <div
+              key={i} className="anneau" ref={(el) => { anneauxRef.current[i] = el; }}
+              style={{ left: x - 75 * k, top: g.ligne - 75 * k, width: 150 * k, height: 150 * k }}
+            />
+          ))}
+        </div>
+        <div className="touches" aria-hidden="true">
+          {g.voies.map((x, i) => (
+            <div
+              key={i} className="touche" ref={(el) => { touchesRef.current[i] = el; }}
+              style={{
+                left: x - g.touche.taille / 2, top: g.touche.y,
+                width: g.touche.taille, height: g.touche.taille, fontSize: 50 * (g.touche.taille / 118),
+              }}
+            >
+              {portrait ? '' : ['D', 'F', 'J', 'K'][i]}
+            </div>
+          ))}
+        </div>
+        <div className="verdicts" aria-hidden="true">
+          {g.voies.map((x, i) => (
+            <p
+              key={i} className="verdict" ref={(el) => { verdictsRef.current[i] = el; }}
+              style={{ left: x - 110 * k, width: 220 * k, top: g.ligne - 112 * k, fontSize: 50 * k }}
+            />
+          ))}
+        </div>
+
+        <div
+          className="serie serie--vide" ref={serieRef}
+          style={{ left: g.serie.x, top: g.serie.y, width: g.serie.l }}
+        >
+          <b className="serie__nombre" ref={serieNombreRef}>0</b>
+          <span className="serie__mot">coups d’affilée</span>
+          <i className="serie__mult" ref={serieMultRef}>×1</i>
+        </div>
+
+        <div className="hud" style={{ left: g.droite.x, top: g.droite.y, width: g.droite.l }}>
+          <Cadran aiguilleRef={aiguilleRef} avanceRef={avanceRef} />
+          <div className="hud__texte">
+            <p className="hud__titre">{titreDe(epreuve)}</p>
+            <p className="hud__sous">{sousTitreDe(epreuve)}</p>
+            <p className="hud__score">
+              <span>Score</span>
+              <b ref={scoreRef} role="status" aria-live="polite">0</b>
+            </p>
+            <p className="hud__vitesse">
+              <button type="button" onClick={() => changerVitesse(-1)} aria-label="Ralentir le défilement">−</button>
+              <output>×{vitesseDe(vue).toFixed(2).replace(/0$/, '').replace('.', ',')}</output>
+              <button type="button" onClick={() => changerVitesse(1)} aria-label="Accélérer le défilement">+</button>
+            </p>
+          </div>
+        </div>
+
+        <div className="pigeons" ref={pigeonsRef} aria-hidden="true" />
+        <p
+          className="salve" ref={salveRef} aria-hidden="true"
+          style={portrait
+            ? { left: 40, top: g.serie.y + g.serie.h + 20, width: g.largeur - 80, textAlign: 'center' }
+            : { left: g.ox + 40, top: g.oy + 250, width: 560 }}
+        />
+
+        <div
+          className="jeu__centre"
+          style={{ left: x0, width: g.largeurVoie * 4, top: g.haut, height: g.ligne - g.haut - 140 * k }}
+        >
+          {panne === null && etape === 'pret' && <Decompte battement={battement} total={BATTEMENTS} />}
+          {panne !== null && <p className="jeu__attente jeu__attente--panne">{panne}</p>}
+          {panne === null && etape === 'chargement' && <p className="jeu__attente">On accorde les cloches…</p>}
+        </div>
+
+        <Voies
+          onFrappe={frapper} onRelache={relacher} onEnfonce={enfoncer}
+          style={{ left: x0, width: g.largeurVoie * 4, top: g.haut, height: g.hauteur - g.haut }}
+        />
+
+        <button
+          type="button" className="jeu__sortie" onClick={onQuitter}
+          style={portrait ? { left: 30, top: g.hauteur - 150 } : { left: g.ox + 24, top: g.oy + 1080 - 70 }}
+        >
+          ← Quitter <kbd>Échap</kbd>
+        </button>
+      </Scene>
+      <BoutonSon className="jeu__son" />
     </div>
   );
 }
