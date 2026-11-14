@@ -27,11 +27,19 @@ import { MULTIPLICATEUR_MAX, SERIE_PAR_CRAN, VERDICT, type Compte, type Verdict 
 import { balancer } from './Cloche.js';
 import type { Geometrie } from './geometrie.js';
 
+/**
+ * Combien de mots pour une frappe réussie : trois (« Parfait », « Bien »,
+ * « Juste ») ou deux (« Parfait », « Bien »). Le compte et les points gardent
+ * toujours leurs trois niveaux ; seul l'écran les fond. Question posée à Tom :
+ * passer à `2` suffit, rien d'autre ne bouge.
+ */
+export const MOTS_DE_REUSSITE: 2 | 3 = 3;
+
 /** Les mots du clocher pour chaque verdict. */
 export const MOTS: Readonly<Record<Verdict, string>> = {
   [VERDICT.PARFAIT]: 'Parfait',
   [VERDICT.BIEN]: 'Bien',
-  [VERDICT.PASSABLE]: 'Juste',
+  [VERDICT.PASSABLE]: MOTS_DE_REUSSITE === 3 ? 'Juste' : 'Bien',
   [VERDICT.MANQUEE]: 'Raté',
   [VERDICT.TENUE]: 'Tenu',
   [VERDICT.LACHEE]: 'Lâché',
@@ -134,15 +142,18 @@ export function creerRetour(el: Elements, g: Geometrie, resolution: number): Ret
     if (!peutAnimer(p)) return;
     encours[voie]?.cancel();
     p.textContent = MOTS[v];
-    p.className = `verdict verdict--${v}`;
+    p.className = `verdict verdict--${MOTS_DE_REUSSITE === 2 && v === VERDICT.PASSABLE ? VERDICT.BIEN : v}`;
+    // Lisible dès la première image : le mot arrive grossi, jamais en fondu
+    // depuis zéro. Il vit sous la traverse, hors du chemin des languettes,
+    // et se pose sans remonter vers elles.
     encours[voie] = lireReduit()
-      ? p.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 520 })
+      ? p.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 480 })
       : p.animate([
-        { opacity: 1, transform: 'translateY(8px) scale(1.35)' },
-        { opacity: 1, transform: 'translateY(0) scale(1)', offset: 0.17 },
-        { opacity: 1, transform: 'translateY(-6px) scale(1)', offset: 0.6 },
-        { opacity: 0, transform: 'translateY(-26px) scale(.96)' },
-      ], { duration: 540, easing: 'ease-out' });
+        { opacity: 1, transform: 'scale(1.3)' },
+        { opacity: 1, transform: 'scale(1)', offset: 0.16 },
+        { opacity: 1, transform: 'scale(1)', offset: 0.6 },
+        { opacity: 0, transform: 'translateY(6px) scale(.97)' },
+      ], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' });
   }
 
   function flash(voie: number, rate: boolean, force: number, duree: number): void {
@@ -194,7 +205,8 @@ export function creerRetour(el: Elements, g: Geometrie, resolution: number): Ret
         balancer(el.cloches[voie] ?? null, v === VERDICT.PARFAIT ? 9 : 5, 900, reduit);
         const a = el.anneaux[voie] ?? null;
         if (v === VERDICT.PARFAIT && lirePalier() !== 'bas' && !reduit && peutAnimer(a)) {
-          a.animate([{ opacity: 1, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 360, easing: 'ease-out' });
+          // Part vite et ralentit, comme une onde dans l'eau.
+          a.animate([{ opacity: 1, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(1.35)' }], { duration: 380, easing: 'cubic-bezier(.15,.75,.3,1)' });
         }
         eclats(voie, v === VERDICT.PARFAIT ? 10 : 5, true);
       } else if (v === VERDICT.TENUE) {

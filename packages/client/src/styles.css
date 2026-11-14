@@ -1788,6 +1788,10 @@ input[type='range']::-moz-range-thumb {
 /* ============================ LE RÉSULTAT ================================ */
 
 .resultat__piste {
+  /* Un filtre fait de ce bloc le repère des enfants fixes : il doit donc
+     couvrir l'écran lui-même, sans quoi la scène y tient en zéro pixel. */
+  position: fixed;
+  inset: 0;
   filter: brightness(0.45) saturate(0.8);
 }
 

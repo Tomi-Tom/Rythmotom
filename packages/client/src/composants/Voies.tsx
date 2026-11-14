@@ -28,8 +28,9 @@ import type { CSSProperties } from 'react';
 import { NB_VOIES } from '@rythmotom/engine';
 
 interface Props {
-  readonly onFrappe: (voie: number) => void;
-  readonly onRelache: (voie: number) => void;
+  /** `quand` : l'horodatage du geste (`ev.timeStamp`), pour le juger à son instant. */
+  readonly onFrappe: (voie: number, quand?: number) => void;
+  readonly onRelache: (voie: number, quand?: number) => void;
   readonly onEnfonce: (voie: number, enfonce: boolean) => void;
   /** Où sont les couloirs, en unités de scène : les zones les recouvrent exactement. */
   readonly style?: CSSProperties;
@@ -50,9 +51,9 @@ export function Voies({ onFrappe, onRelache, onEnfonce, style }: Props) {
             // resterait allumée jusqu'à la frappe suivante.
             ev.currentTarget.setPointerCapture(ev.pointerId);
             onEnfonce(voie, true);
-            onFrappe(voie);
+            onFrappe(voie, ev.timeStamp);
           }}
-          onPointerUp={() => { onEnfonce(voie, false); onRelache(voie); }}
+          onPointerUp={(ev) => { onEnfonce(voie, false); onRelache(voie, ev.timeStamp); }}
           // `pointercancel` compte comme un relâchement : le système a repris
           // le doigt — appel entrant, geste de retour — et la tenue est perdue.
           // Ne rien faire laisserait la note sonner jusqu'à la sécurité.
@@ -63,7 +64,7 @@ export function Voies({ onFrappe, onRelache, onEnfonce, style }: Props) {
             // navigateur peut la refuser : on double la sortie.
             if (ev.buttons === 0) return;
             onEnfonce(voie, false);
-            onRelache(voie);
+            onRelache(voie, ev.timeStamp);
           }}
         />
       ))}

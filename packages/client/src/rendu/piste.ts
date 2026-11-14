@@ -76,6 +76,8 @@ export interface Vue {
   readonly tenues: ReadonlySet<number>;
   readonly cicatrices: readonly Cicatrice[];
   readonly sprites: Sprites;
+  /** Mouvement réduit : pas de secousse. */
+  readonly reduit?: boolean;
 }
 
 /** Les teintes de bronze d'une languette : ombre, corps, reflet, flanc. */
@@ -206,7 +208,17 @@ function tringles(c: CanvasRenderingContext2D, vue: Vue): void {
     const y = yDe(g, av);
     const xa = (g.voies[Math.min(a.voie, b.voie)] as number) - vue.x0;
     const xb = (g.voies[Math.max(a.voie, b.voie)] as number) - vue.x0;
-    c.globalAlpha = opaciteHaut(vue, y);
+    // Deux fils éloignés : la tringle passe devant ceux du milieu, qui ne
+    // sont pas concernés. Elle s'y fait donc mince et pâle.
+    const loin = Math.abs(a.voie - b.voie) > 1;
+    c.globalAlpha = opaciteHaut(vue, y) * (loin ? 0.5 : 1);
+    if (loin) {
+      c.fillStyle = '#1a120b';
+      c.fillRect(xa, y - 2.5 * g.k, xb - xa, 5 * g.k);
+      c.fillStyle = 'rgba(255,236,190,.45)';
+      c.fillRect(xa, y - 1 * g.k, xb - xa, 1.5 * g.k);
+      continue;
+    }
     c.fillStyle = '#1a120b';
     c.fillRect(xa, y - 7 * g.k, xb - xa, 14 * g.k);
     c.fillStyle = '#6b5a48';
@@ -223,6 +235,7 @@ function languettes(c: CanvasRenderingContext2D, vue: Vue): void {
   const motif = c.createPattern(s.corde, 'repeat-y');
   const largeurCorde = 34 * g.k;
 
+  const visibles: number[] = [];
   for (let i = vue.curseur; i < vue.notes.length; i += 1) {
     const n = vue.notes[i] as NoteDeVoie;
     const a = avancementDe(n.instant, vue.position, vue.anticipation);
@@ -234,9 +247,22 @@ function languettes(c: CanvasRenderingContext2D, vue: Vue): void {
     const sortie = ratee ? bas : 1.08;
     if (a > sortie && aFin > sortie) continue;
     if (a < 0 && aFin < 0) break; // triées : tout le reste est plus loin
+    visibles.push(i);
+  }
+
+  // Du plus lointain au plus proche : quand deux languettes d'un fil se
+  // touchent, celle qu'on doit frapper passe devant.
+  for (let j = visibles.length - 1; j >= 0; j -= 1) une(visibles[j] as number);
+  c.globalAlpha = 1;
+
+  function une(i: number): void {
+    const n = vue.notes[i] as NoteDeVoie;
+    const a = avancementDe(n.instant, vue.position, vue.anticipation);
+    const aFin = avancementDe(n.fin, vue.position, vue.anticipation);
+    const ratee = vue.ratees.has(i);
 
     const enTenue = vue.tenues.has(i);
-    if (vue.jugees.has(i) && !enTenue && !ratee) continue;
+    if (vue.jugees.has(i) && !enTenue && !ratee) return;
 
     const cx = (g.voies[n.voie] as number) - vue.x0;
     // Tenue en cours : la tête reste collée au guide, la corde raccourcit.
@@ -244,7 +270,7 @@ function languettes(c: CanvasRenderingContext2D, vue: Vue): void {
     // Une note manquée s'éteint en tombant : elle n'est plus une cible.
     const reste = ratee ? Math.max(0, 1 - Math.max(0, a - 1) / 0.35) : 1;
     const alpha = opaciteHaut(vue, Math.max(y, yDe(g, Math.max(0, aFin)))) * reste;
-    if (alpha <= 0) continue;
+    if (alpha <= 0) return;
 
     // ─── La corde d'une tenue ─────────────────────────────────────────────
     if (n.tenue && motif !== null) {
@@ -276,13 +302,13 @@ function languettes(c: CanvasRenderingContext2D, vue: Vue): void {
       }
     }
 
-    if (vue.jugees.has(i) && !ratee && !enTenue) continue;
-    if (y < g.haut - 30) continue;
+    if (vue.jugees.has(i) && !ratee && !enTenue) return;
+    if (y < g.haut - 30) return;
 
     // La dernière note d'une rafale tremble : la seule secousse du jeu.
     let dx = 0;
     let dy = 0;
-    if (!ratee && !enTenue) {
+    if (!ratee && !enTenue && !vue.reduit) {
       const precedente = vue.notes[i - 1];
       const suivante = vue.notes[i + 1];
       if (precedente !== undefined && n.instant - precedente.instant <= ECART_RAFALE
@@ -294,7 +320,6 @@ function languettes(c: CanvasRenderingContext2D, vue: Vue): void {
     const sprite = ratee ? s.ratee : enTenue ? s.tenue : s.normale;
     c.drawImage(sprite, cx - s.l / 2 + dx, y - s.h / 2 + dy, s.l, s.h);
   }
-  c.globalAlpha = 1;
 }
 
 /**

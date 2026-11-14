@@ -24,6 +24,10 @@ const RACINE = 'packages/client/src';
 const HORLOGERS = [
   'audio/chef.ts', 'audio/lecteur.ts', 'audio/synthe.ts',
   'lib/epreuve.ts', 'ecrans/Jeu.tsx', 'ecrans/Calibration.tsx',
+  // `attente()` : le retard entre le geste (`ev.timeStamp`) et son
+  // traitement, retranché de la position audio. L'heure reste celle du son ;
+  // l'horloge de l'écran ne sert qu'à dater l'évènement, qui vit sur elle.
+  'ecrans/Jeu.logique.ts',
 ];
 
 function fichiers(dossier) {

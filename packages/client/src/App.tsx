@@ -17,9 +17,7 @@ import { misSousTension } from './audio/bruitages.js';
 import { Signature } from './composants/Signature.js';
 import { ToMaiMai } from './composants/ToMaiMai.js';
 import { Accueil } from './ecrans/Accueil.js';
-import { Calibration as EcranCalibration } from './ecrans/Calibration.js';
-import { Jeu, type Resultat as ResultatJeu } from './ecrans/Jeu.js';
-import { Resultat } from './ecrans/Resultat.js';
+import type { Resultat as ResultatJeu } from './ecrans/Jeu.js';
 import { epreuveEnregistree, epreuveSynthese, idDe, type Epreuve } from './lib/epreuve.js';
 import { lister, retirer } from './lib/bibliotheque.js';
 import { chargerLocales } from './lib/locales.js';
@@ -37,6 +35,21 @@ type Ecran = 'accueil' | 'calibration' | 'jeu' | 'resultat' | 'editeur';
  * l'ouverture de la page reviendrait à ralentir tout le monde pour quelques-uns,
  * et le budget du premier écran est tenu de près.
  */
+/*
+ * La piste arrive à part, elle aussi : demandée dès que l'accueil est posé et
+ * que le navigateur souffle, puis au clic sur « Sonner » au plus tard — la
+ * transition de l'accueil lui laisse le temps d'arriver.
+ *
+ * Le résultat (et sa volée) et la mise à l'heure de l'horloge ne servent
+ * jamais au premier écran : ils arrivent à part. Le résultat est demandé dès
+ * qu'une partie commence, pour être là au dernier coup.
+ */
+const chargerJeu = () => import('./ecrans/Jeu.js').then((m) => ({ default: m.Jeu }));
+const Jeu = lazy(chargerJeu);
+const chargerResultat = () => import('./ecrans/Resultat.js').then((m) => ({ default: m.Resultat }));
+const Resultat = lazy(chargerResultat);
+const EcranCalibration = lazy(() => import('./ecrans/Calibration.js').then((m) => ({ default: m.Calibration })));
+
 const Editeur = lazy(() => import('./ecrans/Editeur.js').then((m) => ({ default: m.Editeur })));
 
 const PREMIER = epreuveSynthese(REPERTOIRE[0] as Morceau);
@@ -108,6 +121,18 @@ export function App() {
     return () => { vivant = false; };
   }, []);
 
+  // L'accueil posé, la piste se charge en silence.
+  useEffect(() => {
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (ric) ric(() => void chargerJeu(), { timeout: 2500 });
+    else window.setTimeout(() => void chargerJeu(), 1200);
+  }, []);
+
+  // Une partie commence : le résultat se charge pendant qu'on joue.
+  useEffect(() => {
+    if (ecran === 'jeu') void chargerResultat();
+  }, [ecran]);
+
   const accueillir = useCallback((i: Importe) => {
     // Le même fichier redéposé porte le même identifiant : on remplace au lieu
     // d'empiler deux fois la même chose.
@@ -138,6 +163,7 @@ export function App() {
     // Le son d'abord, et sans rien d'asynchrone avant : c'est ce clic qui
     // débloque le contexte audio pour le reste de la partie.
     misSousTension();
+    void chargerJeu();
     setTransition(true);
     window.setTimeout(() => {
       setEcran('jeu');
@@ -171,6 +197,7 @@ export function App() {
   if (ecran === 'jeu') {
     return (
       <main className="app app--jeu">
+        <Suspense fallback={<div className="scene" aria-busy="true" />}>
         <Jeu
           epreuve={epreuve}
           difficulte={difficulte}
@@ -181,6 +208,7 @@ export function App() {
           onQuitter={() => setEcran('accueil')}
           onAnticipation={(a) => enregistrer({ ...reglages, anticipation: a })}
         />
+        </Suspense>
       </main>
     );
   }
@@ -205,6 +233,7 @@ export function App() {
   if (ecran === 'resultat' && resultat !== null) {
     return (
       <main className="app">
+        <Suspense fallback={null}>
         <Resultat
           epreuve={epreuve}
           difficulte={difficulte}
@@ -217,6 +246,7 @@ export function App() {
           onRejouer={() => setEcran('jeu')}
           onAccueil={() => setEcran('accueil')}
         />
+        </Suspense>
       </main>
     );
   }
@@ -246,11 +276,13 @@ export function App() {
         fenêtre de la cabine : on ne quitte pas le clocher pour la régler.
       */}
       {ecran === 'calibration' && (
-        <EcranCalibration
-          volume={volume}
-          onFini={finDeCalibration}
-          onQuitter={retourAccueil}
-        />
+        <Suspense fallback={null}>
+          <EcranCalibration
+            volume={volume}
+            onFini={finDeCalibration}
+            onQuitter={retourAccueil}
+          />
+        </Suspense>
       )}
       <footer className="pied">
         <div className="pied__liens">

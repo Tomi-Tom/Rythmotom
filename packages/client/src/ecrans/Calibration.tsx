@@ -19,6 +19,7 @@ import { calibrer, type Calibration } from '@rythmotom/engine';
 
 import { Synthe } from '../audio/synthe.js';
 import { Fenetre } from '../clocher/Fenetre.js';
+import { attente, voieDe } from './Jeu.logique.js';
 
 /** Le métronome bat à 100 : une période de 600 ms, confortable et sans hâte. */
 const TEMPO = 100;
@@ -111,10 +112,11 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
     };
   }, [volume, onFini, tour]);
 
-  const taper = () => {
+  const taper = (quand?: number) => {
     const e = etat.current;
     if (e.synthe === null) return;
-    const depuis = e.synthe.ctx.currentTime - e.origine;
+    // Daté par le geste, comme en jeu : la mesure ne dépend pas de la charge.
+    const depuis = e.synthe.ctx.currentTime - e.origine - attente(quand);
     const indice = Math.round(depuis / PERIODE);
     if (indice < ECHAUFFEMENT) return; // échauffement : on ne compte pas
 
@@ -124,10 +126,9 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
   };
 
   useEffect(() => {
-    const TOUCHES = new Set(['d', 'f', 'j', 'k', 'D', 'F', 'J', 'K']);
     const surTouche = (ev: KeyboardEvent) => {
-      if (ev.repeat || !TOUCHES.has(ev.key)) return;
-      taper();
+      if (ev.repeat || voieDe(ev) === undefined) return;
+      taper(ev.timeStamp);
     };
     window.addEventListener('keydown', surTouche);
     return () => window.removeEventListener('keydown', surTouche);
@@ -158,7 +159,7 @@ export function Calibration({ volume, onFini, onQuitter }: Props) {
           <button type="button" className="fenetre__action" onClick={recommencer}>Recommencer</button>
         </div>
       ) : (
-        <button type="button" className="calibration__cible" onPointerDown={taper}>
+        <button type="button" className="calibration__cible" onPointerDown={(ev) => taper(ev.timeStamp)}>
           <span className="calibration__coups" aria-hidden="true">
             {Array.from({ length: MESURES }, (_, i) => (
               <i key={i} className={i < frappes ? 'compte' : battement >= i ? 'sonne' : ''} />

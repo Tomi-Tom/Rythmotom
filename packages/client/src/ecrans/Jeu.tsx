@@ -51,7 +51,7 @@ import { useQualite } from '../lib/qualite/index.js';
 import {
   affaissementDe, creerSprites, dessiner, intensiteRespirationDe, type Cicatrice, type Sprites,
 } from '../rendu/piste.js';
-import { clorreLesTenues } from './Jeu.logique.js';
+import { attente, clorreLesTenues, voieDe } from './Jeu.logique.js';
 
 /** Combien de temps on laisse tourner après la dernière note. */
 const QUEUE = 1.6;
@@ -61,12 +61,6 @@ const BATTEMENTS = 4;
 
 /** En dessous, il n'y avait pas de série à casser. */
 const SERIE_AUDIBLE = 5;
-
-/** Les touches : D F J K, ou les flèches. */
-const TOUCHES: Readonly<Record<string, number>> = {
-  d: 0, f: 1, j: 2, k: 3, D: 0, F: 1, J: 2, K: 3,
-  ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3,
-};
 
 /** Sonne la chute si une série digne de ce nom vient de tomber. */
 function sonnerLaCassure(avant: number, apres: number): void {
@@ -199,12 +193,12 @@ export function Jeu({
     r?.compte(e.compte, avant);
   };
 
-  const frapper = useCallback((voie: number) => {
+  const frapper = useCallback((voie: number, quand?: number) => {
     const e = etat.current;
     const meneur = e.meneur;
     if (meneur === null || e.fini) return;
 
-    const brut = meneur.position();
+    const brut = meneur.position() - attente(quand);
     if (brut < 0) return; // le morceau n'a pas commencé
     const instant = corriger(brut, calibration);
     const cible = viser(e.notes, e.jugees, voie, instant);
@@ -229,13 +223,13 @@ export function Jeu({
   }, [calibration]);
 
   /** Le doigt se lève : s'il tenait une note, c'est ici qu'on juge la queue. */
-  const relacher = useCallback((voie: number) => {
+  const relacher = useCallback((voie: number, quand?: number) => {
     const e = etat.current;
     const tenue = e.tenues[voie];
     if (tenue === undefined || tenue === null || e.meneur === null) return;
     e.tenues[voie] = null;
 
-    const brut = e.meneur.position();
+    const brut = e.meneur.position() - attente(quand);
     tenue.voix?.relacher(e.meneur.maintenant());
 
     const verdict = jugerQueue(tenue.fin, corriger(brut, calibration));
@@ -299,6 +293,7 @@ export function Jeu({
     let image = 0;
     let avant: number | null = null;
     let angle = -1;
+    let dernierTemps = -1;
 
     void meneur.preparer()
       .then(async (notes) => {
@@ -370,6 +365,7 @@ export function Jeu({
         g: geo, x0, position, anticipation: e.anticipation,
         notes: e.notes, curseur: e.curseur, jugees: e.jugees, ratees: e.ratees,
         tenues, cicatrices: e.cicatrices, sprites: dessin.sprites,
+        reduit: document.documentElement.dataset.mouvement === 'reduit',
       }, largeur);
 
       retourRef.current?.image(dt);
@@ -423,16 +419,16 @@ export function Jeu({
        * rend que quand le chiffre change.
        */
       const premiere = e.notes[0]?.instant;
-      if (premiere === undefined) {
-        setBattement(BATTEMENTS);
-      } else {
+      let temps = BATTEMENTS;
+      if (premiere !== undefined) {
         const parTemps = parMesure / 4;
         const restant = premiere - position;
-        setBattement(
-          restant > 0 && restant <= BATTEMENTS * parTemps
-            ? BATTEMENTS - Math.ceil(restant / parTemps)
-            : BATTEMENTS,
-        );
+        if (restant > 0 && restant <= BATTEMENTS * parTemps) temps = BATTEMENTS - Math.ceil(restant / parTemps);
+      }
+      // React n'est appelé que quand le chiffre change, jamais à chaque image.
+      if (temps !== dernierTemps) {
+        dernierTemps = temps;
+        setBattement(temps);
       }
 
       if (!e.fini && position > duree + QUEUE) {
@@ -495,19 +491,19 @@ export function Jeu({
       if (ev.key === '-' || ev.key === '[') { changerVitesse(-1); return; }
       if (ev.key === '+' || ev.key === '=' || ev.key === ']') { changerVitesse(1); return; }
 
-      const voie = TOUCHES[ev.key];
+      const voie = voieDe(ev);
       if (voie === undefined || ev.repeat) return;
       ev.preventDefault();
       // La touche s'enfonce avant même le jugement : c'est ce que l'œil
       // attend en premier.
       enfoncer(voie, true);
-      frapper(voie);
+      frapper(voie, ev.timeStamp);
     };
     const haut = (ev: KeyboardEvent) => {
-      const voie = TOUCHES[ev.key];
+      const voie = voieDe(ev);
       if (voie === undefined) return;
       enfoncer(voie, false);
-      relacher(voie);
+      relacher(voie, ev.timeStamp);
     };
     window.addEventListener('keydown', bas);
     window.addEventListener('keyup', haut);
@@ -549,10 +545,7 @@ export function Jeu({
             top: g.ligne - 26 * k, height: 52 * k, borderRadius: 26 * k,
           }}
         />
-        <canvas
-          ref={notesRef} className="notes" aria-hidden="true"
-          style={{ left: x0, width: g.largeurVoie * 4, height: g.hauteur }}
-        />
+        {/* Les effets de frappe passent sous les languettes, jamais devant. */}
         <canvas
           ref={eclatsRef} className="eclats" aria-hidden="true"
           style={{ left: g.planche.x - 120, top: g.ligne - 420, width: g.planche.l + 240, height: 520 }}
@@ -565,6 +558,10 @@ export function Jeu({
             />
           ))}
         </div>
+        <canvas
+          ref={notesRef} className="notes" aria-hidden="true"
+          style={{ left: x0, width: g.largeurVoie * 4, height: g.hauteur }}
+        />
         <div className="touches" aria-hidden="true">
           {g.voies.map((x, i) => (
             <div
@@ -582,7 +579,7 @@ export function Jeu({
           {g.voies.map((x, i) => (
             <p
               key={i} className="verdict" ref={(el) => { verdictsRef.current[i] = el; }}
-              style={{ left: x - 110 * k, width: 220 * k, top: g.ligne - 112 * k, fontSize: 50 * k }}
+              style={{ left: x - 90 * k, width: 180 * k, top: g.ligne + 33 * k, fontSize: 36 * k }}
             />
           ))}
         </div>

@@ -25,3 +25,36 @@ export function clorreLesTenues(
   }
   return clotures;
 }
+
+/** Les touches : D F J K, ou les flèches. */
+export const TOUCHES: Readonly<Record<string, number>> = {
+  d: 0, f: 1, j: 2, k: 3, D: 0, F: 1, J: 2, K: 3,
+  ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3,
+};
+
+/**
+ * Les mêmes, par position sur le clavier : Maj ou le verrouillage des
+ * majuscules ne changent rien, et D F J K sont au même endroit en AZERTY.
+ */
+export const CODES: Readonly<Record<string, number>> = {
+  KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3,
+  ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3,
+};
+
+/**
+ * Le temps passé entre le geste et son traitement, en secondes.
+ *
+ * Une frappe est jugée à l'instant du **geste** (`ev.timeStamp`), pas à celui
+ * où le gestionnaire tourne : sur une machine chargée, l'évènement attend
+ * parfois des dizaines de millisecondes, et un coup parfait serait jugé en
+ * retard d'autant. Borné à 250 ms : au-delà, l'horodatage n'est pas fiable.
+ */
+export function attente(quand: number | undefined, maintenant = performance.now()): number {
+  if (quand === undefined || !Number.isFinite(quand) || quand <= 0) return 0;
+  return Math.min(0.25, Math.max(0, (maintenant - quand) / 1000));
+}
+
+/** La voie d'une touche : la position physique d'abord (`ev.code`), puis le caractère. */
+export function voieDe(ev: Pick<KeyboardEvent, 'code' | 'key'>): number | undefined {
+  return CODES[ev.code] ?? TOUCHES[ev.key];
+}

@@ -34,9 +34,6 @@ import { REPERTOIRE, dureeDe } from '../packages/engine/dist/index.js';
  */
 const BUDGET_KO = 336;
 
-/** Les morceaux de code qui n'arrivent qu'à la demande. */
-const DIFFERES = [/\.worker-[^/]*\.js$/, /^Editeur-[^/]*\.(js|css)$/];
-
 let fautes = 0;
 const dire = (ok, texte) => {
   console.log(`  ${ok ? 'ok   ' : 'ÉCHEC'} ${texte}`);
@@ -66,6 +63,25 @@ dire(secondes > 120, `plus de deux minutes de musique en tout — ${secondes.toF
 // à côté, allé chercher au moment où le joueur choisit une bande.
 
 const dist = 'packages/client/dist';
+
+/** Les fichiers du premier écran : ceux d'`index.html`, et leurs imports statiques. */
+const premiers = new Set();
+try {
+  const html = readFileSync(join(dist, 'index.html'), 'utf8');
+  const file = [...html.matchAll(/(?:src|href)="\/assets\/([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+  while (file.length > 0) {
+    const nom = file.pop();
+    if (premiers.has(nom)) continue;
+    premiers.add(nom);
+    if (!nom.endsWith('.js')) continue;
+    const code = readFileSync(join(dist, 'assets', nom), 'utf8');
+    // `import{a}from"./x.js"` ou `import"./x.js"` — jamais `import("./x.js")`.
+    for (const m of code.matchAll(/import\s*(?:\{[^}]*\}\s*from\s*|[\w$*][\w$*\s,]*from\s*)?["']\.\/([^"']+\.js)["']/g)) file.push(m[1]);
+  }
+} catch {
+  console.log('  (dist absent : lancer `npm run build` avant)');
+  process.exit(1);
+}
 let premierEcran = 0;
 let audio = 0;
 let cartes = 0;
@@ -79,17 +95,19 @@ const parcourir = (dossier) => {
     if (/\.(mp3|ogg|wav|m4a|flac)$/i.test(f.name)) audio += poids;
     else if (chemin.includes('/cartes/')) cartes += poids;
     // Ce qui n'est construit qu'à la demande ne se compte pas dans le premier
-    // écran : le fil d'analyse n'existe que si l'on apporte un fichier, et
-    // l'éditeur que si l'on veut écrire une carte. Le compter reviendrait à
-    // faire payer à tout le monde des fonctions que presque personne n'ouvre —
-    // et à décourager d'en écrire d'autres du même genre.
+    // écran : le fil d'analyse n'existe que si l'on apporte un fichier,
+    // l'éditeur que si l'on veut écrire une carte, la piste qu'au lancement.
     //
-    // La liste est explicite plutôt que devinée : un chunk qui grossirait sans
-    // être vraiment différé doit se voir, et non se cacher derrière un motif.
-    else if (DIFFERES.some((re) => re.test(f.name))) differe += poids;
+    // Rien n'est deviné d'après le nom : le premier écran, c'est ce que
+    // `index.html` demande, plus tout ce que ces fichiers importent
+    // **statiquement**, de proche en proche. Un chunk qui grossirait sans être
+    // vraiment différé se voit donc forcément.
+    else if (/\.(js|css)$/.test(f.name)) {
+      if (premiers.has(f.name)) premierEcran += poids;
+      else differe += poids;
+    }
     // Les polices sont demandées par la feuille de style, donc après le premier
     // octet utile : elles ne comptent pas dans ce budget-là.
-    else if (/\.(js|css)$/.test(f.name)) premierEcran += poids;
   }
 };
 
@@ -105,7 +123,7 @@ const ko = (o) => (o / 1024).toFixed(1);
 dire(premierEcran / 1024 < BUDGET_KO,
   `le premier écran tient dans ${BUDGET_KO} Ko — ${ko(premierEcran)} Ko`);
 dire(audio > 0, `les bandes sont bien livrées — ${(audio / 1024 / 1024).toFixed(1)} Mo`);
-dire(differe > 0, `le fil d'analyse reste hors du paquet — ${ko(differe)} Ko`);
+dire(differe > 0, `le fil d'analyse et les écrans à la demande restent hors du paquet — ${ko(differe)} Ko`);
 dire(cartes > 0, `les cartes de notes sont hors du paquet — ${ko(cartes)} Ko`);
 
 // ─── L'appariement livre des cartes, pas un catalogue ────────────────────────
