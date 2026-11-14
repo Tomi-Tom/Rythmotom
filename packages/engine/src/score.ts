@@ -139,8 +139,22 @@ export function rangDe(precision: number): Rang {
   return 'D';
 }
 
-/** A-t-on joué toutes les notes proprement, sans en manquer une seule ? */
-export const sansFaute = (c: Compte): boolean => c.jugees > 0 && c.manquee === 0;
+/**
+ * A-t-on joué toutes les notes proprement, sans en manquer une seule ?
+ *
+ * Une tenue lâchée est une faute au même titre qu'une note manquée : sans
+ * cela, vingt-deux tenues lâchées sur vingt-deux valaient encore la mention.
+ */
+export const sansFaute = (c: Compte): boolean =>
+  c.jugees > 0 && c.manquee === 0 && c.lachee === 0;
 
-/** Toutes parfaites : la mention qui vaut d'être annoncée. */
-export const toutParfait = (c: Compte): boolean => c.jugees > 0 && c.parfait === c.jugees;
+/**
+ * Toutes parfaites : la mention qui vaut d'être annoncée.
+ *
+ * Une queue de tenue menée au bout compte dans `jugees` sans compter dans
+ * `parfait` ; elle n'a pas de « parfait » à elle, et c'est la réussir qui
+ * compte. La compter avec les parfaites, sinon aucune bande — toutes ont des
+ * tenues — ne pourrait jamais finir « tout parfait ».
+ */
+export const toutParfait = (c: Compte): boolean =>
+  c.jugees > 0 && c.parfait + c.tenue === c.jugees;

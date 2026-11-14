@@ -92,4 +92,21 @@ describe('les mentions', () => {
     expect(toutParfait(enchainer(VERDICT.PARFAIT, VERDICT.PARFAIT))).toBe(true);
     expect(toutParfait(enchainer(VERDICT.PARFAIT, VERDICT.BIEN))).toBe(false);
   });
+
+  it('compte une tenue menée au bout comme parfaite pour la mention', () => {
+    // Chaque queue de tenue réussie compte dans `jugees` sans compter dans
+    // `parfait` : sans cela, aucune bande (toutes ont des tenues) ne pouvait
+    // jamais finir « tout parfait ».
+    const joue = enchainer(VERDICT.PARFAIT, VERDICT.TENUE, VERDICT.PARFAIT);
+    expect(toutParfait(joue)).toBe(true);
+    expect(sansFaute(joue)).toBe(true);
+  });
+
+  it('refuse les deux mentions à une tenue lâchée', () => {
+    // 22 tenues lâchées sur 22 donnaient « sans faute » : une tenue lâchée est
+    // une faute, au même titre qu'une note manquée.
+    const lache = enchainer(VERDICT.PARFAIT, VERDICT.LACHEE);
+    expect(toutParfait(lache)).toBe(false);
+    expect(sansFaute(lache)).toBe(false);
+  });
 });
