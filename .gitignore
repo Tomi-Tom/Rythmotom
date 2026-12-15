@@ -40,3 +40,4 @@ packages/client/public/appariement/
 # développement seulement. Le jour où l'on voudra les rendre jouables en ligne,
 # ce sera en appariant la carte au fichier que le joueur apporte lui-même — pas
 # en déplaçant ce dossier dans `public/`.
+docs/refonte/*.md
